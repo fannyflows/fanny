@@ -38,6 +38,15 @@
           ]
         },
         {
+          "id": "shot_board",
+          "name": "Board overview",
+          "action": "ui.screenshot",
+          "params": {
+            "name": "board-overview",
+            "caption": "Kanban board after sign-in"
+          }
+        },
+        {
           "id": "open_dashboard",
           "name": "Open Dashboard",
           "action": "ui.tap",
@@ -79,6 +88,15 @@
               "message": "Dashboard overflowed"
             }
           ]
+        },
+        {
+          "id": "shot_dashboard",
+          "name": "Dashboard metrics",
+          "action": "ui.screenshot",
+          "params": {
+            "name": "dashboard-metrics",
+            "caption": "Dashboard with open metrics"
+          }
         },
         {
           "id": "open_schedule",
@@ -185,6 +203,25 @@
           "action": "ui.tap",
           "params": {
             "key": "navDashboard"
+          }
+        },
+        {
+          "id": "wait_home",
+          "name": "Wait for the dashboard",
+          "action": "ui.waitFor",
+          "params": {
+            "key": "metricOpen",
+            "visible": true,
+            "timeoutSeconds": 15
+          }
+        },
+        {
+          "id": "shot_tour_done",
+          "name": "Tour complete",
+          "action": "ui.screenshot",
+          "params": {
+            "name": "tour-complete",
+            "caption": "Back on the dashboard"
           }
         }
       ]

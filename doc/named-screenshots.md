@@ -31,6 +31,9 @@ part of Time Machine, Cucumber, JSON, or JUnit — those stay as they are.
 
 Shots for the current run live in memory (`FannyNamedScreenshots`).
 
+The example **Guided tour** flow captures a few named shots so the live demo
+has something to export after a run.
+
 **View results → Export → Screenshots** (shown only when the run has named
 shots and the host registered `UiFlowConfig.exportRunFile`) writes:
 

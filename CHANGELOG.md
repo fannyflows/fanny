@@ -1,10 +1,5 @@
 ## Unreleased
 
-<<<<<<< HEAD
-### Docs
-
-- README: production access gating, and one-set-of-flows four uses.
-=======
 ### Added
 
 - `ui.screenshot` captures a high-resolution named PNG during a flow for
@@ -13,7 +8,12 @@
   tests; View results → Export → Screenshots writes PNGs plus a manifest
   through `UiFlowConfig.exportRunFile`. Not attached to Time Machine,
   Cucumber, JSON, or JUnit.
->>>>>>> 90a6a66 (Add ui.screenshot for high-resolution named flow captures)
+- Guided tour demo captures named screenshots at board, dashboard, and
+  tour complete for Export → Screenshots.
+
+### Docs
+
+- README: production access gating, and one-set-of-flows four uses.
 
 ## 1.7.0
 
