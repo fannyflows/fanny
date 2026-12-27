@@ -21,6 +21,9 @@
 
 ### Added
 
+- `fanny_gate` template environment options: `FANNY_GATE_SHARD=i/n`,
+  `FANNY_REPORT_DIR` (exports per-flow JSON, `junit.xml`, `cucumber.ndjson`,
+  and `batch.json`), and `FANNY_GATE_QUARANTINE`.
 - Consolidated batch JUnit (`FlowJunitReport.forBatch`, `ext.fanny.report`
   `format=junit`, and `fanny_ci --junit` writing `junit.xml`) with flaky step
   markers and `--fail-on-flaky` / `FANNY_GATE_FAIL_ON_FLAKY`.

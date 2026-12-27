@@ -205,6 +205,16 @@ Nothing special — it is a test:
 `FANNY_GATE_ONLY=find_job,smoke flutter test test/flow_gate_test.dart` narrows
 it to a comma-separated list of ids while you debug one flow.
 
+### Gate environment variables
+
+| Variable | Effect |
+| --- | --- |
+| `FANNY_GATE_ONLY=a,b` | Run only the listed flow ids |
+| `FANNY_GATE_SHARD=i/n` | Run shard `i` of `n` (1-based, round-robin on the sorted runnable list) |
+| `FANNY_REPORT_DIR=path` | Write per-flow `<id>.json`, consolidated `junit.xml`, `cucumber.ndjson`, and `batch.json` |
+| `FANNY_GATE_QUARANTINE=a,b` | Run the listed flows and include them in reports without failing the build |
+| `FANNY_GATE_FAIL_ON_FLAKY=1` | Fail when any step passes only after retry |
+
 ## On a real device
 
 A widget test's clock is fake, which is what buys the ten seconds — and what

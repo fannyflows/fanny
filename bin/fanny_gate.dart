@@ -93,19 +93,87 @@ $hostImports
 
 /// Flows **Run All** would run, in the same order.
 ///
-/// `FANNY_GATE_ONLY=smoke,sign_in` narrows it to a comma-separated list of
-/// ids, which is how you debug one flow without paying for all of them.
-List<FlowDefinition> _runnable(List<FlowDefinition> flows) {
-  final only = (Platform.environment['FANNY_GATE_ONLY'] ?? '')
-      .split(',')
-      .map((id) => id.trim())
-      .where((id) => id.isNotEmpty)
-      .toSet();
-  return [
+/// Environment variables:
+/// - `FANNY_GATE_ONLY=smoke,sign_in`: narrow to a comma-separated list of ids.
+/// - `FANNY_GATE_SHARD=1/4`: run shard `i` of `n` (1-based, round-robin on the
+///   sorted list).
+/// - `FANNY_GATE_QUARANTINE=id1,id2`: run these flows and report them, without
+///   failing the build when they fail.
+/// - `FANNY_GATE_FAIL_ON_FLAKY=1`: fail when any step passes only after retry.
+/// - `FANNY_REPORT_DIR=build/reports`: write per-flow JSON, consolidated
+///   `junit.xml`, `cucumber.ndjson`, and `batch.json` after the run.
+List<FlowDefinition> _runnable(
+  List<FlowDefinition> flows, {
+  bool applyShard = true,
+}) {
+  final only = _csvEnv('FANNY_GATE_ONLY');
+  final selected = [
     for (final flow in flows)
       if (!flow.hidden && !flow.excludeFromRunAll)
         if (only.isEmpty || only.contains(flow.id)) flow,
   ]..sort((a, b) => a.id.compareTo(b.id));
+  if (!applyShard) return selected;
+  final shard = _parseShard(Platform.environment['FANNY_GATE_SHARD']);
+  if (shard == null) return selected;
+  final (index, total) = shard;
+  return [
+    for (var i = 0; i < selected.length; i++)
+      if (i % total == index - 1) selected[i],
+  ];
+}
+
+Set<String> _csvEnv(String name) => (Platform.environment[name] ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .where((id) => id.isNotEmpty)
+    .toSet();
+
+(int, int)? _parseShard(String? raw) {
+  final text = raw?.trim() ?? '';
+  if (text.isEmpty) return null;
+  final parts = text.split('/');
+  if (parts.length != 2) {
+    throw FormatException(
+      'FANNY_GATE_SHARD must be "i/n" (1-based), got "\$raw".',
+    );
+  }
+  final index = int.tryParse(parts[0].trim());
+  final total = int.tryParse(parts[1].trim());
+  if (index == null || total == null || total < 1 || index < 1 || index > total) {
+    throw FormatException(
+      'FANNY_GATE_SHARD must be "i/n" with 1 <= i <= n, got "\$raw".',
+    );
+  }
+  return (index, total);
+}
+
+void _writeReports(
+  String dirPath,
+  Map<FlowDefinition, FlowRunnerState> runs,
+  int total,
+) {
+  if (runs.isEmpty) return;
+  final dir = Directory(dirPath)..createSync(recursive: true);
+  for (final entry in runs.entries) {
+    final json = FlowRunReport.forRun(entry.key, entry.value);
+    if (json != null) {
+      File('\${dir.path}/\${entry.key.id}.json').writeAsStringSync(json);
+    }
+  }
+  final junit = FlowJunitReport.forBatch(runs);
+  if (junit != null) {
+    File('\${dir.path}/junit.xml').writeAsStringSync(junit);
+  }
+  final cucumber = FlowCucumberReport.forBatch(runs);
+  if (cucumber != null) {
+    File('\${dir.path}/cucumber.ndjson').writeAsStringSync(cucumber);
+  }
+  final batch = FlowBatchReport.forBatch(
+    runs,
+    running: false,
+    total: total,
+  );
+  File('\${dir.path}/batch.json').writeAsStringSync(batch);
 }
 
 /// Drives [cubit] to a terminal state, pumping frames the whole way.
@@ -234,29 +302,51 @@ void main() {
           'no catalog reached the test bundle — check that the folder is '
           'listed under flutter: assets: and holds at least one .json',
     );
-    expect(_runnable(flows), isNotEmpty);
+    final allRunnable = _runnable(flows, applyShard: false);
+    final shardRunnable = _runnable(flows);
+    expect(allRunnable, isNotEmpty);
     debugPrint(
-      'catalog: \${flows.length} flows, \${_runnable(flows).length} runnable',
+      'catalog: \${flows.length} flows, \${shardRunnable.length}/'
+      '\${allRunnable.length} runnable',
     );
   });
 
   testWidgets('every Run All flow passes', (tester) async {
     final failOnFlaky = _envFlag('FANNY_GATE_FAIL_ON_FLAKY');
+    final quarantine = _csvEnv('FANNY_GATE_QUARANTINE');
+    final reportDir = (Platform.environment['FANNY_REPORT_DIR'] ?? '').trim();
+    final runnable = _runnable(flows);
+    final runs = <FlowDefinition, FlowRunnerState>{};
     final broken = <String>[];
-    for (final flow in _runnable(flows)) {
+    for (final flow in runnable) {
       await tester.pumpWidget($app);
       await tester.pump(const Duration(milliseconds: 100));
 
       final watch = Stopwatch()..start();
       final cubit = FlowRunnerCubit();
       final state = await _runToEnd(tester, cubit, flow);
+      if (state != null) runs[flow] = state;
       final failures = _failures(state, failOnFlaky: failOnFlaky);
+      final isQuarantined = quarantine.contains(flow.id);
+      final badge = failures.isEmpty
+          ? 'ok  '
+          : (isQuarantined ? 'QUAR' : 'FAIL');
       debugPrint(
-        '\${failures.isEmpty ? 'ok  ' : 'FAIL'} \${flow.id} '
+        '\$badge \${flow.id} '
         '(\${flow.steps.length} steps, \${watch.elapsed.inSeconds}s)',
       );
-      broken.addAll(failures);
+      if (isQuarantined && failures.isNotEmpty) {
+        for (final line in failures) {
+          debugPrint('  quarantined: \$line');
+        }
+      } else {
+        broken.addAll(failures);
+      }
       await cubit.close();
+    }
+
+    if (reportDir.isNotEmpty) {
+      _writeReports(reportDir, runs, runnable.length);
     }
 
     expect(broken, isEmpty, reason: broken.join('\\n'));
