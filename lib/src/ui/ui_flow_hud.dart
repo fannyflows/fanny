@@ -70,6 +70,9 @@ class UiFlowHud extends StatefulWidget {
   /// Finder key for the Ghost finger Off/On control inside the Tools panel.
   static const ghostFingerKey = ValueKey<String>('uiFlowHudGhostFinger');
 
+  /// Invisible top strip: long-press to stop while Demo chrome is hidden.
+  static const demoStopStripKey = ValueKey<String>('uiFlowHudDemoStopStrip');
+
   final FlowRunnerCubit cubit;
   final FlowDefinition flow;
   final VoidCallback onStop;
@@ -125,6 +128,30 @@ class _UiFlowHudState extends State<UiFlowHud> {
   /// shift a restored drag origin; later height changes (expand) keep the
   /// bottom edge fixed so the panel grows upward.
   bool _hasMeasuredSize = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Escape without Focus(autofocus): autofocus on an invisible strip steals
+    // focus on Mobile Safari and can open the soft keyboard, which hides the
+    // lower-third narration and shifts layout under the tap cue.
+    HardwareKeyboard.instance.addHandler(_onDemoStopKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onDemoStopKey);
+    super.dispose();
+  }
+
+  bool _onDemoStopKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    if (event.logicalKey != LogicalKeyboardKey.escape) return false;
+    if (UiFlowConfig.pace.value != UiFlowPace.demo) return false;
+    if (widget.cubit.state is! FlowRunnerStateRunning) return false;
+    widget.onStop();
+    return true;
+  }
 
   bool _isCompact(Size screen) => screen.shortestSide < 600;
 
@@ -362,29 +389,22 @@ class _UiFlowHudState extends State<UiFlowHud> {
               children: [
                 if (demoChromeHidden) ...[
                   const UiFlowDemoNarration(),
-                  // Invisible stop: long-press the top safe strip, or Escape.
+                  // Invisible stop: long-press the top safe strip, or Escape
+                  // via HardwareKeyboard (no Focus autofocus — see initState).
                   // A full-screen long-press would collide with ui.longPress.
                   Positioned(
+                    key: UiFlowHud.demoStopStripKey,
                     left: 0,
                     right: 0,
                     top: 0,
-                    height: padding.top + 28,
+                    height: padding.top + 44,
                     child: MetaData(
                       metaData: UiFlowConfig.hudHitTestToken,
                       behavior: HitTestBehavior.opaque,
-                      child: CallbackShortcuts(
-                        bindings: {
-                          const SingleActivator(LogicalKeyboardKey.escape):
-                              widget.onStop,
-                        },
-                        child: Focus(
-                          autofocus: true,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onLongPress: widget.onStop,
-                            child: const ColoredBox(color: Color(0x00000000)),
-                          ),
-                        ),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onLongPress: widget.onStop,
+                        child: const ColoredBox(color: Color(0x00000000)),
                       ),
                     ),
                   ),

@@ -47,7 +47,13 @@ jobs:
         working-directory: example
         run: flutter test test/screenshots --tags screenshots
 
+      # Org setting "Allow GitHub Actions to create and approve pull requests"
+      # is off for lovemydocs, so GITHUB_TOKEN cannot open a PR. The action
+      # still force-pushes docs/readme-screenshots with the new images; treat
+      # a blocked create as a warning so regenerate stays green.
       - name: Open or update screenshots PR
+        id: cpr
+        continue-on-error: true
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -65,3 +71,9 @@ jobs:
           add-paths: |
             doc/images/**
             doc/fanny_demo.gif
+
+      - name: Warn when PR creation is blocked
+        if: steps.cpr.outcome == 'failure'
+        run: |
+          echo "::warning::Could not open/update the screenshots PR (org may disallow Actions-created PRs). Branch docs/readme-screenshots was updated with regenerated images; open or refresh the PR manually if needed."
+          git ls-remote --heads origin docs/readme-screenshots | grep -q .

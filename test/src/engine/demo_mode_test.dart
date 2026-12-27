@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fanny/fanny.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -48,6 +49,16 @@ void main() {
         greaterThan(const Duration(milliseconds: 200)),
       );
       expect(UiFlowConfig.ghostFingerActive, isTrue);
+      // Filmstrip before/after PNGs are Follow-only; Demo skips them so a
+      // wedged web toImage cannot freeze the tap cue mid-screen.
+      expect(UiFlowConfig.captureSuccessScreenshots, isFalse);
+    });
+
+    test('Follow still captures success filmstrip frames', () {
+      UiFlowConfig.pace.value = UiFlowPace.follow;
+      expect(UiFlowConfig.captureSuccessScreenshots, isTrue);
+      UiFlowConfig.pace.value = UiFlowPace.fast;
+      expect(UiFlowConfig.captureSuccessScreenshots, isFalse);
     });
 
     test('Demo ghost finger stays on when Follow toggle is off', () {
@@ -400,6 +411,134 @@ void main() {
       expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
       expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
       expect(find.text('Watch this'), findsNothing);
+    });
+
+    testWidgets('Demo stop strip long-press stops the run', (tester) async {
+      final hold = Completer<Map<String, dynamic>>();
+      FlowHandlerRegistry.instance.register('test.hold', (_) => hold.future);
+      addTearDown(() {
+        if (!hold.isCompleted) {
+          hold.complete(const <String, dynamic>{});
+        }
+      });
+
+      const flow = FlowDefinition(
+        id: 'stop_me',
+        name: 'Stop me',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(
+            id: 'hold',
+            name: 'Hold',
+            caption: 'Long-press the top to stop',
+            action: 'test.hold',
+            params: {},
+          ),
+        ],
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      var stopped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => UiFlowHud(
+                    cubit: cubit,
+                    flow: flow,
+                    onStop: () {
+                      stopped = true;
+                      cubit.stop();
+                    },
+                    onClose: () {},
+                    onOpenFannyFlow: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      unawaited(cubit.runFlow(flow));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(find.byKey(UiFlowHud.demoStopStripKey), findsOneWidget);
+      expect(find.byKey(UiFlowDemoNarration.bandKey), findsOneWidget);
+
+      await tester.longPress(find.byKey(UiFlowHud.demoStopStripKey));
+      await tester.pump();
+      expect(stopped, isTrue);
+      expect(cubit.isStopRequested, isTrue);
+
+      // Stop is cooperative: unblock the hanging step so the runner can drain.
+      hold.complete(const <String, dynamic>{});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+    });
+
+    testWidgets('Demo Escape key stops the run', (tester) async {
+      final hold = Completer<Map<String, dynamic>>();
+      FlowHandlerRegistry.instance.register('test.hold', (_) => hold.future);
+      addTearDown(() {
+        if (!hold.isCompleted) {
+          hold.complete(const <String, dynamic>{});
+        }
+      });
+
+      const flow = FlowDefinition(
+        id: 'escape_me',
+        name: 'Escape me',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(
+            id: 'hold',
+            name: 'Hold',
+            action: 'test.hold',
+            params: {},
+          ),
+        ],
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => UiFlowHud(
+                    cubit: cubit,
+                    flow: flow,
+                    onStop: cubit.stop,
+                    onClose: () {},
+                    onOpenFannyFlow: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      unawaited(cubit.runFlow(flow));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(cubit.isStopRequested, isTrue);
+
+      hold.complete(const <String, dynamic>{});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
     });
   });
 }

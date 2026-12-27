@@ -83,8 +83,15 @@ class UiFlowConfig {
   static Duration get typeCharInterval =>
       isDemo ? const Duration(milliseconds: 40) : Duration.zero;
 
-  /// When false (Fast), skip success / before PNGs.
-  static bool get captureSuccessScreenshots => !isFast;
+  /// When true, capture success / before PNGs for the filmstrip.
+  ///
+  /// Follow only. Fast skips them for speed. Demo also skips them: the
+  /// polished walkthrough does not show Time Machine mid-run, and awaiting
+  /// `toImage` on some web engines (notably Mobile Safari) can hang forever
+  /// with the tap cue still on screen. Named `ui.screenshot` steps still
+  /// capture in every pace.
+  static bool get captureSuccessScreenshots =>
+      pace.value == UiFlowPace.follow;
 
   /// Capture the screenshot that goes with a failed step.
   ///
