@@ -147,6 +147,13 @@ class FannyVmClient {
   Uri? _connectedUri;
   String? _selectedIsolate;
   bool _closed = false;
+  Set<String> _features = const {};
+
+  /// Whether the connected app advertises [feature] in its ping.
+  Future<bool> supports(String feature) async {
+    await _ensureConnected(watch: Stopwatch()..start());
+    return _features.contains(feature);
+  }
 
   Future<Map<String, Object?>> call(
     String method, {
@@ -264,6 +271,10 @@ class FannyVmClient {
           'Fanny protocol 1 is missing methods: ${missing.join(', ')}.',
         );
       }
+      final features = ping['features'];
+      _features = features is List
+          ? features.whereType<String>().toSet()
+          : const {};
       _connection = connection;
       _connectedUri = targetUri;
       _selectedIsolate = selected;

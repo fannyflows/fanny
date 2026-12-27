@@ -21,6 +21,10 @@
 
 ### Added
 
+- `ext.fanny.step` calls are recorded while a recording runs, with stable
+  finders and optional `expect` checks. `ext.fanny.recording action=export`
+  returns the recording as a named, lint-checked catalog.
+
 - CI recipes for GitLab CI, Azure DevOps, Codemagic, and Bitrise in
   `doc/ci-recipes.md`.
 - Reusable composite GitHub Action at `ci-action/action.yml` supporting `gate`

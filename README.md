@@ -399,8 +399,12 @@ in your build.
   [`selectorRepair`](https://github.com/lovemydocs/fanny/blob/main/doc/selector-repair.md)
   patch, so the agent repairs the selector instead of guessing. In the HUD,
   **Apply & rerun** applies that suggestion to a session copy of the flow.
-- **Check a release.** It can run the **Run All** catalog, capture screenshots
-  with `fanny_shot`, and start or stop a recording.
+- **Record its own steps as a flow.** `fanny_recording` captures the agent's
+  `fanny_step` calls and exports a lint-clean flow with stable finders. See
+  [Record a flow and export it](https://github.com/lovemydocs/fanny/blob/main/packages/fanny_mcp/README.md#6-record-a-flow-and-export-it).
+  Results also come as [structured content](https://github.com/lovemydocs/fanny/blob/main/packages/fanny_mcp/README.md#structured-results).
+- **Check a release.** It can run the **Run All** catalog and capture
+  screenshots with `fanny_shot`.
 
 **Try it in three steps**
 
@@ -448,7 +452,7 @@ option, troubleshooting, and **eight recipes on the example app**:
 - sign in by prompt
 - diagnose a failure
 - Run All
-- record and polish a flow
+- record and export a flow
 - review screenshots
 - read-only mode
 

@@ -1,3 +1,9 @@
+## Unreleased
+
+- `fanny_recording` records the agent's `fanny_step` calls and exports them as
+  a Fanny flow with `action: "export"`. `fanny_step` accepts `expect` checks.
+- Tools return `structuredContent` with a declared `outputSchema`.
+
 ## 0.1.0
 
 - Initial MCP stdio bridge for Fanny ^1.7.0, with compact screen outlines,

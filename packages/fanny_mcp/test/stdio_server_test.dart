@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dart_mcp/server.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -91,7 +92,204 @@ void main() {
       expect(vm.calls['ext.fanny.recording'], recordingCalls);
     },
   );
+
+  test('tools declare output schemas and return matching results', () async {
+    final vm = await _FakeVmService.start(features: _features);
+    addTearDown(vm.close);
+    final mcp = await _McpProcess.start(vm.uri, allowMutations: true);
+    addTearDown(mcp.close);
+    final schemas = _outputSchemas(await mcp.listTools());
+    expect(
+      schemas.keys,
+      containsAll([
+        'fanny_ping',
+        'fanny_outline',
+        'fanny_catalog',
+        'fanny_step',
+        'fanny_run',
+        'fanny_run_all',
+        'fanny_report',
+        'fanny_recording',
+      ]),
+    );
+
+    Future<Map<String, Object?>> call(
+      String name, [
+      Map<String, Object?> args = const {},
+    ]) async {
+      final response = await mcp.callTool(name, args);
+      final result = response['result'] as Map<String, Object?>;
+      final structured = result['structuredContent'] as Map<String, Object?>?;
+      expect(structured, isNotNull, reason: name);
+      final errors = schemas[name]!.validate(structured);
+      expect(
+        errors.map((error) => error.toErrorString()),
+        isEmpty,
+        reason: '$name $structured',
+      );
+      expect(_contentText(response), isNotEmpty);
+      return structured!;
+    }
+
+    expect(
+      schemas['fanny_outline']!.validate({'ok': true, 'count': 'one'}),
+      isNotEmpty,
+    );
+    expect((await call('fanny_ping'))['mutationsAllowed'], isTrue);
+
+    final outline = await call('fanny_outline');
+    expect(outline['status'], 'observed');
+    expect(outline['elements'], [
+      {'type': 'Scaffold', 'key': 'home'},
+    ]);
+    expect(await call('fanny_outline', {'format': 'raw'}), outline);
+
+    final catalog = await call('fanny_catalog');
+    expect((catalog['flows'] as List).single, containsPair('id', 'sign_in'));
+
+    final step = await call('fanny_step', {
+      'action': 'ui.tap',
+      'params': {'key': 'home'},
+    });
+    expect(step['result'], 'value');
+    expect((step['snapshot'] as Map)['status'], 'stable');
+    final raw = await call('fanny_step', {
+      'action': 'ui.tap',
+      'params': {'key': 'home'},
+      'format': 'raw',
+    });
+    expect(raw.containsKey('snapshot'), isFalse);
+    final missed = await call('fanny_step', {'action': 'ui.miss'});
+    expect(missed['ok'], isFalse);
+    expect((missed['outline'] as Map)['elements'], [
+      {'type': 'ElevatedButton', 'text': 'Submit', 'key': 'submit'},
+    ]);
+    expect((await call('fanny_step', {'action': ' '}))['ok'], isFalse);
+
+    expect((await call('fanny_run', {'flowId': 'sign_in'}))['flowIds'], [
+      'sign_in',
+    ]);
+    expect((await call('fanny_run_all'))['flowIds'], ['sign_in', 'find_job']);
+
+    final report = await call('fanny_report', {'format': 'json'});
+    expect(report['status'], 'error');
+    expect(report['summary'], {'success': 1, 'failed': 1});
+    expect((report['failures'] as List).single, {
+      'flowId': 'sign_in',
+      'stepId': 'submit',
+      'action': 'ui.tap',
+      'outcome': 'failed',
+      'error': 'Timed out',
+      'selectorRepair': {'replacement': 'signInButton'},
+    });
+    final batch = await call('fanny_report', {'format': 'batch'});
+    expect(batch['passed'], 1);
+    expect(batch['pending'], ['find_job']);
+    expect((batch['failures'] as List).single, containsPair('stepId', 'x'));
+    final junit = await call('fanny_report', {'format': 'junit'});
+    expect(junit['report'], '<testsuite/>');
+
+    await call('fanny_recording');
+    await call('fanny_recording', {'action': 'export'});
+  });
+
+  test('recording forwards expects and exports a named flow', () async {
+    final vm = await _FakeVmService.start(features: _features);
+    addTearDown(vm.close);
+    final mcp = await _McpProcess.start(vm.uri, allowMutations: true);
+    addTearDown(mcp.close);
+    await mcp.listTools();
+
+    await mcp.callTool('fanny_recording', {'action': 'start'});
+    expect(vm.lastParams['ext.fanny.recording']!['action'], 'start');
+
+    final step = await mcp.callTool('fanny_step', {
+      'action': 'ui.readText',
+      'params': {'text': 'Welcome'},
+      'expect': [
+        {'path': 'text', 'equals': 'Welcome'},
+      ],
+    });
+    expect(jsonDecode(vm.lastParams['ext.fanny.step']!['expect']! as String), [
+      {'path': 'text', 'equals': 'Welcome'},
+    ]);
+    expect(_structured(step)['recorded'], _recordedStep);
+
+    final exported = await mcp.callTool('fanny_recording', {
+      'action': 'export',
+      'id': 'welcome',
+      'name': 'Welcome',
+      'tags': ['smoke'],
+      'mutates': true,
+    });
+    final sent = vm.lastParams['ext.fanny.recording']!;
+    expect(sent['id'], 'welcome');
+    expect(sent['name'], 'Welcome');
+    expect(sent['tags'], '["smoke"]');
+    expect(sent['mutates'], 'true');
+    final flow = _structured(exported)['flow'] as Map<String, Object?>;
+    expect(flow['id'], 'welcome');
+    expect(flow['tags'], ['smoke']);
+    expect(flow['steps'], [_recordedStep]);
+    expect(_contentJson(exported)['catalog'], isA<String>());
+
+    final readOnly = await _McpProcess.start(vm.uri);
+    addTearDown(readOnly.close);
+    await readOnly.listTools();
+    final shared = await readOnly.callTool('fanny_recording', {
+      'action': 'export',
+    });
+    expect(_structured(shared)['ok'], isTrue);
+  });
+
+  test('an older Fanny build is not sent export or expect', () async {
+    final vm = await _FakeVmService.start();
+    addTearDown(vm.close);
+    final mcp = await _McpProcess.start(vm.uri, allowMutations: true);
+    addTearDown(mcp.close);
+    await mcp.listTools();
+
+    final exported = await mcp.callTool('fanny_recording', {
+      'action': 'export',
+    });
+    final step = await mcp.callTool('fanny_step', {
+      'action': 'ui.tap',
+      'expect': [
+        {'path': 'status', 'equals': 'ok'},
+      ],
+    });
+
+    expect(_structured(exported)['ok'], isFalse);
+    expect(_structured(step)['ok'], isFalse);
+    expect(vm.calls['ext.fanny.recording'], isNull);
+    expect(vm.calls['ext.fanny.step'], isNull);
+  });
 }
+
+const _features = ['stepRecording', 'stepExpect', 'recordingExport'];
+
+const _recordedStep = {
+  'id': 'read_1',
+  'name': 'Read greeting',
+  'action': 'ui.readText',
+  'params': {'key': 'greeting'},
+  'expect': [
+    {'path': 'text', 'equals': 'Welcome'},
+  ],
+};
+
+Map<String, ObjectSchema> _outputSchemas(Map<String, Object?> response) {
+  final result = response['result'] as Map<String, Object?>;
+  return {
+    for (final tool in (result['tools'] as List).cast<Map<String, Object?>>())
+      if (tool['outputSchema'] case final Map<String, Object?> schema)
+        tool['name'] as String: ObjectSchema.fromMap(schema),
+  };
+}
+
+Map<String, Object?> _structured(Map<String, Object?> response) =>
+    (response['result'] as Map<String, Object?>)['structuredContent']
+        as Map<String, Object?>;
 
 const _allTools = [
   'fanny_ping',
@@ -226,7 +424,10 @@ class _McpProcess {
 }
 
 class _FakeVmService {
-  _FakeVmService(this._server);
+  _FakeVmService(this._server, this.features);
+
+  final List<String> features;
+  final Map<String, Map<String, Object?>> lastParams = {};
 
   final HttpServer _server;
   final Map<String, int> calls = {};
@@ -235,9 +436,11 @@ class _FakeVmService {
 
   String get uri => 'http://127.0.0.1:${_server.port}/local-token=/';
 
-  static Future<_FakeVmService> start() async {
+  static Future<_FakeVmService> start({
+    List<String> features = const [],
+  }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final fake = _FakeVmService(server);
+    final fake = _FakeVmService(server, features);
     server.listen(fake._handle);
     return fake;
   }
@@ -249,6 +452,7 @@ class _FakeVmService {
       final method = message['method'] as String;
       calls.update(method, (count) => count + 1, ifAbsent: () => 1);
       final params = message['params'] as Map<String, Object?>? ?? const {};
+      lastParams[method] = params;
       final response = switch (method) {
         'getVM' => {
           'isolates': [
@@ -259,6 +463,7 @@ class _FakeVmService {
         'ext.fanny.ping' => {
           'ok': true,
           'protocol': 1,
+          if (features.isNotEmpty) 'features': features,
           'methods': [
             'ping',
             'outline',
@@ -282,7 +487,31 @@ class _FakeVmService {
           'ok': true,
           'action': params['action'],
           'result': 'value',
+          if (params.containsKey('expect')) 'recorded': _recordedStep,
         },
+        'ext.fanny.catalog' => {
+          'ok': true,
+          'flows': [
+            {'id': 'sign_in', 'name': 'Sign in', 'mutates': false, 'steps': 3},
+          ],
+        },
+        'ext.fanny.run' => {
+          'ok': true,
+          'started': true,
+          'flowId': params['flowId'],
+          'steps': 3,
+          'lint': [
+            {'rule': 'missing-direction', 'severity': 'warning', 'path': 'p'},
+          ],
+        },
+        'ext.fanny.runAll' => {
+          'ok': true,
+          'started': true,
+          'flowIds': ['sign_in', 'find_job'],
+          'steps': 5,
+        },
+        'ext.fanny.report' => _report(params['format'] as String? ?? 'json'),
+        'ext.fanny.recording' => _recording(params),
         'ext.fanny.outline' => {
           'ok': true,
           'lines': outlineSequence.isEmpty
@@ -300,4 +529,72 @@ class _FakeVmService {
   }
 
   Future<void> close() async => _server.close(force: true);
+}
+
+Map<String, Object?> _report(String format) => {
+  'ok': true,
+  'format': format,
+  'isBatch': format == 'batch',
+  if (format != 'batch') 'flowId': 'sign_in',
+  'report': switch (format) {
+    'json' => jsonEncode({
+      'flow': {'id': 'sign_in'},
+      'status': 'error',
+      'steps': [
+        {'id': 'email', 'action': 'ui.enterText', 'outcome': 'success'},
+        {
+          'id': 'submit',
+          'action': 'ui.tap',
+          'outcome': 'failed',
+          'error': 'Timed out',
+          'selectorRepair': {'replacement': 'signInButton'},
+        },
+      ],
+      'summary': {'success': 1, 'failed': 1},
+    }),
+    'batch' => jsonEncode({
+      'status': 'running',
+      'total': 3,
+      'done': 2,
+      'passed': 1,
+      'failed': 1,
+      'flows': [
+        {
+          'flowId': 'sign_in',
+          'status': 'error',
+          'steps': 2,
+          'ran': 2,
+          'summary': {'failed': 1},
+          'failures': [
+            {'index': 2, 'id': 'x', 'outcome': 'failed'},
+          ],
+        },
+      ],
+      'pending': ['find_job'],
+    }),
+    _ => '<testsuite/>',
+  },
+};
+
+Map<String, Object?> _recording(Map<String, Object?> params) {
+  if (params['action'] != 'export') {
+    return {'ok': true, 'isRecording': false, 'steps': 0, 'hasLatest': false};
+  }
+  final tags = params['tags'] as String?;
+  return {
+    'ok': true,
+    'isRecording': true,
+    'steps': 1,
+    'catalog': jsonEncode({
+      'flows': [
+        {
+          'id': params['id'] ?? 'recorded',
+          'name': params['name'] ?? 'Recorded',
+          'layer': 'ui',
+          if (tags != null) 'tags': jsonDecode(tags),
+          'steps': [_recordedStep],
+        },
+      ],
+    }),
+  };
 }

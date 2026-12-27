@@ -10,7 +10,9 @@ import 'package:fanny/src/engine/flow_catalog_lint.dart';
 import 'package:fanny/src/engine/flow_catalog_loader.dart';
 import 'package:fanny/src/engine/flow_catalog_paste.dart';
 import 'package:fanny/src/engine/flow_handler_registry.dart';
+import 'package:fanny/src/engine/flow_precondition_evaluator.dart';
 import 'package:fanny/src/engine/flow_recorder.dart';
+import 'package:fanny/src/engine/recorded_step.dart';
 import 'package:fanny/src/engine/ui_driver.dart';
 import 'package:fanny/src/models/flow_definition.dart';
 import 'package:fanny/src/ui/flow_batch_report.dart';
@@ -68,6 +70,17 @@ abstract final class FannyService {
 
   /// Bumped when a response shape changes in a way a caller would notice.
   static const protocolVersion = 1;
+
+  /// Optional behaviour added within [protocolVersion].
+  static const features = <String>[
+    'stepRecording',
+    'stepExpect',
+    'recordingExport',
+  ];
+
+  static const _schemaUrl =
+      'https://raw.githubusercontent.com/lovemydocs/fanny/main/schema/'
+      'fanny-flow.schema.json';
 
   static bool _registered = false;
   static bool _catalogLoaded = false;
@@ -179,6 +192,7 @@ abstract final class FannyService {
       'ok': true,
       'protocol': protocolVersion,
       'methods': methods,
+      'features': features,
       'flows': FlowCatalog.all.length,
       'actions': (FlowHandlerRegistry.instance.registeredActions.toList()
         ..sort()),
@@ -262,7 +276,13 @@ abstract final class FannyService {
     if (stepParams.isEmpty) {
       final stray =
           params.keys
-              .where((k) => k != 'action' && k != 'params' && k != 'isolateId')
+              .where(
+                (k) =>
+                    k != 'action' &&
+                    k != 'params' &&
+                    k != 'expect' &&
+                    k != 'isolateId',
+              )
               .toList()
             ..sort();
       if (stray.isNotEmpty) {
@@ -274,13 +294,57 @@ abstract final class FannyService {
       }
     }
 
+    final List<Map<String, dynamic>> expect;
+    final List<FlowStepRequire> rules;
+    try {
+      expect = _expectRules(params['expect']);
+      rules = [for (final rule in expect) FlowStepRequireJson.fromJson(rule)];
+    } catch (error) {
+      return _fail(
+        '"expect" must be a JSON array of assertion objects with a "path": '
+        '$error',
+      );
+    }
+
+    final recorder = FlowRecorder.active;
+    final issued = recorder == null
+        ? stepParams
+        : jsonDecode(jsonEncode(stepParams)) as Map<String, dynamic>;
+    recorder?.beginServiceStep(action, issued);
     try {
       // One action on its own is still a step: it must not report what the
       // last one found as the candidates it saw.
       if (action.startsWith('ui.')) UiDriver.beginStep();
       final result = await registry.get(action)(stepParams);
-      return {'ok': true, 'action': action, 'result': result};
+      final failure = FlowPreconditionEvaluator.evaluateOnResult(rules, result);
+      if (failure != null) {
+        recorder?.endServiceStep(action, issued, record: false);
+        return {
+          'ok': false,
+          'action': action,
+          'error': failure.message,
+          'result': result,
+          'outline': UiDriver.screenOutlineLines(),
+        };
+      }
+      final recorded = recorder?.endServiceStep(
+        action,
+        issued,
+        record: true,
+        expect: expect,
+      );
+      return {
+        'ok': true,
+        'action': action,
+        'result': result,
+        if (recorded != null) 'recorded': recorded,
+        if (recorder != null && recorded == null)
+          'notRecorded':
+              RecordedStep.rejection(action, issued) ??
+              'The recording is full or has ended.',
+      };
     } catch (error) {
+      recorder?.endServiceStep(action, issued, record: false);
       // A step that misses is an answer, not a crash: the candidates Fanny saw
       // are what fixes the next attempt.
       return {
@@ -290,6 +354,44 @@ abstract final class FannyService {
         'outline': UiDriver.screenOutlineLines(),
       };
     }
+  }
+
+  static const _assertionKeys = {
+    'path',
+    'equals',
+    'notEquals',
+    'notEmpty',
+    'min',
+    'max',
+    'contains',
+    'oneOf',
+    'matches',
+    'message',
+  };
+
+  static List<Map<String, dynamic>> _expectRules(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return const [];
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) throw const FormatException('not an array');
+    return [for (final rule in decoded) _expectRule(rule)];
+  }
+
+  static Map<String, dynamic> _expectRule(Object? rule) {
+    if (rule is! Map<String, dynamic>) {
+      throw const FormatException('each rule must be an object');
+    }
+    final path = rule['path'];
+    if (path is! String || path.isEmpty) {
+      throw const FormatException('each rule needs a "path"');
+    }
+    final unknown = rule.keys.where((key) => !_assertionKeys.contains(key));
+    if (unknown.isNotEmpty) {
+      throw FormatException('unknown field ${unknown.join(', ')}');
+    }
+    if (rule.values.any((value) => value == null)) {
+      throw const FormatException('fields cannot be null');
+    }
+    return Map<String, dynamic>.from(rule);
   }
 
   /// Starts a flow with the HUD over the live app, then returns.
@@ -713,7 +815,8 @@ abstract final class FannyService {
   /// the screen. The person taps through the journey, and what comes back is
   /// a catalog of taps with no keys and no assertions — exactly the thing a
   /// model is good at tightening. `action` is `status` (the default), `start`,
-  /// `stop` or `latest`.
+  /// `stop`, `latest` or `export`. While a recording runs, every successful
+  /// `step` is recorded too, with its finder rewritten to a stable one.
   static Future<Map<String, Object?>> _recording(
     Map<String, String> params,
   ) async {
@@ -773,7 +876,9 @@ abstract final class FannyService {
         return {
           'ok': true,
           'started': true,
-          'next': 'Someone taps through the journey. Then action=stop.',
+          'next':
+              'Tap through the journey or issue steps. Then action=stop or '
+              'action=export.',
         };
 
       case 'stop':
@@ -800,12 +905,87 @@ abstract final class FannyService {
           'catalog': stopped,
         };
 
+      case 'export':
+        return _exportRecording(params);
+
       default:
         return _fail(
           'Unknown recording action "$action". Use status, start, stop or '
-          'latest.',
+          'latest, or export.',
         );
     }
+  }
+
+  /// The running or latest recording as a named, linted catalog.
+  static Map<String, Object?> _exportRecording(Map<String, String> params) {
+    final active = FlowRecorder.active;
+    final source = active != null
+        ? active.encodeCatalog()
+        : FlowRecordArchive.latest;
+    if (source == null) {
+      return _fail(
+        'No recording to export. Start one with action=start, then issue '
+        'steps.',
+      );
+    }
+    final decoded = jsonDecode(source) as Map<String, dynamic>;
+    final flows = decoded['flows'] as List<dynamic>? ?? const [];
+    final steps = flows.isEmpty
+        ? const <dynamic>[]
+        : (flows.first as Map<String, dynamic>)['steps'] as List<dynamic>;
+    if (steps.isEmpty) {
+      return _fail('The recording has no steps to export.');
+    }
+
+    final id = (params['id'] ?? '').trim();
+    final name = (params['name'] ?? '').trim();
+    final description = (params['description'] ?? '').trim();
+    final rawTags = (params['tags'] ?? '').trim();
+    final tags = <String>[];
+    if (rawTags.isNotEmpty) {
+      final values = rawTags.startsWith('[')
+          ? jsonDecode(rawTags) as List<dynamic>
+          : rawTags.split(',');
+      for (final value in values) {
+        if (value is! String || value.trim().isEmpty) {
+          return _fail('tags must be non-empty strings.');
+        }
+        if (!tags.contains(value.trim())) tags.add(value.trim());
+      }
+    }
+
+    final flow = <String, dynamic>{
+      'id': id.isEmpty ? 'recorded' : id,
+      'name': name.isEmpty ? (id.isEmpty ? 'Recorded' : id) : name,
+      if (description.isNotEmpty) 'description': description,
+      'layer': FlowLayer.ui,
+      if (params['mutates'] == 'true') 'mutates': true,
+      if (tags.isNotEmpty) 'tags': tags,
+      'steps': steps,
+    };
+    final catalog = <String, dynamic>{
+      r'$schema': _schemaUrl,
+      'flows': [flow],
+    };
+    final registry = FlowHandlerRegistry.instance;
+    final issues = FlowCatalogLint.run(
+      {'${flow['id']}.json': catalog},
+      hostActions: registry.registeredActions.toSet(),
+      hostSpecs: registry.specs,
+      knownFlowIds: {for (final known in FlowCatalog.all) known.id},
+    );
+    final lint = [for (final issue in issues) issue.toJson()];
+    if (issues.any((issue) => issue.isError)) {
+      return {..._fail('The recorded flow does not lint.'), 'lint': lint};
+    }
+    return {
+      'ok': true,
+      'isRecording': active != null,
+      'flowId': flow['id'],
+      'steps': steps.length,
+      'catalog': const JsonEncoder.withIndent('  ').convert(catalog),
+      if (lint.isNotEmpty) 'lint': lint,
+    };
   }
 
   /// A PNG of the live frame, base64 encoded.
