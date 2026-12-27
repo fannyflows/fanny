@@ -190,6 +190,10 @@ class UiFlowLauncher {
     _clearBatch();
     FlowRunArchive.clear();
     FannyNamedScreenshots.beginSession(retainAcrossFlows: false);
+    // A prior HUD pause must not carry into this run — especially Demo,
+    // which hides the resume control.
+    UiDriver.ensureDemoClearsPause();
+    UiDriver.resume();
     final cubit = FlowRunnerCubit();
     _cubit = cubit;
     final watch = Stopwatch();
@@ -289,6 +293,9 @@ class UiFlowLauncher {
     _batchFlows = List.unmodifiable(flows);
     FlowRunArchive.clear();
     FannyNamedScreenshots.beginSession(retainAcrossFlows: true);
+    // Start demo / Run all must not inherit a stuck HUD pause gate.
+    UiDriver.ensureDemoClearsPause();
+    UiDriver.resume();
     final cubit = FlowRunnerCubit();
     _cubit = cubit;
 
@@ -593,6 +600,7 @@ class UiFlowLauncher {
     FlowRunnerCubit cubit, {
     bool Function()? stopRequested,
   }) {
+    UiDriver.ensureDemoClearsPause();
     UiDriver.isStopRequested =
         stopRequested ?? () => cubit.isStopRequested;
     UiDriver.onHighlight = (rectGetter) async {

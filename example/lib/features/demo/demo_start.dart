@@ -257,6 +257,10 @@ Future<void> launchWatchFannyWork() async {
   DemoLaunchFeedback.show();
   DemoStartSession.consume();
 
+  // Clear a leftover HUD pause so Start demo never looks frozen with the
+  // resume control hidden (Demo) or unused (fresh Follow batch).
+  UiDriver.ensureDemoClearsPause();
+  UiDriver.resume();
   UiFlowConfig.pace.value = UiFlowPace.follow;
   UiFlowConfig.showGhostFinger.value = true;
 

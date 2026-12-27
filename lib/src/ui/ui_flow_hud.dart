@@ -2112,7 +2112,12 @@ class _ToolsPaceRow extends StatelessWidget {
                 key: UiFlowHud.paceDemoKey,
                 label: 'Demo',
                 selected: pace == UiFlowPace.demo,
-                onTap: () => UiFlowConfig.pace.value = UiFlowPace.demo,
+                onTap: () {
+                  // Demo hides pause/resume; clear any gate before the HUD
+                  // collapses so a paused run does not look frozen.
+                  UiDriver.ensureDemoClearsPause();
+                  UiFlowConfig.pace.value = UiFlowPace.demo;
+                },
               ),
             ],
           ),
