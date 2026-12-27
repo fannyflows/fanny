@@ -1,27 +1,29 @@
-<!-- Linked from README.md. Execution Time Machine HUD overlay. -->
+<!-- Linked from README.md. Execution Time Machine overlay. -->
 
 # Execution Time Machine
 
-After a flow finishes (passed or failed), the live HUD offers **Time Machine**
-— a step timeline that projects each step’s captured frame back over the app
-so you can scrub the run without replaying it.
+After a flow finishes (passed or failed), **View results** offers **Time
+Machine** — a step timeline that projects each step’s captured frame so you
+can scrub the run without replaying it.
 
 ## Open it
 
 1. Run a UI flow from Fanny until the HUD shows a finished or failed state.
-2. Open **Tools** (tune icon) and choose **Time Machine** (only listed after
-   a run finishes with steps to scrub).
-3. Scrub the horizontal timeline, or use **Prev** / **Next**.
+2. Tap **View results** to open the Fanny flow / results panel.
+3. Either:
+   - Tap **Time Machine** in the results header — opens at the **first** step; or
+   - Tap a **step row** in the results list — opens at that step (useful for the
+     failed step) with its Before/After frames when both were captured.
+4. Scrub the horizontal timeline, or use **Prev** / **Next**.
 
-Time Machine is mutually exclusive with **Inspect** and **Accessibility
-X-Ray**: turning one on exits the others. Switch between them from **Tools**,
-or tap the HUD **Exit** control to leave the active overlay.
+Time Machine is **not** under the live HUD **Tools** panel. Inspect and
+Accessibility X-Ray stay on Tools; Time Machine lives on View results. Close
+with the Time Machine exit control; the results panel stays underneath.
 
 ## What you see
 
-- **Frame projection** — the selected step’s PNG over the live app. When both
-  a before-gesture and after-step frame exist, a **Before / After** toggle
-  switches between them.
+- **Frame projection** — the selected step’s PNG. When both a before-gesture
+  and after-step frame exist, a **Before / After** toggle switches between them.
 - **Fallback** — if no pixel frame was stored (Fast pace, non-UI step, or
   capture unavailable), Fanny draws a clean overlay from the step’s
   `targetRect` / tap region and an action badge instead of a blank screen.
