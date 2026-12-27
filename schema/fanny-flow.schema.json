@@ -40,6 +40,11 @@
           "type": "boolean",
           "description": "Hidden from the list; still callable via ui.runFlow."
         },
+        "tags": {
+          "type": "array",
+          "description": "Optional labels for CI filters (smoke, p0, quarantine).",
+          "items": { "type": "string", "minLength": 1 }
+        },
         "steps": {
           "type": "array",
           "items": { "$ref": "#/$defs/step" }

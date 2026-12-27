@@ -37,6 +37,7 @@ FlowDefinition _flow(
   bool hidden = false,
   bool excludeFromRunAll = false,
   bool mutates = false,
+  List<String> tags = const [],
 }) => FlowDefinition(
   id: id,
   name: id,
@@ -44,6 +45,7 @@ FlowDefinition _flow(
   hidden: hidden,
   excludeFromRunAll: excludeFromRunAll,
   mutates: mutates,
+  tags: tags,
   steps: steps,
 );
 
@@ -248,6 +250,28 @@ void main() {
       ['manual', 'first'],
       reason: 'and that is the order it ran them in',
     );
+  });
+
+  testWidgets('tag= keeps flows that carry every listed tag', (tester) async {
+    _useCatalog([
+      _flow('smoke', [_passes], tags: const ['smoke', 'p0']),
+      _flow('smoke_only', [_passes], tags: const ['smoke']),
+      _flow('plain', [_passes]),
+    ]);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: Text('Home'))),
+    );
+
+    final started = await _callWhilePumping(tester, 'runAll', const {
+      'tag': 'smoke,p0',
+    });
+    expect(started['ok'], isTrue);
+    expect(started['flowIds'], ['smoke']);
+
+    final report = await _pumpUntilBatchEnds(tester);
+    expect(report['status'], 'completed');
+    expect(report['passed'], 1);
   });
 
   testWidgets('an unknown id in only= is an answer, not a half batch', (

@@ -81,6 +81,7 @@ void main() {
         'FlowStepExpander.tryExpand':
             'ui.runFlow is inlined, so the file on disk mislabels the steps',
         'FANNY_GATE_ONLY': 'debugging one flow should not cost all of them',
+        'FANNY_GATE_TAGS': 'CI can keep only flows that carry every listed tag',
         'FANNY_GATE_SHARD': 'parallel CI jobs split the catalog deterministically',
         'FANNY_REPORT_DIR': 'CI jobs export JSON, JUnit and Cucumber directly',
         'FANNY_GATE_QUARANTINE':

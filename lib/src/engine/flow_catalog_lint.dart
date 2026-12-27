@@ -82,6 +82,7 @@ abstract final class FlowCatalogLint {
     'catalog-shape': FlowLintSeverity.error,
     'flow-shape': FlowLintSeverity.error,
     'step-shape': FlowLintSeverity.error,
+    'invalid-tags': FlowLintSeverity.error,
     // Identity.
     'duplicate-flow-id': FlowLintSeverity.error,
     'duplicate-step-id': FlowLintSeverity.error,
@@ -234,6 +235,31 @@ abstract final class FlowCatalogLint {
         );
         continue;
       }
+      final rawTags = rawFlow['tags'];
+      final tags = <String>[];
+      if (rawTags != null) {
+        if (rawTags is! List) {
+          err(
+            'invalid-tags',
+            'Flow "$id" tags must be a list of non-empty strings.',
+            flowId: id,
+          );
+        } else {
+          for (var t = 0; t < rawTags.length; t++) {
+            final tag = rawTags[t];
+            if (tag is! String || tag.trim().isEmpty) {
+              err(
+                'invalid-tags',
+                'Flow "$id" tags[$t] must be a non-empty string.',
+                flowId: id,
+              );
+              continue;
+            }
+            tags.add(tag.trim());
+          }
+        }
+      }
+
       final rawSteps = rawFlow['steps'];
       if (rawSteps is! List) {
         err('flow-shape', 'Flow "$id" has no steps array.', flowId: id);
@@ -271,6 +297,7 @@ abstract final class FlowCatalogLint {
         id: id,
         path: path,
         hidden: rawFlow['hidden'] == true,
+        tags: tags,
         steps: steps,
       );
     }
@@ -647,13 +674,21 @@ final class _Flow {
     required this.id,
     required this.path,
     required this.hidden,
+    this.tags = const [],
     required this.steps,
   });
 
   final String id;
   final String path;
   final bool hidden;
+  final List<String> tags;
   final List<_Step> steps;
+
+  bool hasAllTags(Iterable<String> required) {
+    if (required.isEmpty) return true;
+    final have = tags.toSet();
+    return required.every(have.contains);
+  }
 }
 
 final class _Step {

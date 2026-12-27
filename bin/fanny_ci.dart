@@ -16,16 +16,32 @@ class CatalogFlow {
       hidden = json['hidden'] == true,
       mutates = json['mutates'] == true,
       excludeFromRunAll = json['excludeFromRunAll'] == true,
-      steps = (json['steps'] as num?)?.toInt() ?? 0;
+      steps = (json['steps'] as num?)?.toInt() ?? 0,
+      tags = _tags(json['tags']);
 
   final String id;
   final bool hidden;
   final bool mutates;
   final bool excludeFromRunAll;
   final int steps;
+  final List<String> tags;
 
   /// What the HUD's **Run All** would run.
   bool get inRunAll => !hidden && !excludeFromRunAll;
+
+  bool hasAllTags(Iterable<String> required) {
+    if (required.isEmpty) return true;
+    final have = tags.toSet();
+    return required.every(have.contains);
+  }
+
+  static List<String> _tags(Object? raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final entry in raw)
+        if (entry != null && '$entry'.trim().isNotEmpty) '$entry'.trim(),
+    ];
+  }
 }
 
 /// What a finished run says about itself.
@@ -50,6 +66,7 @@ class FannyCiOptions {
   FannyCiOptions({
     required this.vmServiceUri,
     this.only = const {},
+    this.tags = const {},
     this.timeout = const Duration(seconds: 180),
     this.reportDir,
     this.junit = false,
@@ -59,6 +76,7 @@ class FannyCiOptions {
 
   final String vmServiceUri;
   final Set<String> only;
+  final Set<String> tags;
   final Duration timeout;
   final String? reportDir;
   final bool junit;
@@ -77,6 +95,7 @@ Options:
   --vm-service-uri <uri>        VM Service URI printed by `flutter run`
   --vm-service-uri-file <path>  file whose first line is the URI
   --only <id,id>                run only these flow ids
+  --tag <tag,tag>               run only flows that carry every listed tag
   --timeout <seconds>           per-flow budget (default: 180)
   --report-dir <path>           write JSON (and optional JUnit/Cucumber) here
   --junit                       write consolidated junit.xml under --report-dir
@@ -110,6 +129,7 @@ Future<int> runFannyCi(List<String> args) async {
 Object parseFannyCiArgs(List<String> args) {
   final positional = args.where((a) => !a.startsWith('--')).toList();
   final only = _csvOption(args, 'only');
+  final tags = _csvOption(args, 'tag');
   final reportDir = _option(args, 'report-dir');
   final timeoutRaw = _option(args, 'timeout');
   final timeoutSecs = int.tryParse(timeoutRaw ?? '') ?? 180;
@@ -147,6 +167,7 @@ Object parseFannyCiArgs(List<String> args) {
     'vm-service-uri',
     'vm-service-uri-file',
     'only',
+    'tag',
     'timeout',
     'report-dir',
     'junit',
@@ -169,6 +190,7 @@ Object parseFannyCiArgs(List<String> args) {
   return FannyCiOptions(
     vmServiceUri: uri,
     only: only,
+    tags: tags,
     timeout: Duration(seconds: timeoutSecs),
     reportDir: reportDir,
     junit: args.contains('--junit'),
@@ -214,13 +236,15 @@ Future<int> _gate(FannyCiOptions options) async {
     final runnable = [
       for (final flow in flows)
         if (flow.inRunAll)
-          if (options.only.isEmpty || options.only.contains(flow.id)) flow,
+          if (options.only.isEmpty || options.only.contains(flow.id))
+            if (flow.hasAllTags(options.tags)) flow,
     ]..sort((a, b) => a.id.compareTo(b.id));
 
     if (runnable.isEmpty) {
       stderr.writeln(
         'nothing to run: the build reports ${flows.length} flow(s)'
-        '${options.only.isEmpty ? '' : ', none of them in --only'}',
+        '${options.only.isEmpty ? '' : ', none of them in --only'}'
+        '${options.tags.isEmpty ? '' : ', none matching --tag'}',
       );
       return 1;
     }
@@ -565,6 +589,7 @@ List<String> _unknownFlags(List<String> args, Set<String> known) {
             'vm-service-uri',
             'vm-service-uri-file',
             'only',
+            'tag',
             'timeout',
             'report-dir',
           }.contains(name)) {

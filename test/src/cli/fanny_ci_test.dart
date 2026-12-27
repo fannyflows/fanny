@@ -74,6 +74,15 @@ void main() {
       expect(parsed, isA<FannyCiOptions>());
       expect((parsed as FannyCiOptions).failOnFlaky, isTrue);
     });
+
+    test('accepts --tag', () {
+      final parsed = parseFannyCiArgs([
+        '--vm-service-uri=http://127.0.0.1:1/',
+        '--tag=smoke,p0',
+      ]);
+      expect(parsed, isA<FannyCiOptions>());
+      expect((parsed as FannyCiOptions).tags, {'smoke', 'p0'});
+    });
   });
 
   group('mergeJunitDocuments', () {

@@ -12,6 +12,11 @@ Action-specific parameters (`dialogType`, `direction`, `placement`, `holdMs`,
 the authoritative list. Add the `$schema` line to a catalog and your editor
 autocompletes all of them as you type.
 
+Optional flow field `tags` is a list of strings (`smoke`, `p0`,
+`quarantine`, …). CI filters with `fanny_lint --tag`, `fanny_ci --tag`,
+`FANNY_GATE_TAGS`, and `ext.fanny.runAll` `tag=` keep flows that carry
+**every** listed tag.
+
 ## UI actions
 
 `registerFannyUiHandlers` installs these `ui.*` actions:
@@ -209,6 +214,7 @@ Twenty-one rules come from the linter itself
 | --- | --- | --- |
 | `catalog-shape` | error | The file is not an object, or has no `flows` array |
 | `flow-shape` | error | A flow is not an object, or has no `id`, `name` or `steps` array |
+| `invalid-tags` | error | A flow's `tags` is not a list of non-empty strings |
 | `step-shape` | error | A step is not an object, or has no `id`, `name` or `action` |
 | `duplicate-flow-id` | error | The same flow `id` in two catalogs — `FlowCatalog.byId` resolves one of them, so `ui.runFlow` and **Run All** may pick the wrong one |
 | `duplicate-step-id` | error | The same step `id` twice in one flow |
