@@ -125,7 +125,10 @@ how to raise it.
 
 Each UI step stores a small PNG of the live frame. Open a finished step
 (or a failure) to see those frames; failures also include a **Screen**
-outline (keys, texts, labels). The live HUD does not show a filmstrip.
+outline (keys, texts, labels). After a run, the live HUD **Time Machine**
+scrubs those frames step by step — see
+[Execution Time Machine](time-machine.md). Release builds need a
+`FannyCaptureHost` around app content so frames are not empty.
 In Fanny flow, the execution header provides **JSON** (run summary, no
 screenshots), **JUnit**, and—when a host export hook is registered—
 **Cucumber**.

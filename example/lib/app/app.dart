@@ -1,3 +1,4 @@
+import 'package:fanny/fanny.dart';
 import 'package:flutter/material.dart';
 
 import '../features/auth/login_page.dart';
@@ -31,26 +32,30 @@ class FannyExampleApp extends StatelessWidget {
               themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
               // Banner sits on the home route (inside the Navigator Overlay)
               // so Tooltips work and hits outside the card fall through.
-              home: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ValueListenableBuilder<bool>(
-                    valueListenable: AppState.signedIn,
-                    builder: (context, isSignedIn, _) {
-                      if (!isSignedIn) {
-                        return LoginPage(
-                          onSignedIn: () => AppState.signedIn.value = true,
-                        );
-                      }
-                      // Keyed by locale: a const AppShell would be the
-                      // identical widget after a language change and Flutter
-                      // would skip rebuilding the subtree.
-                      return AppShell(key: ValueKey('shell-$locale'));
-                    },
-                  ),
-                  const DemoStartBanner(),
-                  const DemoLaunchBusyBanner(),
-                ],
+              // FannyCaptureHost wraps route content under Fanny OverlayEntry
+              // chrome so Follow / Time Machine frames work in --release.
+              home: FannyCaptureHost(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ValueListenableBuilder<bool>(
+                      valueListenable: AppState.signedIn,
+                      builder: (context, isSignedIn, _) {
+                        if (!isSignedIn) {
+                          return LoginPage(
+                            onSignedIn: () => AppState.signedIn.value = true,
+                          );
+                        }
+                        // Keyed by locale: a const AppShell would be the
+                        // identical widget after a language change and Flutter
+                        // would skip rebuilding the subtree.
+                        return AppShell(key: ValueKey('shell-$locale'));
+                      },
+                    ),
+                    const DemoStartBanner(),
+                    const DemoLaunchBusyBanner(),
+                  ],
+                ),
               ),
             );
           },

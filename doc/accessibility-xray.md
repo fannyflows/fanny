@@ -101,7 +101,8 @@ Fanny scans the live app and paints color-coded boxes:
 
 The summary panel shows counts by category (tap a chip to hide/show that
 kind), a scrollable issue list, **Rescan**, and **Close**. Selecting an
-issue emphasizes its box. Inspect mode and X-Ray are mutually exclusive.
+issue emphasizes its box. Inspect, X-Ray, and Time Machine are mutually
+exclusive.
 
 On narrow phones (`< 480` wide) the control stays in the scrolling action
 row with Inspect so the header does not crowd; pace and ghost controls
