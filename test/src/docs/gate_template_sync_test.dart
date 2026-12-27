@@ -81,6 +81,12 @@ void main() {
         'FlowStepExpander.tryExpand':
             'ui.runFlow is inlined, so the file on disk mislabels the steps',
         'FANNY_GATE_ONLY': 'debugging one flow should not cost all of them',
+        'FANNY_GATE_SHARD': 'parallel CI jobs split the catalog deterministically',
+        'FANNY_REPORT_DIR': 'CI jobs export JSON, JUnit and Cucumber directly',
+        'FANNY_GATE_QUARANTINE':
+            'quarantined flows run and report without failing the build',
+        'FANNY_GATE_FAIL_ON_FLAKY':
+            'strict CI runs can fail when a step only passes after retry',
       };
 
       final missing = [
