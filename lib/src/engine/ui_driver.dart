@@ -205,6 +205,10 @@ class UiDriver {
   static const _maxScopeTexts = 8;
   static const _filmstripPixelRatio = 0.4;
 
+  /// Cap for frame capture. Mobile Safari can leave `toImage` pending forever;
+  /// a timed null is better than a wedged Demo / Follow step.
+  static const _captureTimeout = Duration(seconds: 3);
+
   static UiHighlightCallback? onHighlight;
 
   /// Wired by the launcher to fade the ring after the action.
@@ -2445,18 +2449,26 @@ class UiDriver {
 
   static Future<Uint8List?> _capturePng({double pixelRatio = 1.0}) async {
     try {
-      final override = capturePngOverride;
-      if (override != null) {
-        return await override(pixelRatio: pixelRatio);
-      }
-      final image = await _captureUiImage(pixelRatio: pixelRatio);
-      if (image == null) return null;
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      return bytes?.buffer.asUint8List();
+      return await _capturePngUncapped(
+        pixelRatio: pixelRatio,
+      ).timeout(_captureTimeout, onTimeout: () => null);
     } catch (_) {
       return null;
     }
+  }
+
+  static Future<Uint8List?> _capturePngUncapped({
+    required double pixelRatio,
+  }) async {
+    final override = capturePngOverride;
+    if (override != null) {
+      return override(pixelRatio: pixelRatio);
+    }
+    final image = await _captureUiImage(pixelRatio: pixelRatio);
+    if (image == null) return null;
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return bytes?.buffer.asUint8List();
   }
 
   /// PNG of [element]'s paint bounds inside the nearest repaint boundary.
@@ -2470,54 +2482,64 @@ class UiDriver {
     required double pixelRatio,
   }) async {
     try {
-      final override = capturePngOverride;
-      if (override != null) {
-        return await override(pixelRatio: pixelRatio);
-      }
-      final box = element.renderObject;
-      if (box is! RenderBox || !box.hasSize) return null;
-
-      RenderObject boundary = box;
-      while (!boundary.isRepaintBoundary) {
-        final parent = boundary.parent;
-        if (parent == null) break;
-        boundary = parent;
-      }
-
-      final reference = _offsetLayerOf(boundary) != null
-          ? boundary
-          : _activeCaptureBoundary();
-      final layer = _offsetLayerOf(reference);
-      if (layer != null && reference is RenderBox) {
-        final transform = box.getTransformTo(reference);
-        final bounds = MatrixUtils.transformRect(
-          transform,
-          Offset.zero & box.size,
-        );
-        if (!bounds.isEmpty) {
-          final image = await layer.toImage(
-            bounds,
-            pixelRatio: pixelRatio,
-          );
-          final bytes = await image.toByteData(
-            format: ui.ImageByteFormat.png,
-          );
-          image.dispose();
-          return bytes?.buffer.asUint8List();
-        }
-      }
-
-      if (boundary is RenderRepaintBoundary) {
-        final image = await boundary.toImage(pixelRatio: pixelRatio);
-        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-        image.dispose();
-        return bytes?.buffer.asUint8List();
-      }
-
-      return await _capturePng(pixelRatio: pixelRatio);
+      return await _capturePngForElementUncapped(
+        element,
+        pixelRatio: pixelRatio,
+      ).timeout(_captureTimeout, onTimeout: () => null);
     } catch (_) {
       return null;
     }
+  }
+
+  static Future<Uint8List?> _capturePngForElementUncapped(
+    Element element, {
+    required double pixelRatio,
+  }) async {
+    final override = capturePngOverride;
+    if (override != null) {
+      return override(pixelRatio: pixelRatio);
+    }
+    final box = element.renderObject;
+    if (box is! RenderBox || !box.hasSize) return null;
+
+    RenderObject boundary = box;
+    while (!boundary.isRepaintBoundary) {
+      final parent = boundary.parent;
+      if (parent == null) break;
+      boundary = parent;
+    }
+
+    final reference = _offsetLayerOf(boundary) != null
+        ? boundary
+        : _activeCaptureBoundary();
+    final layer = _offsetLayerOf(reference);
+    if (layer != null && reference is RenderBox) {
+      final transform = box.getTransformTo(reference);
+      final bounds = MatrixUtils.transformRect(
+        transform,
+        Offset.zero & box.size,
+      );
+      if (!bounds.isEmpty) {
+        final image = await layer.toImage(
+          bounds,
+          pixelRatio: pixelRatio,
+        );
+        final bytes = await image.toByteData(
+          format: ui.ImageByteFormat.png,
+        );
+        image.dispose();
+        return bytes?.buffer.asUint8List();
+      }
+    }
+
+    if (boundary is RenderRepaintBoundary) {
+      final image = await boundary.toImage(pixelRatio: pixelRatio);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      return bytes?.buffer.asUint8List();
+    }
+
+    return _capturePngUncapped(pixelRatio: pixelRatio);
   }
 
   static OffsetLayer? _offsetLayerOf(RenderObject? object) {
@@ -2535,7 +2557,9 @@ class UiDriver {
     double pixelRatio = 1.0,
   }) async {
     try {
-      final image = await _captureUiImage(pixelRatio: pixelRatio);
+      final image = await _captureUiImage(
+        pixelRatio: pixelRatio,
+      ).timeout(_captureTimeout, onTimeout: () => null);
       if (image == null) return null;
       final bytes = await image.toByteData(
         format: ui.ImageByteFormat.rawRgba,

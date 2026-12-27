@@ -1,5 +1,12 @@
 ## Unreleased
 
+### Fixed
+
+- Demo pace no longer freezes on web (Mobile Safari) with the tap cue stuck
+  mid-screen: success filmstrip captures are Follow-only, frame capture is
+  time-capped, and Demo stop no longer uses Focus autofocus (long-press the
+  top strip or Escape).
+
 ### Added
 
 - Demo run pace: human typing, tap cues, dwell, lower-third narration,
