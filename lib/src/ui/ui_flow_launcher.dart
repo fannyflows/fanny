@@ -174,6 +174,7 @@ class UiFlowLauncher {
     required FlowDefinition flow,
     int startIndex = 0,
     List<StepResult> priorSteps = const [],
+    int? seed,
   }) async {
     if (_isActive || _isRecording) {
       throw StateError('A UI flow is already running');
@@ -214,12 +215,13 @@ class UiFlowLauncher {
         ..reset()
         ..start();
       if (fromIndex <= 0 && prior.isEmpty) {
-        await cubit.runFlow(activeFlow);
+        await cubit.runFlow(activeFlow, seed: seed);
       } else {
         await cubit.runFlowFrom(
           activeFlow,
           startIndex: fromIndex,
           priorSteps: prior,
+          seed: seed,
         );
       }
       final overlayContext = overlay.context;
@@ -275,6 +277,7 @@ class UiFlowLauncher {
   static Future<void> launchBatch({
     required BuildContext context,
     required List<FlowDefinition> flows,
+    int? seed,
   }) async {
     if (_isActive || _isRecording) {
       throw StateError('A UI flow is already running');
@@ -348,7 +351,7 @@ class UiFlowLauncher {
           batchIssues: List.unmodifiable(batchIssues),
         );
 
-        await cubit.runFlow(flow);
+        await cubit.runFlow(flow, seed: seed);
         batchStates[flow.id] = cubit.state;
         final issues = UiBatchIssue.fromRun(flow, cubit.state);
         batchIssues.addAll(issues);
@@ -601,8 +604,7 @@ class UiFlowLauncher {
     bool Function()? stopRequested,
   }) {
     UiDriver.ensureDemoClearsPause();
-    UiDriver.isStopRequested =
-        stopRequested ?? () => cubit.isStopRequested;
+    UiDriver.isStopRequested = stopRequested ?? () => cubit.isStopRequested;
     UiDriver.onHighlight = (rectGetter) async {
       await _showHighlight(overlay, rectGetter);
     };
@@ -721,10 +723,7 @@ class UiFlowLauncher {
           media: media,
           theme: theme,
           textDirection: textDirection,
-          child: UiFlowGhostOverlay(
-            cue: cueNotifier,
-            dismissing: dismissing,
-          ),
+          child: UiFlowGhostOverlay(cue: cueNotifier, dismissing: dismissing),
         ),
       );
       // Above the highlight ring; IgnorePointer so the HUD still receives taps.
@@ -1026,26 +1025,23 @@ class UiFlowLauncher {
                 FannyAction(
                   text: 'Copy & finish',
                   icon: Icons.copy_outlined,
-                  onPressed: () => Navigator.of(sheetContext).pop(
-                    _RecordStopChoice.copyAndFinish,
-                  ),
+                  onPressed: () => Navigator.of(
+                    sheetContext,
+                  ).pop(_RecordStopChoice.copyAndFinish),
                 ),
                 const SizedBox(height: 8),
                 FannyAction(
                   text: 'Finish without copying',
                   filled: false,
-                  onPressed: () => Navigator.of(sheetContext).pop(
-                    _RecordStopChoice.finishWithoutCopy,
-                  ),
+                  onPressed: () => Navigator.of(
+                    sheetContext,
+                  ).pop(_RecordStopChoice.finishWithoutCopy),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(
-                    _RecordStopChoice.discard,
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: colors.warm,
-                  ),
+                  onPressed: () =>
+                      Navigator.of(sheetContext).pop(_RecordStopChoice.discard),
+                  style: TextButton.styleFrom(foregroundColor: colors.warm),
                   child: const Text('Discard'),
                 ),
               ],
@@ -1298,7 +1294,9 @@ class _RecordingChipState extends State<_RecordingChip>
                         child: Icon(
                           Icons.drag_indicator,
                           size: 18,
-                          color: colors.overlayForeground.withValues(alpha: 0.85),
+                          color: colors.overlayForeground.withValues(
+                            alpha: 0.85,
+                          ),
                         ),
                       ),
                     ),

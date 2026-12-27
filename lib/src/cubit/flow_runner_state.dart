@@ -11,17 +11,23 @@ sealed class FlowRunnerState {
     required FlowDefinition flow,
     required int currentStepIndex,
     required List<StepResult> completedSteps,
+    int? seed,
+    List<String> randomDraws,
   }) = FlowRunnerStateRunning;
 
   const factory FlowRunnerState.stepCompleted({
     required FlowDefinition flow,
     required int completedStepIndex,
     required List<StepResult> completedSteps,
+    int? seed,
+    List<String> randomDraws,
   }) = FlowRunnerStateStepCompleted;
 
   const factory FlowRunnerState.flowCompleted({
     required FlowDefinition flow,
     required List<StepResult> completedSteps,
+    int? seed,
+    List<String> randomDraws,
   }) = FlowRunnerStateFlowCompleted;
 
   const factory FlowRunnerState.error({
@@ -29,7 +35,27 @@ sealed class FlowRunnerState {
     required int failedStepIndex,
     required List<StepResult> completedSteps,
     required String errorMessage,
+    int? seed,
+    List<String> randomDraws,
   }) = FlowRunnerStateError;
+
+  /// Seed this run used for `$random.*`, or null before a run starts.
+  int? get seed => switch (this) {
+    FlowRunnerStateIdle() => null,
+    FlowRunnerStateRunning(:final seed) => seed,
+    FlowRunnerStateStepCompleted(:final seed) => seed,
+    FlowRunnerStateFlowCompleted(:final seed) => seed,
+    FlowRunnerStateError(:final seed) => seed,
+  };
+
+  /// `$random.*` names drawn so far, in order.
+  List<String> get randomDraws => switch (this) {
+    FlowRunnerStateIdle() => const [],
+    FlowRunnerStateRunning(:final randomDraws) => randomDraws,
+    FlowRunnerStateStepCompleted(:final randomDraws) => randomDraws,
+    FlowRunnerStateFlowCompleted(:final randomDraws) => randomDraws,
+    FlowRunnerStateError(:final randomDraws) => randomDraws,
+  };
 }
 
 final class FlowRunnerStateIdle extends FlowRunnerState {
@@ -48,11 +74,17 @@ final class FlowRunnerStateRunning extends FlowRunnerState {
     required this.flow,
     required this.currentStepIndex,
     required this.completedSteps,
+    this.seed,
+    this.randomDraws = const [],
   });
 
   final FlowDefinition flow;
   final int currentStepIndex;
   final List<StepResult> completedSteps;
+  @override
+  final int? seed;
+  @override
+  final List<String> randomDraws;
 
   @override
   bool operator ==(Object other) {
@@ -73,11 +105,17 @@ final class FlowRunnerStateStepCompleted extends FlowRunnerState {
     required this.flow,
     required this.completedStepIndex,
     required this.completedSteps,
+    this.seed,
+    this.randomDraws = const [],
   });
 
   final FlowDefinition flow;
   final int completedStepIndex;
   final List<StepResult> completedSteps;
+  @override
+  final int? seed;
+  @override
+  final List<String> randomDraws;
 
   @override
   bool operator ==(Object other) {
@@ -97,10 +135,16 @@ final class FlowRunnerStateFlowCompleted extends FlowRunnerState {
   const FlowRunnerStateFlowCompleted({
     required this.flow,
     required this.completedSteps,
+    this.seed,
+    this.randomDraws = const [],
   });
 
   final FlowDefinition flow;
   final List<StepResult> completedSteps;
+  @override
+  final int? seed;
+  @override
+  final List<String> randomDraws;
 
   @override
   bool operator ==(Object other) {
@@ -120,12 +164,18 @@ final class FlowRunnerStateError extends FlowRunnerState {
     required this.failedStepIndex,
     required this.completedSteps,
     required this.errorMessage,
+    this.seed,
+    this.randomDraws = const [],
   });
 
   final FlowDefinition flow;
   final int failedStepIndex;
   final List<StepResult> completedSteps;
   final String errorMessage;
+  @override
+  final int? seed;
+  @override
+  final List<String> randomDraws;
 
   @override
   bool operator ==(Object other) {

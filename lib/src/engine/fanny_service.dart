@@ -123,6 +123,15 @@ abstract final class FannyService {
     'error': error,
   };
 
+  /// The run seed, null when the caller omitted it, or an error sentence.
+  static Object? _seedParam(Map<String, String> params) {
+    final raw = params['seed']?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    final seed = int.tryParse(raw);
+    if (seed == null) return 'seed must be an integer, got "$raw".';
+    return seed;
+  }
+
   /// Loads the catalog if nobody has yet.
   ///
   /// The runner page loads it when it opens, and a caller out here opens
@@ -438,7 +447,13 @@ abstract final class FannyService {
         // comes from after it: _overlayContext walks the live tree on every
         // call and returns only a mounted one.
         // ignore: use_build_context_synchronously
-        final launched = UiFlowLauncher.launch(context: context, flow: flow);
+        final seed = _seedParam(params);
+        if (seed is String) return _fail(seed);
+        final launched = UiFlowLauncher.launch(
+          context: context,
+          flow: flow,
+          seed: seed as int?,
+        );
         final failure = await _startFailure(
           launched,
           () => UiFlowLauncher.isActive,
@@ -537,7 +552,10 @@ abstract final class FannyService {
     }
 
     if (tags.isNotEmpty) {
-      flows = [for (final flow in flows) if (flow.hasAllTags(tags)) flow];
+      flows = [
+        for (final flow in flows)
+          if (flow.hasAllTags(tags)) flow,
+      ];
       if (flows.isEmpty) {
         return _fail(
           'No flow matches tag=${tags.join(',')}. '
@@ -572,7 +590,13 @@ abstract final class FannyService {
     // The lint sees the await above and cannot see that the context comes
     // from after it: _overlayContext walks the live tree on every call.
     // ignore: use_build_context_synchronously
-    final launched = UiFlowLauncher.launchBatch(context: context, flows: flows);
+    final seed = _seedParam(params);
+    if (seed is String) return _fail(seed);
+    final launched = UiFlowLauncher.launchBatch(
+      context: context,
+      flows: flows,
+      seed: seed as int?,
+    );
     final failure = await _startFailure(
       launched,
       () => UiFlowLauncher.isActive,

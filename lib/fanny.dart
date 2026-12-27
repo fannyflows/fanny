@@ -26,6 +26,7 @@ export 'src/engine/flow_recorder.dart';
 export 'src/engine/flow_execution_context.dart';
 export 'src/engine/flow_handler_registry.dart';
 export 'src/engine/flow_parameter_interpolator.dart';
+export 'src/engine/flow_random.dart';
 export 'src/engine/flow_precondition_evaluator.dart';
 export 'src/engine/flow_step_expander.dart';
 export 'src/engine/flow_token_resolver.dart';

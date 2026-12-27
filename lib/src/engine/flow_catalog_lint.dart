@@ -1,5 +1,6 @@
 import 'package:fanny/src/engine/fanny_actions.dart';
 import 'package:fanny/src/engine/fanny_flow_format.dart';
+import 'package:fanny/src/engine/flow_random.dart';
 import 'package:fanny/src/engine/flow_token_resolver.dart';
 
 // Static checks for Fanny flow catalogs.
@@ -102,6 +103,7 @@ abstract final class FlowCatalogLint {
     // What only the whole catalog can answer.
     'unknown-param': FlowLintSeverity.error,
     'unknown-var': FlowLintSeverity.error,
+    'unknown-random': FlowLintSeverity.error,
     'require-path-token': FlowLintSeverity.error,
     'invalid-regex': FlowLintSeverity.error,
     'unknown-flow-id': FlowLintSeverity.error,
@@ -593,6 +595,22 @@ abstract final class FlowCatalogLint {
         );
       }
 
+      for (final token in _randomTokensIn([
+        ...step.interpolated,
+        ...step.requirePaths,
+      ])) {
+        if (FlowRandom.names.contains(token) && !token.contains('.')) {
+          continue;
+        }
+        add(
+          'unknown-random',
+          FlowLintSeverity.error,
+          '\$random.$token is not a random value Fanny knows '
+              '(available: ${FlowRandom.names.join(', ')}).',
+          step.id,
+        );
+      }
+
       if (step.action == fannyRunFlowAction) {
         final flowId = step.params['flowId'];
         if (flowId is! String || flowId.isEmpty) {
@@ -665,6 +683,26 @@ abstract final class FlowCatalogLint {
       } else if (value is String) {
         for (final token in FlowTokenResolver.tokensIn(value)) {
           if (token.kind == kind) names.add(token.name);
+        }
+      }
+    }
+
+    values.forEach(visit);
+    return names;
+  }
+
+  /// `$random.<path>` references, keeping a dotted path whole so
+  /// `$random.email.extra` is reported rather than read as `email`.
+  static Set<String> _randomTokensIn(List<Object?> values) {
+    final names = <String>{};
+    void visit(Object? value) {
+      if (value is Map) {
+        value.values.forEach(visit);
+      } else if (value is List) {
+        value.forEach(visit);
+      } else if (value is String) {
+        for (final token in FlowTokenResolver.tokensIn(value)) {
+          if (token.kind == FlowTokenKind.random) names.add(token.path);
         }
       }
     }

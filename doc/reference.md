@@ -176,6 +176,20 @@ flow — see [Selector repair](selector-repair.md).
 | `$steps[0].field` | Extracted field from step index `0` |
 | `$timestamp` | One millisecond stamp, the same for every step in the run |
 | `$params.field` | A value the calling `ui.runFlow` step passed, inside a `hidden` fragment |
+| `$random.uuid` | UUID drawn from the run seed |
+| `$random.email` | Address such as `cedar4821@example.com` |
+| `$random.int` | Integer from 0 to 999999 |
+| `$random.digits` | Six digits, kept as text so a leading zero survives |
+| `$random.word` | One lowercase word |
+| `$random.name` | A first name and a last name |
+
+Each run gets a seed. The same seed repeats the same `$random.*` sequence.
+Each time a token is resolved it draws the next value, so two `$random.email`
+tokens in one run are two addresses. Pass a seed with
+`FlowRunnerCubit.runFlow(flow, seed: 42)`, `UiFlowConfig.randomSeed`,
+`ext.fanny.run` `seed=42`, or `dart run fanny:fanny_ci --seed 42`. The JSON
+run report and the failure report include the seed that was used. `$today`
+and `$timestamp` still follow the clock.
 
 Four rules, the same wherever a token is written — a step's `params`, a
 `when` or `repeat` finder, a `require` path, or the `require` and `expect`
@@ -240,6 +254,7 @@ Twenty-three rules come from the linter itself
 | `repeat-on-runflow` | error | `repeat` on a `ui.runFlow` step, which does not support it |
 | `unknown-param` | error | `$params.x` that the `ui.runFlow` step calling this fragment never passes |
 | `unknown-var` | error | `$vars.x` that no earlier step extracts. Exception: `$vars.password`, which recording writes for `obscureText` fields and the host seeds at run time |
+| `unknown-random` | error | `$random.x` that is not one of `uuid`, `email`, `int`, `digits`, `word`, or `name` |
 | `invalid-regex` | error | A `matches` pattern Dart cannot parse, so the rule can never pass |
 | `require-path-token` | error | A `require` path that is not one whole token — it resolves to nothing, and before 1.6.0 it was compared as its own text, so `{"path": "status", "contains": "s"}` passed for the wrong reason. `expect` is the one that takes a plain result path |
 | `unknown-flow-id` | error | `ui.runFlow` into an `id` nothing defines |

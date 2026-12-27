@@ -187,6 +187,12 @@ fields that hold values.
 | `$today` | Run date as `YYYY-MM-DD` |
 | `$today+Nd` / `$today-Nd` | Date offset; optional `.day`, `.month`, `.year`, `.iso` |
 | `$timestamp` | One millisecond stamp for the whole run |
+| `$random.uuid` | UUID from the run seed |
+| `$random.email` | Email address from the run seed |
+| `$random.int` | Integer from 0 to 999999 |
+| `$random.digits` | Six decimal digits, as text |
+| `$random.word` | One lowercase word |
+| `$random.name` | A first name and a last name |
 
 Rules:
 
@@ -198,6 +204,8 @@ Rules:
 - Paths walk into maps and lists: `$vars.user.name`, `$steps[0].items[2].id`.
 - A missing `$vars` / `$steps` / `$params` value fails the step (except a
   `require` path, which fails the rule with its own message).
+- Each run has a seed. The same seed repeats the same `$random.*` values, in
+  the order the tokens are resolved. The seed is part of the run result.
 - `extract` copies fields from the step result into `$vars`. Later extracts
   with the same name overwrite earlier ones. Null extracted values are not
   stored.

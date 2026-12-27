@@ -192,11 +192,16 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
           'confirm': Schema.bool(
             description: 'Explicitly confirm a flow marked as mutating.',
           ),
+          'seed': Schema.int(
+            description:
+                'Seed for \$random.* values. Omit to use the app seed or a fresh one.',
+          ),
         },
         (args) => _call('run', {
           if (args['flowId'] is String) 'flowId': args['flowId'] as String,
           if (args['json'] is String) 'json': args['json'] as String,
           if (args['confirm'] is bool) 'confirm': '${args['confirm']}',
+          if (args['seed'] is int) 'seed': '${args['seed']}',
         }).then((body) => _jsonResult(body, StructuredResults.run(body))),
         destructive: true,
         output: StructuredResults.runSchema,
@@ -211,10 +216,15 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
           'confirm': Schema.bool(
             description: 'Explicitly confirm flows marked as mutating.',
           ),
+          'seed': Schema.int(
+            description:
+                'Seed for \$random.* values, shared by every flow in the batch.',
+          ),
         },
         (args) => _call('runAll', {
           if (args['only'] is String) 'only': args['only'] as String,
           if (args['confirm'] is bool) 'confirm': '${args['confirm']}',
+          if (args['seed'] is int) 'seed': '${args['seed']}',
         }).then((body) => _jsonResult(body, StructuredResults.run(body))),
         destructive: true,
         output: StructuredResults.runSchema,
