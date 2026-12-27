@@ -58,7 +58,10 @@ abstract final class SelectorRepairApply {
     }
     final step = flow.steps[stepIndex];
     final finder = repair.finder;
-    if (finder != 'key' && finder != 'text' && finder != 'label') {
+    if (finder != 'key' &&
+        finder != 'text' &&
+        finder != 'label' &&
+        finder != 'identifier') {
       return SelectorRepairApplyError(
         'Unsupported finder for repair: $finder',
       );

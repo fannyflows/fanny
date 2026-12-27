@@ -138,6 +138,26 @@ void main() {
     expect(step['params'], {'key': 'saveButton'});
   });
 
+  testWidgets('identifier beats text when Semantics.identifier is set', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app([
+        Semantics(
+          identifier: 'refreshList',
+          child: TextButton(onPressed: () {}, child: const Text('Again')),
+        ),
+      ]),
+    );
+    recorder.start();
+
+    final recorded = _recorded(
+      await _step(tester, 'ui.tap', {'text': 'Again'}),
+    );
+
+    expect(recorded['params'], {'identifier': 'refreshList'});
+  });
+
   testWidgets('label beats text, and a page key is never used', (tester) async {
     await tester.pumpWidget(
       _app([

@@ -55,6 +55,7 @@ Optional flow field `tags` is a list of strings (`smoke`, `p0`,
 | `type` | Widget type registered with `UiDriver.registerWidgetType` |
 | `icon` | Name resolved by `UiDriver.iconResolver` |
 | `label` | `Semantics.label`, or `Semantics.tooltip` when label is empty |
+| `identifier` | `Semantics.identifier` (exact match) |
 | `l10n` | Translation key resolved through `UiTextResolver.lookup`, instead of `text` |
 | `below` / `above` | Nested finder |
 | `enabled` | Wait until `UiDriver.enabledTest` returns true |
@@ -226,7 +227,7 @@ Twenty-three rules come from the linter itself
 | `unknown-action` | error | Not a `ui.*` action, and not an `app.*` the host registered (only checked when the host's action list is known) |
 | `missing-param` | error | A required param absent, or empty where empty is not allowed |
 | `same-param` | error | Two params that have to differ hold the same value, such as `fromKey` and `toKey` |
-| `missing-finder` | error | A UI step that names no widget: no `key`, `text` or `label` |
+| `missing-finder` | error | A UI step that names no widget: no `key`, `text`, `label` or `identifier` |
 | `bad-enum-param` | error | A value outside the allowed set; the message names the fallback it would silently take |
 | `repeat-on-runflow` | error | `repeat` on a `ui.runFlow` step, which does not support it |
 | `unknown-param` | error | `$params.x` that the `ui.runFlow` step calling this fragment never passes |

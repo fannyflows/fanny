@@ -9,6 +9,7 @@ import 'package:fanny/src/engine/ui_text_resolver.dart';
 /// Kind of finder a [FinderCandidate] proposes.
 enum FinderKind {
   key,
+  identifier,
   text,
   label,
   type,
@@ -118,10 +119,11 @@ final class FinderInspector {
 
   static const _kindRank = <FinderKind, int>{
     FinderKind.key: 0,
-    FinderKind.l10n: 1,
-    FinderKind.text: 2,
-    FinderKind.label: 3,
-    FinderKind.type: 4,
+    FinderKind.identifier: 1,
+    FinderKind.l10n: 2,
+    FinderKind.text: 3,
+    FinderKind.label: 4,
+    FinderKind.type: 5,
   };
 
   /// Hit-tests [global] and builds a ranked inspection, or null on a miss.
@@ -161,6 +163,11 @@ final class FinderInspector {
     final key = closestValueKey(element);
     if (key != null) {
       raw.add((kind: FinderKind.key, params: {'key': key}));
+    }
+
+    final identifier = closestSemanticsIdentifier(element);
+    if (identifier != null) {
+      raw.add((kind: FinderKind.identifier, params: {'identifier': identifier}));
     }
 
     final text = textUnderFinger(element) ?? soleTextInControl(element);
@@ -241,7 +248,14 @@ final class FinderInspector {
   }
 
   static String finderNameOf(Map<String, dynamic> finder) {
-    for (final key in const ['key', 'l10n', 'text', 'label', 'type']) {
+    for (final key in const [
+      'key',
+      'identifier',
+      'l10n',
+      'text',
+      'label',
+      'type',
+    ]) {
       final value = finder[key];
       if (value is String && value.isNotEmpty) return value;
     }
@@ -380,6 +394,50 @@ final class FinderInspector {
     visitor(scope);
     if (texts.length == 1) return texts.first;
     return null;
+  }
+
+  static String? closestSemanticsIdentifier(Element start) {
+    final self = _semanticsIdentifierOf(start.widget);
+    if (self != null) return self;
+    String? found;
+    start.visitAncestorElements((ancestor) {
+      if (_isFannyHudMeta(ancestor.widget)) return false;
+      if (_isRouteBoundary(ancestor)) return false;
+      final identifier = _semanticsIdentifierOf(ancestor.widget);
+      if (identifier != null) {
+        found = identifier;
+        return false;
+      }
+      return true;
+    });
+    if (found != null) return found;
+
+    Element? shell;
+    start.visitAncestorElements((ancestor) {
+      if (_isInteractiveShell(ancestor.widget)) {
+        shell = ancestor;
+        return false;
+      }
+      return true;
+    });
+    final scope = shell ?? start;
+    String? childIdentifier;
+    void visitor(Element element) {
+      if (childIdentifier != null) return;
+      childIdentifier = _semanticsIdentifierOf(element.widget);
+      if (childIdentifier != null) return;
+      element.visitChildren(visitor);
+    }
+
+    visitor(scope);
+    return childIdentifier;
+  }
+
+  static String? _semanticsIdentifierOf(Widget widget) {
+    if (widget is! Semantics) return null;
+    final identifier = widget.properties.identifier?.trim();
+    if (identifier == null || identifier.isEmpty) return null;
+    return identifier;
   }
 
   static String? closestSemanticsLabel(Element start) {
