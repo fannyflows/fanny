@@ -1,0 +1,4 @@
+# Screenshot / GIF generation is opt-in so the example gate stays fast.
+# Run with: flutter test --tags screenshots
+tags:
+  screenshots:

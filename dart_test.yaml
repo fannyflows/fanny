@@ -1,0 +1,4 @@
+# Screenshot generation is opt-in so regular CI stays fast.
+# Run with: flutter test --tags screenshots
+tags:
+  screenshots:

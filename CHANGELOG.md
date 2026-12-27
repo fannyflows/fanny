@@ -1,7 +1,30 @@
 ## Unreleased
 
-- Missing `ui.tap`, `ui.readText`, and `ui.waitFor` targets can report a
-  selector suggestion and guarded JSON Patch without retrying the action.
+### Added
+
+- Ghost finger and live step captions in Follow pace.
+- Watch Fanny work one-tap Run all launcher on Field desk.
+- Break the app failure-lab launcher on Field desk.
+- Finder Inspector in the HUD (Tools → Inspect finders).
+- One-tap selector repair apply and rerun in the HUD.
+- Accessibility X-Ray (`ui.auditA11y` + HUD overlay).
+- Execution Time Machine with `FannyCaptureHost` for release-safe frames.
+- HUD Tools panel (Inspect, X-Ray, Pace, Ghost finger).
+- `fanny_mcp` companion for driving a live app over MCP.
+- Deterministic `selectorRepair` suggestions on missed finders.
+
+### Changed
+
+- Compact HUD action bar; Tools holds Inspect, X-Ray, Pace, and Ghost finger.
+- Time Machine opens from View results (header button or step row).
+- Ghost finger Off/On control in the Tools panel.
+- Field desk login leads with Watch Fanny work.
+- Fanny chrome follows platform light/dark via `FannyPalette`.
+
+### Docs
+
+- Docs aligned with HUD Tools, overlays, Time Machine, and example flows.
+- README stills under `doc/images/` and refreshed `doc/fanny_demo.gif`.
 
 ## 1.6.0
 

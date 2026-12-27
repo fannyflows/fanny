@@ -36,8 +36,8 @@
   <a href="https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp">
     <img src="https://img.shields.io/badge/MCP-fanny__mcp-6E56CF" alt="MCP server: fanny_mcp" />
   </a>
-  <a href="https://opensource.org/licenses/MIT">
-    <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="license" />
+  <a href="https://www.apache.org/licenses/LICENSE-2.0">
+    <img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="license" />
   </a>
 </p>
 
@@ -515,10 +515,15 @@ a real browser. What neither route gives you is platform channels: see
 
 ## HUD controls and icons
 
-The live HUD is a compact bar over the app. The primary action row stays lean
-(about **3–4 buttons** per state, including at a 280 px-wide card). Secondary
-controls live in an in-card **Tools** panel (same dark translucent surface as
-the HUD — not a Material popup).
+The live HUD is a compact bar over the app with the main actions for the
+current state. Extra options — Inspect finders, Accessibility X-Ray, Pace, and
+Ghost finger — live under **Tools**.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-running.png?v=1.6.0" alt="HUD running" width="220" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-error-more.png?v=1.6.0" alt="HUD error with More menu" width="220" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-finished.png?v=1.6.0" alt="HUD finished" width="220" />
+</p>
 
 ### Primary bar by state
 
@@ -549,9 +554,12 @@ the HUD — not a Material popup).
 
 ### Tools panel
 
-Tapping **Tools** expands a panel inside the HUD card (collapses the step list
-if it was open). Tap **Tools** again, tap outside the HUD, or choose a mode to
-close it.
+Tapping **Tools** expands a panel inside the HUD card. Tap **Tools** again, tap
+outside the HUD, or choose a mode to close it.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-tools.png?v=1.6.0" alt="HUD Tools panel" width="280" />
+</p>
 
 | Section | Control | Activates |
 | --- | --- | --- |
@@ -560,9 +568,15 @@ close it.
 | Preferences | **Pace** (Follow / Fast) | Segmented control for `UiFlowConfig.pace` |
 | Preferences | **Ghost finger** (Off / On) | Segmented control for `UiFlowConfig.showGhostFinger` (Follow only) |
 
-Inspect and X-Ray are mutually exclusive; switch them from **Tools**.
+Inspect and X-Ray are mutually exclusive; open either from **Tools**.
 [Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md)
-lives on **View results** (header button and step rows), not in Tools.
+opens from **View results** (header button or a step row).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/finder-inspector.png?v=1.6.0" alt="Finder inspector" width="220" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/a11y-xray.png?v=1.6.0" alt="Accessibility X-Ray" width="220" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/time-machine.png?v=1.6.0" alt="Execution Time Machine" width="220" />
+</p>
 
 ### Contextual views
 
