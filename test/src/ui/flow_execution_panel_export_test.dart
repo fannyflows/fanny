@@ -59,9 +59,13 @@ void main() {
   ) async {
     await _pumpPanel(tester);
 
+    expect(find.byTooltip('Export / Copy'), findsOneWidget);
+    await tester.tap(find.byTooltip('Export / Copy'));
+    await tester.pumpAndSettle();
     expect(find.text('JUnit'), findsOneWidget);
     // No hook: the file export has nowhere to go, so it stays hidden.
     expect(find.text('Cucumber'), findsNothing);
+    expect(find.text('Step-by-step guide (Markdown)'), findsNothing);
   });
 
   testWidgets('JUnit copies to the clipboard from the panel', (tester) async {
@@ -83,6 +87,8 @@ void main() {
     );
 
     await _pumpPanel(tester);
+    await tester.tap(find.byTooltip('Export / Copy'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('JUnit'));
     await tester.pump();
 
@@ -109,6 +115,8 @@ void main() {
     );
 
     await _pumpPanel(tester);
+    await tester.tap(find.byTooltip('Export / Copy'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('JSON'));
     await tester.pump();
 
@@ -127,6 +135,8 @@ void main() {
     };
 
     await _pumpPanel(tester);
+    await tester.tap(find.byTooltip('Export / Copy'));
+    await tester.pumpAndSettle();
 
     final link = find.text('Cucumber');
     expect(link, findsOneWidget);
@@ -187,5 +197,35 @@ void main() {
     await tester.tap(find.text('JUnit').last);
     await tester.pumpAndSettle();
     expect(copied, contains('<testsuite'));
+  });
+
+  testWidgets('export menu offers the step-by-step guide', (tester) async {
+    String? name;
+    String? body;
+    UiFlowConfig.exportRunFile = (fileName, bytes) async {
+      name = fileName;
+      body = utf8.decode(bytes);
+    };
+
+    await _pumpPanel(tester);
+    await tester.tap(find.byTooltip('Export / Copy'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Step-by-step guide (Markdown)'), findsOneWidget);
+    expect(find.text('Step-by-step guide (HTML)'), findsOneWidget);
+
+    await tester.tap(find.text('Step-by-step guide (Markdown)'));
+    await tester.pumpAndSettle();
+    expect(name, 'fanny-checkout_ui-guide.md');
+    expect(body, contains('# Checkout'));
+    expect(body, contains('data:image/png;base64,'));
+
+    await tester.tap(find.byTooltip('Export / Copy'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Step-by-step guide (HTML)'));
+    await tester.pumpAndSettle();
+    expect(name, 'fanny-checkout_ui-guide.html');
+    expect(body, contains('<!DOCTYPE html>'));
+    expect(body, contains('data:image/png;base64,'));
   });
 }

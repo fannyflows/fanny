@@ -100,8 +100,7 @@ void _expectNoTypeError(WidgetTester tester) {
 }
 
 Finder get _headerMoreActions => find.byWidgetPredicate(
-  (widget) =>
-      widget is PopupMenuButton && widget.tooltip == 'More actions',
+  (widget) => widget is PopupMenuButton && widget.tooltip == 'More actions',
 );
 
 /// Header overflow menu (first "More actions"); dock menu is second when shown.
@@ -168,7 +167,9 @@ void main() {
     );
 
     await _pumpPage(tester);
-    await _pumpUntilFound(tester, find.text('JUnit'));
+    await _pumpUntilFound(tester, find.byTooltip('Export / Copy'));
+    await tester.tap(find.byTooltip('Export / Copy'));
+    await tester.pumpAndSettle();
     // The archived run is on screen, so its exports are reachable.
     expect(find.text('JUnit'), findsOneWidget);
     _expectNoTypeError(tester);

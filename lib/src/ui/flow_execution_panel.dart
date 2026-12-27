@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fanny/src/ui/fanny_palette.dart';
@@ -12,6 +14,7 @@ import 'package:fanny/src/ui/flow_cucumber_report.dart';
 import 'package:fanny/src/ui/flow_failure_report.dart';
 import 'package:fanny/src/ui/flow_junit_report.dart';
 import 'package:fanny/src/ui/flow_run_report.dart';
+import 'package:fanny/src/ui/flow_step_guide.dart';
 import 'package:fanny/src/ui/flow_step_detail_panel.dart';
 import 'package:fanny/src/ui/flow_step_list.dart';
 import 'package:fanny/src/ui/step_presentation.dart';
@@ -132,7 +135,8 @@ class _FlowExecutionPanelState extends State<FlowExecutionPanel> {
 
   bool get _canOpenTimeMachine {
     if (widget.isRunning) return false;
-    final finished = widget.state is FlowRunnerStateFlowCompleted ||
+    final finished =
+        widget.state is FlowRunnerStateFlowCompleted ||
         widget.state is FlowRunnerStateError;
     return finished && _completedSteps.isNotEmpty;
   }
@@ -394,52 +398,19 @@ class _FlowExecutionPanelState extends State<FlowExecutionPanel> {
   }
 }
 
-/// Export link for the panel header. Stateful only to block a second tap
-/// while the host hook is still working.
-class _CucumberHeaderLink extends StatefulWidget {
-  const _CucumberHeaderLink({required this.flow, required this.state});
-
-  final FlowDefinition flow;
-  final FlowRunnerState state;
-
-  @override
-  State<_CucumberHeaderLink> createState() => _CucumberHeaderLinkState();
+enum _ExportAction {
+  json,
+  junit,
+  cucumber,
+  screenshots,
+  curl,
+  guideMarkdown,
+  guideHtml,
 }
-
-class _CucumberHeaderLinkState extends State<_CucumberHeaderLink> {
-  bool _exporting = false;
-
-  Future<void> _export() async {
-    if (_exporting) return;
-    final report = FlowCucumberReport.forRun(widget.flow, widget.state);
-    if (report == null) return;
-    setState(() => _exporting = true);
-    try {
-      await exportRunFileToHost(
-        context,
-        fileName: FlowCucumberReport.fileNameFor(widget.flow),
-        contents: report,
-      );
-    } finally {
-      if (mounted) setState(() => _exporting = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FlowCopyLink(
-      text: _exporting ? 'Exporting…' : 'Cucumber',
-      iconData: Icons.science_outlined,
-      onTap: _export,
-    );
-  }
-}
-
-enum _ExportAction { json, junit, cucumber, screenshots, curl }
 
 class _Header extends StatelessWidget {
-  /// Below this width, JSON / JUnit / Cucumber / cURL collapse into one menu
-  /// so Run + failure Copy keep room beside the title (phone ~390).
+  /// Below this width, Export / Copy and Time Machine use icons so Run
+  /// and failure Copy keep room beside the title (phone ~390).
   static const _compactActionsBreakpoint = 420.0;
 
   final FlowDefinition flow;
@@ -478,12 +449,16 @@ class _Header extends StatelessWidget {
   bool get _hasScreenshots =>
       UiFlowConfig.exportRunFile != null && FannyNamedScreenshots.isNotEmpty;
   bool get _hasCurl => curlCommands.isNotEmpty;
+  bool get _hasGuide =>
+      UiFlowConfig.exportRunFile != null &&
+      FlowStepGuide.markdownForRun(flow, state) != null;
   bool get _hasExports =>
       _hasJson ||
       _hasJunit ||
       _hasCucumber ||
       _hasScreenshots ||
-      _hasCurl;
+      _hasCurl ||
+      _hasGuide;
   bool get _hasFailureCopy => FlowFailureReport.forRun(flow, state) != null;
 
   @override
@@ -498,128 +473,83 @@ class _Header extends StatelessWidget {
             valueListenable: FannyNamedScreenshots.generation,
             builder: (context, _, __) {
               return Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              if (onBack != null)
-                IconButton(
-                  tooltip: 'Back to flows',
-                  onPressed: onBack,
-                  icon: Icon(
-                    Icons.arrow_back,
-                    size: 18,
-                    color: colors.ink,
-                  ),
-                ),
-              Expanded(child: _titleBlock(colors)),
-              const SizedBox(width: 8),
-              if (_hasFailureCopy) ...[
-                FlowCopyLink(
-                  text: 'Copy',
-                  iconData: Icons.copy_outlined,
-                  onTap: () {
-                    final report = FlowFailureReport.forRun(flow, state);
-                    if (report == null) return;
-                    copyStepClipboard(
-                      context,
-                      report,
-                      'Failure report copied',
-                    );
-                  },
-                ),
-                const SizedBox(width: 8),
-              ],
-              if (_hasExports) ...[
-                if (compact)
-                  _ExportCopyMenu(
-                    compact: true,
-                    hasJson: _hasJson,
-                    hasJunit: _hasJunit,
-                    hasCucumber: _hasCucumber,
-                    hasScreenshots: _hasScreenshots,
-                    hasCurl: _hasCurl,
-                    onSelected: (action) =>
-                        _onExportSelected(context, action),
-                  )
-                else ...[
-                  if (_hasJson) ...[
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (onBack != null)
+                    IconButton(
+                      tooltip: 'Back to flows',
+                      onPressed: onBack,
+                      icon: Icon(Icons.arrow_back, size: 18, color: colors.ink),
+                    ),
+                  Expanded(child: _titleBlock(colors)),
+                  const SizedBox(width: 8),
+                  if (_hasFailureCopy) ...[
                     FlowCopyLink(
-                      text: 'JSON',
-                      iconData: Icons.data_object_outlined,
-                      onTap: () =>
-                          _onExportSelected(context, _ExportAction.json),
+                      text: 'Copy',
+                      iconData: Icons.copy_outlined,
+                      onTap: () {
+                        final report = FlowFailureReport.forRun(flow, state);
+                        if (report == null) return;
+                        copyStepClipboard(
+                          context,
+                          report,
+                          'Failure report copied',
+                        );
+                      },
                     ),
                     const SizedBox(width: 8),
                   ],
-                  if (_hasJunit) ...[
-                    FlowCopyLink(
-                      text: 'JUnit',
-                      iconData: Icons.assignment_outlined,
-                      onTap: () =>
-                          _onExportSelected(context, _ExportAction.junit),
+                  if (_hasExports) ...[
+                    _ExportCopyMenu(
+                      compact: compact,
+                      hasJson: _hasJson,
+                      hasJunit: _hasJunit,
+                      hasCucumber: _hasCucumber,
+                      hasScreenshots: _hasScreenshots,
+                      hasCurl: _hasCurl,
+                      hasGuide: _hasGuide,
+                      onSelected: (action) =>
+                          _onExportSelected(context, action),
                     ),
                     const SizedBox(width: 8),
                   ],
-                  if (_hasCucumber) ...[
-                    _CucumberHeaderLink(flow: flow, state: state),
+                  if (showTimeMachine && onOpenTimeMachine != null) ...[
+                    if (compact)
+                      IconButton(
+                        key: FlowExecutionPanel.timeMachineButtonKey,
+                        tooltip: 'Time Machine',
+                        onPressed: onOpenTimeMachine,
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 32,
+                          height: 32,
+                        ),
+                        icon: Icon(Icons.history, size: 16, color: colors.blue),
+                      )
+                    else
+                      FlowCopyLink(
+                        key: FlowExecutionPanel.timeMachineButtonKey,
+                        text: 'Time Machine',
+                        iconData: Icons.history,
+                        onTap: onOpenTimeMachine!,
+                      ),
                     const SizedBox(width: 8),
                   ],
-                  if (_hasScreenshots) ...[
-                    _ScreenshotsHeaderLink(),
-                    const SizedBox(width: 8),
-                  ],
-                  if (_hasCurl) ...[
-                    FlowCopyLink(
-                      text: 'cURL',
-                      iconData: Icons.copy_all_outlined,
-                      onTap: () =>
-                          _onExportSelected(context, _ExportAction.curl),
+                  if (isRunning)
+                    FannyAction(
+                      text: runAllTotal != null ? 'Stop all' : 'Stop',
+                      icon: Icons.stop_outlined,
+                      filled: false,
+                      onPressed: onStop,
+                    )
+                  else
+                    FannyAction(
+                      text: 'Run',
+                      icon: Icons.play_arrow_outlined,
+                      onPressed: onRun,
                     ),
-                    const SizedBox(width: 8),
-                  ],
                 ],
-                if (compact) const SizedBox(width: 8),
-              ],
-              if (showTimeMachine && onOpenTimeMachine != null) ...[
-                if (compact)
-                  IconButton(
-                    key: FlowExecutionPanel.timeMachineButtonKey,
-                    tooltip: 'Time Machine',
-                    onPressed: onOpenTimeMachine,
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 32,
-                      height: 32,
-                    ),
-                    icon: Icon(
-                      Icons.history,
-                      size: 16,
-                      color: colors.blue,
-                    ),
-                  )
-                else
-                  FlowCopyLink(
-                    key: FlowExecutionPanel.timeMachineButtonKey,
-                    text: 'Time Machine',
-                    iconData: Icons.history,
-                    onTap: onOpenTimeMachine!,
-                  ),
-                const SizedBox(width: 8),
-              ],
-              if (isRunning)
-                FannyAction(
-                  text: runAllTotal != null ? 'Stop all' : 'Stop',
-                  icon: Icons.stop_outlined,
-                  filled: false,
-                  onPressed: onStop,
-                )
-              else
-                FannyAction(
-                  text: 'Run',
-                  icon: Icons.play_arrow_outlined,
-                  onPressed: onRun,
-                ),
-            ],
               );
             },
           );
@@ -688,9 +618,7 @@ class _Header extends StatelessWidget {
                   source!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FannyStyles.caption.copyWith(
-                    color: colors.muted,
-                  ),
+                  style: FannyStyles.caption.copyWith(color: colors.muted),
                 ),
               ),
             ],
@@ -723,11 +651,13 @@ class _Header extends StatelessWidget {
         );
       case _ExportAction.screenshots:
         await exportNamedScreenshotsToHost(context);
+      case _ExportAction.guideMarkdown:
+        await _exportGuide(context, html: false);
+      case _ExportAction.guideHtml:
+        await _exportGuide(context, html: true);
       case _ExportAction.curl:
         await Clipboard.setData(
-          ClipboardData(
-            text: FannySecrets.mask(curlCommands.join('\n\n')),
-          ),
+          ClipboardData(text: FannySecrets.mask(curlCommands.join('\n\n'))),
         );
         if (!context.mounted) return;
         showFannyNotice(
@@ -737,33 +667,18 @@ class _Header extends StatelessWidget {
         );
     }
   }
-}
 
-/// Same pattern as [_CucumberHeaderLink]: host file export for named PNGs.
-class _ScreenshotsHeaderLink extends StatefulWidget {
-  @override
-  State<_ScreenshotsHeaderLink> createState() => _ScreenshotsHeaderLinkState();
-}
-
-class _ScreenshotsHeaderLinkState extends State<_ScreenshotsHeaderLink> {
-  bool _exporting = false;
-
-  Future<void> _export() async {
-    if (_exporting) return;
-    setState(() => _exporting = true);
-    try {
-      await exportNamedScreenshotsToHost(context);
-    } finally {
-      if (mounted) setState(() => _exporting = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FlowCopyLink(
-      text: _exporting ? 'Exporting…' : 'Screenshots',
-      iconData: Icons.photo_outlined,
-      onTap: _export,
+  Future<void> _exportGuide(BuildContext context, {required bool html}) async {
+    final guide = html
+        ? FlowStepGuide.htmlForRun(flow, state)
+        : FlowStepGuide.markdownForRun(flow, state);
+    if (guide == null) return;
+    await exportRunFileToHost(
+      context,
+      fileName: FlowStepGuide.fileNameFor(flow, html: html),
+      bytes: Uint8List.fromList(utf8.encode(guide)),
+      successMessage: 'Step-by-step guide exported',
+      failureMessage: 'Guide export failed',
     );
   }
 }
@@ -775,6 +690,7 @@ class _ExportCopyMenu extends StatelessWidget {
     required this.hasCucumber,
     required this.hasScreenshots,
     required this.hasCurl,
+    required this.hasGuide,
     required this.onSelected,
     this.compact = false,
   });
@@ -785,6 +701,7 @@ class _ExportCopyMenu extends StatelessWidget {
   final bool hasCucumber;
   final bool hasScreenshots;
   final bool hasCurl;
+  final bool hasGuide;
   final ValueChanged<_ExportAction> onSelected;
 
   @override
@@ -795,15 +712,9 @@ class _ExportCopyMenu extends StatelessWidget {
       onSelected: onSelected,
       itemBuilder: (context) => [
         if (hasJson)
-          const PopupMenuItem(
-            value: _ExportAction.json,
-            child: Text('JSON'),
-          ),
+          const PopupMenuItem(value: _ExportAction.json, child: Text('JSON')),
         if (hasJunit)
-          const PopupMenuItem(
-            value: _ExportAction.junit,
-            child: Text('JUnit'),
-          ),
+          const PopupMenuItem(value: _ExportAction.junit, child: Text('JUnit')),
         if (hasCucumber)
           const PopupMenuItem(
             value: _ExportAction.cucumber,
@@ -815,10 +726,17 @@ class _ExportCopyMenu extends StatelessWidget {
             child: Text('Screenshots'),
           ),
         if (hasCurl)
+          const PopupMenuItem(value: _ExportAction.curl, child: Text('cURL')),
+        if (hasGuide) ...[
           const PopupMenuItem(
-            value: _ExportAction.curl,
-            child: Text('cURL'),
+            value: _ExportAction.guideMarkdown,
+            child: Text('Step-by-step guide (Markdown)'),
           ),
+          const PopupMenuItem(
+            value: _ExportAction.guideHtml,
+            child: Text('Step-by-step guide (HTML)'),
+          ),
+        ],
       ],
       child: compact
           ? Padding(
@@ -834,11 +752,7 @@ class _ExportCopyMenu extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.ios_share_outlined,
-                    size: 14,
-                    color: colors.blue,
-                  ),
+                  Icon(Icons.ios_share_outlined, size: 14, color: colors.blue),
                   const SizedBox(width: 4),
                   Text(
                     'Export / Copy',
@@ -908,10 +822,7 @@ class _Footer extends StatelessWidget {
             colors.mutedStrong,
           )
         : switch (state) {
-            FlowRunnerStateIdle() => (
-              'Ready · $stepLabel',
-              colors.muted,
-            ),
+            FlowRunnerStateIdle() => ('Ready · $stepLabel', colors.muted),
             FlowRunnerStateRunning(currentStepIndex: final i) => (
               'Running step ${i + 1}',
               colors.mutedStrong,
