@@ -17,8 +17,9 @@ short caption for the step that is about to run. Both are controlled by
 | **Fast** | Never | Never |
 
 Fast always skips the overlay, so CI / gate runs stay overhead-free even if
-the flag is left on. The live HUD can flip the flag mid-run; hosts can also
-pass `showGhostFinger` to `UiFlowConfig.configure`.
+the flag is left on. The live HUD **Tools** panel (Ghost finger **Off / On**)
+can flip the flag mid-run; hosts can also pass `showGhostFinger` to
+`UiFlowConfig.configure`.
 
 ## Watch Fanny work
 

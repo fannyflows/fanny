@@ -53,7 +53,7 @@ App handlers (id and what they return):
   app.seedInbox -> {status, count}
   app.setLab -> {status, flag, value}
   app.setLocale -> {status, locale}
-  app.setTheme -> {status, dark, preset}
+  app.setTheme -> {status, dark}
   app.stamp -> {stamp, label}
   app.suggest -> {title}
 

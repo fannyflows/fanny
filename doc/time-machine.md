@@ -14,11 +14,14 @@ can scrub the run without replaying it.
    - Tap **Time Machine** in the results header — opens at the **first** step; or
    - Tap a **step row** in the results list — opens at that step (useful for the
      failed step) with its Before/After frames when both were captured.
-4. Scrub the horizontal timeline, or use **Prev** / **Next**.
+4. Scrub the horizontal timeline, or use the **Previous step** / **Next step**
+   buttons.
 
-Time Machine is **not** under the live HUD **Tools** panel. Inspect and
-Accessibility X-Ray stay on Tools; Time Machine lives on View results. Close
-with the Time Machine exit control; the results panel stays underneath.
+On compact layouts, opening **View results** after a failed or blocked step
+opens Time Machine directly on that step. Time Machine is **not** under the
+live HUD **Tools** panel. Inspect and Accessibility X-Ray stay on Tools; Time
+Machine lives on View results. Close with **Exit Time Machine** (`×`); the
+results panel stays underneath.
 
 ## What you see
 

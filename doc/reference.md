@@ -123,15 +123,15 @@ how to raise it.
 
 ## Evidence
 
-Each UI step stores a small PNG of the live frame. Open a finished step
-(or a failure) to see those frames; failures also include a **Screen**
-outline (keys, texts, labels). After a run, the live HUD **Time Machine**
-scrubs those frames step by step — see
-[Execution Time Machine](time-machine.md). Release builds need a
-`FannyCaptureHost` around app content so frames are not empty.
-In Fanny flow, the execution header provides **JSON** (run summary, no
-screenshots), **JUnit**, and—when a host export hook is registered—
-**Cucumber**.
+Each UI step stores a small PNG of the live frame (in Follow pace; failures
+also capture when `UiFlowConfig.captureFailureScreenshots` is on). Open
+**View results** and tap **Time Machine** in the execution header—or tap any
+step row—to scrub those frames step by step with Before/After views; see
+[Execution Time Machine](time-machine.md). Failures also include a **Screen**
+outline (keys, texts, labels). Release builds need a `FannyCaptureHost` around
+app content so frames are not empty. In Fanny flow, the execution header
+provides **Time Machine**, **JSON** (run summary, no screenshots), **JUnit**,
+and—when a host export hook is registered—**Cucumber**.
 
 When a literal `ui.tap`, `ui.readText`, or `ui.waitFor` finder times out with
 no matches, the JSON report may include a deterministic `selectorRepair` based
@@ -140,9 +140,9 @@ does not retry the action. A supplied type or icon narrows the candidates.
 It includes an RFC 6902 `patch` and asset `target` only when the failed step
 maps unambiguously to its original asset JSON and the replacement selector
 resolves uniquely to the candidate; each patch is guarded by `test` operations.
-Ambiguous or weak matches are omitted. In the HUD, **Apply & rerun** applies
-that suggestion to a session copy of the flow — see
-[Selector repair](selector-repair.md).
+Ambiguous or weak matches are omitted. In the step detail sheet, **Apply &
+rerun** or **Apply only** applies that suggestion to a session copy of the
+flow — see [Selector repair](selector-repair.md).
 
 
 ## Parameter interpolation
