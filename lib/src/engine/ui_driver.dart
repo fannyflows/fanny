@@ -3578,12 +3578,24 @@ class UiDriver {
     return _HitOutcome.other;
   }
 
-  /// First local point on [element] that hit-tests as self, or null.
+  /// First local point on [element] a person could press, or null.
+  ///
+  /// Accepts a hit on the target, a descendant, or an ancestor (e.g. the
+  /// InkWell around an `Icon` found by `icon:`). Only a front-most hit
+  /// outside that subtree counts as covered.
   static Offset? _unobstructedLocalPoint(Element element) {
     final box = element.renderObject;
     if (box is! RenderBox || !box.hasSize || box.size.isEmpty) return null;
     for (final local in _probeLocalPoints(box.size)) {
-      if (_classifyHitAt(box, local) == _HitOutcome.self) return local;
+      switch (_classifyHitAt(box, local)) {
+        case _HitOutcome.self:
+          return local;
+        case _HitOutcome.other:
+          continue;
+        case _HitOutcome.none:
+          // Ancestor absorb, Fanny HUD, or empty — still pressable.
+          return local;
+      }
     }
     return null;
   }
