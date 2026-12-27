@@ -463,6 +463,7 @@ class FlowRunnerCubit extends ChangeNotifier {
           duration: duration,
           outcome: markFlakyOnSuccess ? StepOutcome.flaky : StepOutcome.success,
           screenshot: snapshot.screenshot,
+          beforeScreenshot: snapshot.beforeScreenshot,
           targetRect: snapshot.targetRect,
           matchCandidates: snapshot.matchCandidates,
         ),

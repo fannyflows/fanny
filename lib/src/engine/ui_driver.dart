@@ -152,15 +152,23 @@ class UiFrameworkError implements Exception {
       'Framework error during UI step: ${messages.join(' | ')}';
 }
 
+/// Optional host/test hook that replaces the built-in PNG capture path.
+typedef FannyCapturePng =
+    Future<Uint8List?> Function({required double pixelRatio});
+
 /// Filmstrip frame after a successful UI step.
 class UiStepSnapshot {
   const UiStepSnapshot({
     this.screenshot,
+    this.beforeScreenshot,
     this.targetRect,
     this.matchCandidates = const [],
   });
 
   final Uint8List? screenshot;
+
+  /// PNG captured just before the mutating gesture, when Follow pace kept one.
+  final Uint8List? beforeScreenshot;
   final Map<String, double>? targetRect;
   final List<Map<String, dynamic>> matchCandidates;
 }
@@ -331,6 +339,35 @@ class UiDriver {
   static Map<String, double>? _lastTargetRect;
   static List<Map<String, dynamic>> _lastMatchCandidates = const [];
   static Uint8List? _lastBeforeScreenshot;
+
+  /// Host/test override for PNG capture. Tried before the capture boundary
+  /// and `debugLayer` fallback so custom pipelines stay compatible.
+  static FannyCapturePng? capturePngOverride;
+
+  /// Stack of [RepaintBoundary] keys from [FannyCaptureHost]; topmost wins.
+  static final List<GlobalKey> _captureBoundaryKeys = <GlobalKey>[];
+
+  /// Registers a release-safe capture boundary (idempotent per key).
+  static void registerCaptureBoundary(GlobalKey key) {
+    _captureBoundaryKeys.remove(key);
+    _captureBoundaryKeys.add(key);
+  }
+
+  /// Drops a capture boundary when its [FannyCaptureHost] unmounts.
+  static void unregisterCaptureBoundary(GlobalKey key) {
+    _captureBoundaryKeys.remove(key);
+  }
+
+  /// Clears capture-boundary registration (tests / host teardown).
+  static void clearCaptureBoundaries() {
+    _captureBoundaryKeys.clear();
+  }
+
+  /// Test-only: plant a before-frame as mutating actions would.
+  @visibleForTesting
+  static void debugPlantBeforeScreenshot(Uint8List? bytes) {
+    _lastBeforeScreenshot = bytes;
+  }
 
   /// Forgets what the last step found, before the next one looks.
   ///
@@ -775,7 +812,11 @@ class UiDriver {
   }
 
   /// Smaller PNG + last match rect for the success filmstrip.
+  ///
+  /// Keeps the before-frame when Follow pace captured one, so Time Machine
+  /// can toggle Before / After on passing steps as well as failures.
   static Future<UiStepSnapshot> captureStepSnapshot() async {
+    final before = _lastBeforeScreenshot;
     _lastBeforeScreenshot = null;
     if (!UiFlowConfig.captureSuccessScreenshots) {
       return UiStepSnapshot(
@@ -786,6 +827,7 @@ class UiDriver {
     final png = await _capturePng(pixelRatio: _filmstripPixelRatio);
     return UiStepSnapshot(
       screenshot: png,
+      beforeScreenshot: before,
       targetRect: _lastTargetRect,
       matchCandidates: List<Map<String, dynamic>>.from(_lastMatchCandidates),
     );
@@ -2327,6 +2369,10 @@ class UiDriver {
 
   static Future<Uint8List?> _capturePng({double pixelRatio = 1.0}) async {
     try {
+      final override = capturePngOverride;
+      if (override != null) {
+        return await override(pixelRatio: pixelRatio);
+      }
       final image = await _captureUiImage(pixelRatio: pixelRatio);
       if (image == null) return null;
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -2337,8 +2383,10 @@ class UiDriver {
     }
   }
 
-  /// Raw RGBA capture for a11y contrast. Null when [RenderView.debugLayer]
-  /// is unavailable (profile / many release web builds).
+  /// Raw RGBA capture for a11y contrast.
+  ///
+  /// Prefers a [FannyCaptureHost] boundary (release-safe); falls back to
+  /// [RenderView.debugLayer] when no host is registered.
   static Future<A11yPixelBuffer?> _captureRgba({
     double pixelRatio = 1.0,
   }) async {
@@ -2362,9 +2410,29 @@ class UiDriver {
     }
   }
 
+  /// Resolves the topmost mounted [RenderRepaintBoundary] from hosts.
+  static RenderRepaintBoundary? _activeCaptureBoundary() {
+    for (var i = _captureBoundaryKeys.length - 1; i >= 0; i--) {
+      final context = _captureBoundaryKeys[i].currentContext;
+      final renderObject = context?.findRenderObject();
+      if (renderObject is RenderRepaintBoundary) {
+        return renderObject;
+      }
+    }
+    return null;
+  }
+
+  /// Release-safe frame source: [FannyCaptureHost] boundary, then debugLayer.
+  ///
+  /// `RenderView.debugLayer` is null in Flutter `--release` (including the
+  /// GitHub Pages web demo), so hosts wrap app content in [FannyCaptureHost].
   static Future<ui.Image?> _captureUiImage({
     double pixelRatio = 1.0,
   }) async {
+    final boundary = _activeCaptureBoundary();
+    if (boundary != null) {
+      return boundary.toImage(pixelRatio: pixelRatio);
+    }
     final views = RendererBinding.instance.renderViews;
     if (views.isEmpty) return null;
     final renderView = views.first;

@@ -15,7 +15,8 @@ final class StepResult {
     /// PNG of the live frame (UI steps: success filmstrip or failure after).
     this.screenshot,
 
-    /// PNG captured just before the UI action (failures only).
+    /// PNG captured just before the UI action (Follow pace; failures always
+    /// keep it when present; success keeps it for Time Machine Before/After).
     this.beforeScreenshot,
 
     /// Match rect in logical pixels: left, top, width, height.

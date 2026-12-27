@@ -19,6 +19,7 @@ import 'package:fanny/src/ui/step_presentation.dart';
 import 'package:fanny/src/ui/ui_batch_issue.dart';
 import 'package:fanny/src/ui/ui_flow_a11y_xray.dart';
 import 'package:fanny/src/ui/ui_flow_finder_inspector.dart';
+import 'package:fanny/src/ui/ui_flow_time_machine.dart';
 
 class UiFlowHud extends StatefulWidget {
   const UiFlowHud({
@@ -46,6 +47,11 @@ class UiFlowHud extends StatefulWidget {
 
   /// Finder key for the Accessibility X-Ray toggle in the HUD header.
   static const a11yXrayToggleKey = ValueKey<String>('uiFlowHudA11yXrayToggle');
+
+  /// Finder key for the Execution Time Machine toggle in the HUD header.
+  static const timeMachineToggleKey = ValueKey<String>(
+    'uiFlowHudTimeMachineToggle',
+  );
 
   final FlowRunnerCubit cubit;
   final FlowDefinition flow;
@@ -89,6 +95,9 @@ class _UiFlowHudState extends State<UiFlowHud> {
   A11yAuditReport? _a11yReport;
   Set<A11yIssueKind> _a11yVisibleKinds = {...A11yIssueKind.values};
   int? _a11ySelectedIndex;
+  bool _timeMachine = false;
+  int _timeMachineIndex = 0;
+  TimeMachineFrameKind _timeMachineFrame = TimeMachineFrameKind.after;
 
   /// Layout size of the Overlay this HUD is positioned in.
   ///
@@ -219,6 +228,7 @@ class _UiFlowHudState extends State<UiFlowHud> {
         _a11yXray = false;
         _a11yReport = null;
         _a11ySelectedIndex = null;
+        _timeMachine = false;
       }
     });
   }
@@ -246,12 +256,51 @@ class _UiFlowHudState extends State<UiFlowHud> {
     });
   }
 
+  void _setTimeMachine(bool value) {
+    if (!value) {
+      setState(() => _timeMachine = false);
+      return;
+    }
+    final steps = _completedStepsFor(widget.cubit.state);
+    setState(() {
+      _timeMachine = true;
+      _inspecting = false;
+      _inspection = null;
+      _a11yXray = false;
+      _a11yReport = null;
+      _a11ySelectedIndex = null;
+      _timeMachineIndex = steps.isEmpty ? 0 : steps.length - 1;
+      _timeMachineFrame = TimeMachineFrameKind.after;
+    });
+  }
+
+  List<StepResult> _completedStepsFor(FlowRunnerState state) {
+    return switch (state) {
+      FlowRunnerStateFlowCompleted(:final completedSteps) => completedSteps,
+      FlowRunnerStateError(:final completedSteps) => completedSteps,
+      FlowRunnerStateRunning(:final completedSteps) => completedSteps,
+      FlowRunnerStateStepCompleted(:final completedSteps) => completedSteps,
+      FlowRunnerStateIdle() => const <StepResult>[],
+    };
+  }
+
+  FlowDefinition? _flowFromState(FlowRunnerState state) {
+    return switch (state) {
+      FlowRunnerStateIdle() => null,
+      FlowRunnerStateRunning(:final flow) => flow,
+      FlowRunnerStateStepCompleted(:final flow) => flow,
+      FlowRunnerStateFlowCompleted(:final flow) => flow,
+      FlowRunnerStateError(:final flow) => flow,
+    };
+  }
+
   void _runA11yScan({bool enter = false}) {
     if (enter) {
       setState(() {
         _a11yXray = true;
         _inspecting = false;
         _inspection = null;
+        _timeMachine = false;
         _a11ySelectedIndex = null;
       });
     }
@@ -315,7 +364,9 @@ class _UiFlowHudState extends State<UiFlowHud> {
     // control bar put when the steps panel opens: the column grows
     // upward. The Stack fills the Overlay box: clamp against that, not
     // the window, so a scaled portal and the host app share one limit.
-    final focusMode = _inspecting || _a11yXray;
+    final focusMode = _inspecting || _a11yXray || _timeMachine;
+    final completedSteps = _completedStepsFor(widget.cubit.state);
+    final timeMachineFlow = _flowFromState(widget.cubit.state) ?? widget.flow;
 
     return Stack(
       fit: StackFit.expand,
@@ -341,6 +392,29 @@ class _UiFlowHudState extends State<UiFlowHud> {
             onToggleKind: _onToggleA11yKind,
             onRescan: () => _runA11yScan(),
             onExit: () => _setA11yXray(false),
+            stage: stage,
+            padding: padding,
+            panelBottomInset: _chipSize.height + 12,
+          ),
+        if (_timeMachine)
+          UiFlowTimeMachineOverlay(
+            flow: timeMachineFlow,
+            completedSteps: completedSteps,
+            selectedIndex: _timeMachineIndex.clamp(
+              0,
+              completedSteps.isEmpty ? 0 : completedSteps.length - 1,
+            ),
+            frameKind: _timeMachineFrame,
+            onSelectStep: (index) {
+              setState(() {
+                _timeMachineIndex = index;
+                _timeMachineFrame = TimeMachineFrameKind.after;
+              });
+            },
+            onFrameKindChanged: (kind) {
+              setState(() => _timeMachineFrame = kind);
+            },
+            onExit: () => _setTimeMachine(false),
             stage: stage,
             padding: padding,
             panelBottomInset: _chipSize.height + 12,
@@ -404,12 +478,15 @@ class _UiFlowHudState extends State<UiFlowHud> {
                                 onDragDelta: _onDragDelta,
                                 inspecting: _inspecting,
                                 a11yXray: _a11yXray,
+                                timeMachine: _timeMachine,
                                 focusMode: focusMode,
                                 narrowHeader: narrow,
                                 onToggleInspect: () =>
                                     _setInspecting(!_inspecting),
                                 onToggleA11yXray: () =>
                                     _setA11yXray(!_a11yXray),
+                                onToggleTimeMachine: () =>
+                                    _setTimeMachine(!_timeMachine),
                               ),
                             );
                           },
@@ -466,10 +543,12 @@ class _HudChip extends StatefulWidget {
     required this.onDragDelta,
     required this.inspecting,
     required this.a11yXray,
+    required this.timeMachine,
     required this.focusMode,
     required this.narrowHeader,
     required this.onToggleInspect,
     required this.onToggleA11yXray,
+    required this.onToggleTimeMachine,
     this.onRerun,
     this.onSessionFlowChanged,
     this.batchIndex,
@@ -498,10 +577,12 @@ class _HudChip extends StatefulWidget {
   final ValueChanged<Offset> onDragDelta;
   final bool inspecting;
   final bool a11yXray;
+  final bool timeMachine;
   final bool focusMode;
   final bool narrowHeader;
   final VoidCallback onToggleInspect;
   final VoidCallback onToggleA11yXray;
+  final VoidCallback onToggleTimeMachine;
 
   @override
   State<_HudChip> createState() => _HudChipState();
@@ -694,9 +775,11 @@ class _HudChipState extends State<_HudChip> {
                             },
                             inspecting: widget.inspecting,
                             a11yXray: widget.a11yXray,
+                            timeMachine: widget.timeMachine,
                             narrowHeader: widget.narrowHeader,
                             onToggleInspect: widget.onToggleInspect,
                             onToggleA11yXray: widget.onToggleA11yXray,
+                            onToggleTimeMachine: widget.onToggleTimeMachine,
                           ),
                           if (liveCaption != null && !widget.focusMode)
                             _HudLiveCaption(
@@ -887,9 +970,11 @@ class _HudBar extends StatelessWidget {
     required this.onCopyFailure,
     required this.inspecting,
     required this.a11yXray,
+    required this.timeMachine,
     required this.narrowHeader,
     required this.onToggleInspect,
     required this.onToggleA11yXray,
+    required this.onToggleTimeMachine,
   });
 
   static const _railWidth = 28.0;
@@ -923,9 +1008,11 @@ class _HudBar extends StatelessWidget {
   final VoidCallback onCopyFailure;
   final bool inspecting;
   final bool a11yXray;
+  final bool timeMachine;
   final bool narrowHeader;
   final VoidCallback onToggleInspect;
   final VoidCallback onToggleA11yXray;
+  final VoidCallback onToggleTimeMachine;
 
   String get _progressText {
     if (stepProgress == null) return '';
@@ -996,9 +1083,11 @@ class _HudBar extends StatelessWidget {
             onCopyFailure: onCopyFailure,
             inspecting: inspecting,
             a11yXray: a11yXray,
+            timeMachine: timeMachine,
             narrowHeader: narrowHeader,
             onToggleInspect: onToggleInspect,
             onToggleA11yXray: onToggleA11yXray,
+            onToggleTimeMachine: onToggleTimeMachine,
           ),
           const SizedBox(width: 4),
         ],
@@ -1407,9 +1496,11 @@ class _HudActions extends StatelessWidget {
     required this.onCopyFailure,
     required this.inspecting,
     required this.a11yXray,
+    required this.timeMachine,
     required this.narrowHeader,
     required this.onToggleInspect,
     required this.onToggleA11yXray,
+    required this.onToggleTimeMachine,
     this.onRerun,
   });
 
@@ -1430,9 +1521,11 @@ class _HudActions extends StatelessWidget {
   final VoidCallback onCopyFailure;
   final bool inspecting;
   final bool a11yXray;
+  final bool timeMachine;
   final bool narrowHeader;
   final VoidCallback onToggleInspect;
   final VoidCallback onToggleA11yXray;
+  final VoidCallback onToggleTimeMachine;
 
   Widget _wrap(List<Widget> buttons) {
     if (buttons.isEmpty) return const SizedBox.shrink();
@@ -1473,11 +1566,27 @@ class _HudActions extends StatelessWidget {
     );
   }
 
+  Widget _timeMachineButton({bool muted = false}) {
+    return _HudIconButton(
+      key: UiFlowHud.timeMachineToggleKey,
+      size: hitSize,
+      tooltip: timeMachine ? 'Exit Time Machine' : 'Time Machine',
+      onPressed: onToggleTimeMachine,
+      icon: timeMachine ? Icons.history_toggle_off : Icons.history,
+      muted: muted,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (inspecting || a11yXray) {
-      // Keep both focus toggles so QA can switch without exiting first.
-      return _wrap([_inspectButton(), _a11yButton()]);
+    if (inspecting || a11yXray || timeMachine) {
+      // Keep focus toggles so QA can switch without exiting first.
+      // Time Machine only applies after a run; still show it while active.
+      return _wrap([
+        _inspectButton(),
+        _a11yButton(),
+        if (isFinished || timeMachine) _timeMachineButton(),
+      ]);
     }
     if (isRunning) {
       return ValueListenableBuilder<bool>(
@@ -1566,6 +1675,7 @@ class _HudActions extends StatelessWidget {
       return _wrap([
         _inspectButton(),
         _a11yButton(),
+        _timeMachineButton(),
         _HudIconButton(
           size: hitSize,
           tooltip: 'Retry step',
@@ -1597,6 +1707,7 @@ class _HudActions extends StatelessWidget {
       return _wrap([
         _inspectButton(),
         _a11yButton(),
+        _timeMachineButton(),
         if (onRerun != null)
           _HudIconButton(
             size: hitSize,

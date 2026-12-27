@@ -15,6 +15,7 @@ install it, and a first flow in five steps. Everything else lives here.
 | [Record a flow](recording.md) | Tapping through the app instead of describing it, and handing the recording to a model |
 | [Finder inspector](finder-inspector.md) | Loupe in the HUD: tap a widget, read ranked finders, copy `ui.tap` / `ui.waitFor` / `ui.readText` |
 | [Accessibility X-Ray](accessibility-xray.md) | `ui.auditA11y` and the HUD overlay for touch targets, labels, and contrast |
+| [Execution Time Machine](time-machine.md) | Scrub a finished run’s step frames in the HUD (release-safe capture) |
 
 ## Writing and running steps
 
