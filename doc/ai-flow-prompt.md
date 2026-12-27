@@ -1,7 +1,7 @@
 # Write a Fanny flow with an AI model
 
 This file is the authoritative copy of the Fanny flow prompt, and the page
-[`README.md`](../README.md#write-a-flow-with-ai) sends people to for route 2.
+[Write a flow with AI](write-flows-with-ai.md) sends people to for route 2.
 One other place carries a copy, so edit this one and run
 `dart run tool/sync_flow_prompt.dart`:
 

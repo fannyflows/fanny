@@ -24,6 +24,8 @@
 
 ### Changed
 
+- README is a short intro (~170 lines); longer sections moved to `doc/`
+  (why Fanny, write flows with AI, MCP, HUD controls).
 - README leads with “Explore with AI. Replay without it.”: an agent writes
   flows on the live app; HUD and CI replay them as plain JSON with no model.
 - README / pub.dev demo GIF records the full Demo-pace Guided tour from
