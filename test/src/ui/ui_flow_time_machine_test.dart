@@ -151,7 +151,7 @@ void main() {
     expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsOneWidget);
     expect(find.byKey(UiFlowTimeMachineOverlay.timelineKey), findsOneWidget);
     expect(find.text('boom'), findsOneWidget);
-    expect(find.textContaining('no pixel frame'), findsOneWidget);
+    expect(find.textContaining('no screenshot'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('uiFlowTimeMachineStep_0')));
     await tester.pump();
@@ -203,7 +203,7 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(UiFlowTimeMachineOverlay.projectionKey), findsOneWidget);
-    expect(find.textContaining('no pixel frame'), findsOneWidget);
+    expect(find.textContaining('no screenshot'), findsOneWidget);
     expect(find.text('miss'), findsOneWidget);
   });
 
@@ -251,7 +251,7 @@ void main() {
 
     expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsOneWidget);
     expect(find.text('boom'), findsOneWidget);
-    expect(find.textContaining('no pixel frame'), findsOneWidget);
+    expect(find.textContaining('no screenshot'), findsOneWidget);
 
     await tester.tap(find.byKey(UiFlowTimeMachineOverlay.exitKey));
     await tester.pumpAndSettle();

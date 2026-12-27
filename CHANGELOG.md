@@ -2,13 +2,15 @@
 
 ### Fixed
 
+- Time Machine records one after-step screenshot in Follow and Fast (including
+  `app.*` host hooks), with a bounded capture timeout; Demo stays capture-free.
+  Empty frames show a neutral “no screenshot” placeholder.
 - Selecting Demo pace (or starting Start demo) clears a stuck HUD pause so
   the run cannot look frozen with the resume control hidden.
 - Demo pace no longer freezes on Mobile Safari: ghost/highlight overlays no
   longer schedule frames forever, frame waits have a timer escape, Demo steps
-  have a 45s ceiling, success filmstrip captures stay Follow-only, and the
-  Pages deploy builds with `--pwa-strategy=none` plus an unregister shim so
-  Safari drops stale service-worker caches.
+  have a 45s ceiling, and the Pages deploy builds with `--pwa-strategy=none`
+  plus an unregister shim so Safari drops stale service-worker caches.
 
 ### Changed
 

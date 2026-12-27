@@ -804,7 +804,9 @@ class FlowRunnerCubit extends ChangeNotifier {
     Map<String, dynamic>? finder,
     Map<String, dynamic>? originalParams,
   }) async {
-    if (!action.startsWith('ui.')) {
+    // Host hooks (app.*) run in the live tree too — capture a frame so Time
+    // Machine is not empty for Flaky sync and similar flows.
+    if (!action.startsWith('ui.') && !action.startsWith('app.')) {
       return const UiFailContext();
     }
     return UiDriver.captureFailContext(
@@ -815,7 +817,14 @@ class FlowRunnerCubit extends ChangeNotifier {
   }
 
   static Future<UiStepSnapshot> _captureUiStepSnapshot(String action) async {
-    if (!action.startsWith('ui.')) {
+    // Named ui.screenshot steps belong in FannyNamedScreenshots only, never
+    // on StepResult / Time Machine.
+    if (action == 'ui.screenshot') {
+      return const UiStepSnapshot();
+    }
+    // Success frames for ui.* and app.* host hooks. Other layers (http, …)
+    // stay frameless — there is often no meaningful on-screen change.
+    if (!action.startsWith('ui.') && !action.startsWith('app.')) {
       return const UiStepSnapshot();
     }
     return UiDriver.captureStepSnapshot();
