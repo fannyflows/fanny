@@ -65,6 +65,19 @@
 > 30 countries, several languages. We wrote it because every other route we
 > tried cost more to maintain than it ever saved us.
 
+**One set of flows, four uses**
+
+- **Test.** QA runs a flow from the in-app HUD, and the same flows gate CI
+  under `flutter test`.
+- **Demo.** Play a flow with the
+  [ghost finger and live captions](https://github.com/lovemydocs/fanny/blob/main/doc/field-desk-demo.md#ghost-finger-and-live-hud-captions)
+  to walk someone through a feature, hands-free.
+- **Onboard.** New developers and testers learn the app by watching its key
+  journeys run step by step.
+- **Hand it to an AI agent.** With
+  [`fanny_mcp`](https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp),
+  your agent reads the live screen, drafts a flow and proves it.
+
 **QA** writes a flow as JSON and fixes a broken one in a text editor — no Dart,
 no test project. A bundled catalog picks the fix up on the next build; a
 [catalog served from a URL](https://github.com/lovemydocs/fanny/blob/main/doc/host-hooks.md#flows-from-a-url)
@@ -175,9 +188,10 @@ dependencies:
 ```
 
 It belongs in `dependencies`, not `dev_dependencies`: the runner is a page
-of your app, not a test. Keep it out of production builds the way you
-already gate a debug menu — `kDebugMode`, a flavor, or a dev-only entry
-point.
+of your app, not a test. You can ship it in production builds — keep the
+runner and HUD hidden from end users, and open access for your team behind
+a feature flag (remote config, test accounts), a flavor, or a dev-only
+menu. Use `kDebugMode` only when you want it in debug builds alone.
 
 Nothing else to add: the only dependency is the Flutter SDK, and there is
 no `flutter_bloc` and no code generation.
