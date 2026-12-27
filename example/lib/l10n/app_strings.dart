@@ -29,6 +29,7 @@ abstract final class AppStrings {
         'Runs the demo flows live on this app — real taps, '
         'drags, and captions, no setup.',
     'demo.watchAction': 'Start demo',
+    'demo.allFlows': 'All flows',
     'demo.starting': 'Starting demo…',
     'demo.notNow': 'Not now',
     'break.title': 'Break the app',
@@ -152,6 +153,7 @@ abstract final class AppStrings {
         'Ejecuta los flujos demo en vivo en esta app — toques, '
         'arrastres y subtítulos reales, sin configuración.',
     'demo.watchAction': 'Iniciar demo',
+    'demo.allFlows': 'Todos los flujos',
     'demo.starting': 'Iniciando demo…',
     'demo.notNow': 'Ahora no',
     'break.title': 'Rompe la app',
