@@ -228,6 +228,10 @@ if (kDebugMode)
 That is the whole integration. No wrapper around `MaterialApp`, no overlay to
 insert, nothing left running when the page is closed.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/flow-catalog.png?v=1.6.0" alt="Fanny flow catalog" width="280" />
+</p>
+
 **4. Key the widgets you want to drive.** A step finds a widget by key, text,
 type, icon or semantics label; keys are the stable choice, because they
 survive copy changes and translations. Key the screen you are automating now,
@@ -520,9 +524,9 @@ current state. Extra options — Inspect finders, Accessibility X-Ray, Pace, and
 Ghost finger — live under **Tools**.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-running.png?v=1.6.0" alt="HUD running" width="220" />
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-error-more.png?v=1.6.0" alt="HUD error with More menu" width="220" />
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-finished.png?v=1.6.0" alt="HUD finished" width="220" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-running.png?v=1.6.0" alt="HUD running" width="240" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-error-more.png?v=1.6.0" alt="HUD error with More menu" width="240" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-finished.png?v=1.6.0" alt="HUD finished" width="240" />
 </p>
 
 ### Primary bar by state
@@ -558,7 +562,7 @@ Tapping **Tools** expands a panel inside the HUD card. Tap **Tools** again, tap
 outside the HUD, or choose a mode to close it.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-tools.png?v=1.6.0" alt="HUD Tools panel" width="280" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-tools.png?v=1.6.0" alt="HUD Tools panel" width="260" />
 </p>
 
 | Section | Control | Activates |
@@ -570,20 +574,22 @@ outside the HUD, or choose a mode to close it.
 
 Inspect and X-Ray are mutually exclusive; open either from **Tools**.
 [Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md)
-opens from **View results** (header button or a step row).
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/finder-inspector.png?v=1.6.0" alt="Finder inspector" width="220" />
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/a11y-xray.png?v=1.6.0" alt="Accessibility X-Ray" width="220" />
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/time-machine.png?v=1.6.0" alt="Execution Time Machine" width="220" />
-</p>
+opens from **View results** (header button or a step row). See also
+[Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md)
+and
+[Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md).
 
 ### Contextual views
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/view-results-steps.png?v=1.6.0" alt="View results step list" width="280" />
+</p>
 
 - **Live captions & progress** — Follow pace shows the current step line and a
   thin progress bar under the header ([Field desk demo](https://github.com/lovemydocs/fanny/blob/main/doc/field-desk-demo.md#ghost-finger-and-live-hud-captions)).
 - **Step list & step detail** — expand the status row for the checklist; tap a
-  step for detail, evidence, and curls.
+  step for detail, evidence, and curls. **View results** shows the same list
+  after a run.
 - **Selector Repair** — on a failed finder step, the detail sheet offers
   **Apply & rerun**, **Apply only**, and **Copy patch** (when a patch is
   attached) for a session-only fix
