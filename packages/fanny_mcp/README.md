@@ -460,9 +460,12 @@ dart test
 dart pub publish --dry-run
 ```
 
-`fanny_mcp` depends on [`dart_mcp`](https://pub.dev/packages/dart_mcp) and is
-versioned and published independently of `fanny`. A release of one never
-forces a release of the other.
+`fanny_mcp` depends on [`dart_mcp`](https://pub.dev/packages/dart_mcp)
+and declares [`fanny`](https://pub.dev/packages/fanny) `^1.7.0` as the
+companion release it targets (it talks to Fanny over the VM Service; it
+does not import `package:fanny`). In this monorepo,
+`pubspec_overrides.yaml` points at the local Fanny package so `dart pub
+get` works before the hosted version is available.
 
 **Learn more about Fanny:**
 [README](https://github.com/lovemydocs/fanny#readme) ·
