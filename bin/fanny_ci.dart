@@ -54,6 +54,7 @@ class FannyCiOptions {
     this.reportDir,
     this.junit = false,
     this.cucumber = false,
+    this.failOnFlaky = false,
   });
 
   final String vmServiceUri;
@@ -62,6 +63,7 @@ class FannyCiOptions {
   final String? reportDir;
   final bool junit;
   final bool cucumber;
+  final bool failOnFlaky;
 }
 
 const _usage =
@@ -77,9 +79,10 @@ Options:
   --only <id,id>                run only these flow ids
   --timeout <seconds>           per-flow budget (default: 180)
   --report-dir <path>           write JSON (and optional JUnit/Cucumber) here
-  --junit                       write per-flow JUnit XML under --report-dir
+  --junit                       write consolidated junit.xml under --report-dir
   --cucumber                    write cucumber.ndjson under --report-dir,
                                 and extract before/after PNGs and requests.sh
+  --fail-on-flaky               exit 1 when any step passed only after retry
 
 Exit codes: 0 passed, 1 failed, 2 usage error.''';
 
@@ -148,6 +151,7 @@ Object parseFannyCiArgs(List<String> args) {
     'report-dir',
     'junit',
     'cucumber',
+    'fail-on-flaky',
     'help',
     'h',
   });
@@ -169,6 +173,7 @@ Object parseFannyCiArgs(List<String> args) {
     reportDir: reportDir,
     junit: args.contains('--junit'),
     cucumber: args.contains('--cucumber'),
+    failOnFlaky: args.contains('--fail-on-flaky'),
   );
 }
 
@@ -227,6 +232,8 @@ Future<int> _gate(FannyCiOptions options) async {
     if (reportDir != null) Directory(reportDir).createSync(recursive: true);
 
     final broken = <String, RunOutcome>{};
+    final junitDocs = <String>[];
+    var flakyCount = 0;
     for (final flow in runnable) {
       final outcome = await _runFlow(
         client,
@@ -235,7 +242,9 @@ Future<int> _gate(FannyCiOptions options) async {
         budget: options.timeout,
         reportDir: reportDir,
         junit: options.junit,
+        junitDocs: junitDocs,
       );
+      flakyCount += outcome.flaky;
       stdout.writeln(
         '${outcome.ok ? 'ok  ' : 'FAIL'} ${flow.id} '
         '(${flow.steps} steps, ${outcome.seconds}s)'
@@ -248,16 +257,31 @@ Future<int> _gate(FannyCiOptions options) async {
       if (!outcome.ok) broken[flow.id] = outcome;
     }
 
+    if (options.junit && reportDir != null && junitDocs.isNotEmpty) {
+      File(
+        '$reportDir/junit.xml',
+      ).writeAsStringSync(mergeJunitDocuments(junitDocs));
+      stdout.writeln('→ junit.xml (${junitDocs.length} suite(s))');
+    }
+
     if (options.cucumber && reportDir != null) {
       await _writeCucumber(client, isolateId, reportDir);
     }
 
     stdout.writeln(
       '\n${runnable.length - broken.length}/${runnable.length} passed'
-      '${broken.isEmpty ? '' : ', failed: ${broken.keys.join(', ')}'}',
+      '${broken.isEmpty ? '' : ', failed: ${broken.keys.join(', ')}'}'
+      '${flakyCount > 0 ? ', flaky steps: $flakyCount' : ''}',
     );
 
-    return broken.isEmpty ? 0 : 1;
+    if (broken.isNotEmpty) return 1;
+    if (options.failOnFlaky && flakyCount > 0) {
+      stderr.writeln(
+        '--fail-on-flaky: $flakyCount step(s) passed only after retry.',
+      );
+      return 1;
+    }
+    return 0;
   } on RpcError catch (error) {
     stderr.writeln('service error: ${error.message}');
     return 1;
@@ -292,6 +316,7 @@ Future<RunOutcome> _runFlow(
   required Duration budget,
   String? reportDir,
   required bool junit,
+  required List<String> junitDocs,
 }) async {
   final watch = Stopwatch()..start();
 
@@ -345,7 +370,7 @@ Future<RunOutcome> _runFlow(
     });
     final xml = junitReport['report'];
     if (junitReport['ok'] == true && xml is String) {
-      File('$reportDir/${flow.id}.xml').writeAsStringSync(xml);
+      junitDocs.add(xml);
     }
   }
 
@@ -453,6 +478,53 @@ bool _isEvidenceFile(String name) {
   return name.endsWith('-before.png') ||
       name.endsWith('-after.png') ||
       name.endsWith('-requests.sh');
+}
+
+/// Combines one or more JUnit XML documents into a single `<testsuites>` doc.
+String mergeJunitDocuments(List<String> documents) {
+  final suitePattern = RegExp(
+    r'  <testsuite\b([^>]*)>[\s\S]*?  </testsuite>',
+    multiLine: true,
+  );
+  int attrInt(String attrs, String name) {
+    final m = RegExp('$name="(\\d+)"').firstMatch(attrs);
+    return m == null ? 0 : int.parse(m.group(1)!);
+  }
+
+  double attrDouble(String attrs, String name) {
+    final m = RegExp('$name="([0-9.]+)"').firstMatch(attrs);
+    return m == null ? 0.0 : double.parse(m.group(1)!);
+  }
+
+  var tests = 0;
+  var failures = 0;
+  var errors = 0;
+  var skipped = 0;
+  var time = 0.0;
+  final suites = StringBuffer();
+
+  for (final doc in documents) {
+    for (final match in suitePattern.allMatches(doc)) {
+      final attrs = match.group(1) ?? '';
+      tests += attrInt(attrs, 'tests');
+      failures += attrInt(attrs, 'failures');
+      errors += attrInt(attrs, 'errors');
+      skipped += attrInt(attrs, 'skipped');
+      time += attrDouble(attrs, 'time');
+      suites.writeln(match.group(0));
+    }
+  }
+
+  final totalTime = time.toStringAsFixed(3);
+  final buffer = StringBuffer()
+    ..writeln('<?xml version="1.0" encoding="UTF-8"?>')
+    ..writeln(
+      '<testsuites tests="$tests" failures="$failures" '
+      'errors="$errors" skipped="$skipped" time="$totalTime">',
+    )
+    ..write(suites)
+    ..writeln('</testsuites>');
+  return buffer.toString();
 }
 
 String? _option(List<String> args, String name) {

@@ -65,6 +65,48 @@ void main() {
         'http://127.0.0.1:55/',
       );
     });
+
+    test('accepts --fail-on-flaky', () {
+      final parsed = parseFannyCiArgs([
+        '--vm-service-uri=http://127.0.0.1:1/',
+        '--fail-on-flaky',
+      ]);
+      expect(parsed, isA<FannyCiOptions>());
+      expect((parsed as FannyCiOptions).failOnFlaky, isTrue);
+    });
+  });
+
+  group('mergeJunitDocuments', () {
+    test('merges per-flow suites and totals attributes', () {
+      const a =
+          '<?xml version="1.0" encoding="UTF-8"?>\n'
+          '<testsuites tests="2" failures="1" errors="0" skipped="0" '
+          'time="0.500">\n'
+          '  <testsuite name="A" tests="2" failures="1" errors="0" '
+          'skipped="0" time="0.500">\n'
+          '    <testcase classname="a" name="s1" time="0.500"/>\n'
+          '  </testsuite>\n'
+          '</testsuites>\n';
+      const b =
+          '<?xml version="1.0" encoding="UTF-8"?>\n'
+          '<testsuites tests="3" failures="0" errors="1" skipped="1" '
+          'time="1.250">\n'
+          '  <testsuite name="B" tests="3" failures="0" errors="1" '
+          'skipped="1" time="1.250">\n'
+          '    <testcase classname="b" name="s2" time="1.250"/>\n'
+          '  </testsuite>\n'
+          '</testsuites>\n';
+      final merged = mergeJunitDocuments(const [a, b]);
+      expect(
+        merged,
+        contains(
+          '<testsuites tests="5" failures="1" errors="1" skipped="1" '
+          'time="1.750">',
+        ),
+      );
+      expect(merged, contains('<testsuite name="A"'));
+      expect(merged, contains('<testsuite name="B"'));
+    });
   });
 
   group('readJsonReport', () {

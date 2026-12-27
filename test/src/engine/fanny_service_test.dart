@@ -290,6 +290,35 @@ void main() {
       expect(body['ok'], isFalse);
       expect(body['error'], contains('junit'));
     });
+
+    test('format=junit without flowId returns consolidated batch XML', () async {
+      const other = FlowDefinition(
+        id: 'other',
+        name: 'Other',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(id: 's1', name: 'Step', action: 'ui.tap', params: {}),
+        ],
+      );
+      FlowRunArchive.recordBatch({
+        _smoke.id: const FlowRunnerStateFlowCompleted(
+          flow: _smoke,
+          completedSteps: [],
+        ),
+        other.id: const FlowRunnerStateFlowCompleted(
+          flow: other,
+          completedSteps: [],
+        ),
+      });
+
+      final body = await FannyService.handle('report', const {
+        'format': 'junit',
+      });
+
+      expect(body['ok'], isTrue);
+      expect(body['report'], contains('<testsuite name="${_smoke.name}"'));
+      expect(body['report'], contains('<testsuite name="Other"'));
+    });
   });
 
   group('recording', () {

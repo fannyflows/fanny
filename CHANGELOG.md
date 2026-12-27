@@ -21,6 +21,9 @@
 
 ### Added
 
+- Consolidated batch JUnit (`FlowJunitReport.forBatch`, `ext.fanny.report`
+  `format=junit`, and `fanny_ci --junit` writing `junit.xml`) with flaky step
+  markers and `--fail-on-flaky` / `FANNY_GATE_FAIL_ON_FLAKY`.
 - `fanny_ci` CLI to run the catalog against a live app over the VM Service
   (`--vm-service-uri` / `--vm-service-uri-file`, `--only`, `--report-dir`,
   `--junit`, `--cucumber` with evidence extraction).
