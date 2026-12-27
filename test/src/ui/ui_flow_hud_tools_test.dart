@@ -342,6 +342,24 @@ void main() {
     expect(UiFlowConfig.pace.value, UiFlowPace.demo);
   });
 
+  testWidgets('Tools → Demo clears a mid-run pause', (tester) async {
+    final cubit = await mountHud(tester, flow: _holdFlow);
+    addTearDown(cubit.close);
+    unawaited(cubit.runFlow(_holdFlow));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    UiDriver.pause();
+    expect(UiDriver.isPaused.value, isTrue);
+
+    await openTools(tester);
+    await tester.tap(find.byKey(UiFlowHud.paceDemoKey));
+    await tester.pumpAndSettle();
+
+    expect(UiFlowConfig.pace.value, UiFlowPace.demo);
+    expect(UiDriver.isPaused.value, isFalse);
+  });
+
   testWidgets('Preference rows share height and segment width', (tester) async {
     final cubit = await mountHud(
       tester,

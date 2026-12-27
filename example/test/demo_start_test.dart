@@ -23,6 +23,8 @@ void main() {
     // Avoid loadHostCatalog's 400ms simulated delay scheduling a FakeTimer
     // when FlowRunnerPage reopens at the end of a batch under test.
     AppState.labHostCatalog.value = false;
+    UiDriver.resume();
+    UiDriver.ensureDemoClearsPause();
     UiFlowConfig.pace.value = UiFlowPace.follow;
     UiFlowConfig.showGhostFinger.value = true;
     UiFlowConfig.captureFailureScreenshots = false;
@@ -35,6 +37,7 @@ void main() {
     if (UiFlowLauncher.isActive) {
       UiFlowLauncher.dispose();
     }
+    UiDriver.resume();
     DemoStartSession.consume();
     DemoLaunchFeedback.reset();
     AppState.labHostCatalog.value = true;
@@ -99,6 +102,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(DemoStartBanner.cardKey), findsNothing);
   });
+
+  testWidgets(
+    'Start demo while paused clears the gate and launches',
+    (tester) async {
+      final catalog = List<FlowDefinition>.of(FlowCatalog.all);
+      FlowCatalog.replace([
+        for (final flow in catalog)
+          if (!flow.hidden && !flow.excludeFromRunAll)
+            FlowDefinition(
+              id: flow.id,
+              name: flow.name,
+              layer: FlowLayer.ui,
+              domain: flow.domain,
+              steps: const [],
+            )
+          else
+            flow,
+      ]);
+      addTearDown(() => FlowCatalog.replace(catalog));
+
+      await pumpApp(tester);
+
+      UiDriver.pause();
+      expect(UiDriver.isPaused.value, isTrue);
+
+      await tester.tap(find.byKey(DemoStartBanner.watchKey));
+      await tester.pump();
+
+      expect(UiDriver.isPaused.value, isFalse);
+      expect(UiFlowLauncher.isActive, isTrue);
+      expect(find.byKey(DemoStartBanner.cardKey), findsNothing);
+
+      UiFlowConfig.pace.value = UiFlowPace.fast;
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        if (!UiFlowLauncher.isActive) break;
+      }
+      if (UiFlowLauncher.isActive) {
+        UiFlowLauncher.dispose();
+      }
+      await tester.pump(const Duration(milliseconds: 500));
+    },
+  );
 
   testWidgets(
     'Watch Fanny work dismisses the card and launches Run all in Follow',
