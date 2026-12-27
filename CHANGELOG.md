@@ -8,6 +8,12 @@
   Pages deploy builds with `--pwa-strategy=none` plus an unregister shim so
   Safari drops stale service-worker caches.
 
+### Changed
+
+- Watch Fanny work card: Start demo stays the primary full-width action;
+  All flows is a secondary entry that opens the Fanny panel/HUD without
+  launching Run all.
+
 ### Added
 
 - Demo run pace: human typing, tap cues, dwell, lower-third narration,

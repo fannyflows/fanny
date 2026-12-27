@@ -58,10 +58,12 @@ void main() {
 
     expect(find.byKey(DemoStartBanner.cardKey), findsOneWidget);
     expect(find.byKey(DemoStartBanner.watchKey), findsOneWidget);
+    expect(find.byKey(DemoStartBanner.allFlowsKey), findsOneWidget);
     expect(find.byKey(DemoStartBanner.breakKey), findsOneWidget);
     expect(find.byKey(DemoStartBanner.dismissKey), findsOneWidget);
     expect(find.text('Watch Fanny work'), findsOneWidget);
     expect(find.text('Start demo'), findsOneWidget);
+    expect(find.text('All flows'), findsOneWidget);
     expect(find.text('Break the app'), findsOneWidget);
     expect(find.text('Not now'), findsNothing);
     expect(
@@ -189,6 +191,24 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets(
+    'All flows dismisses the card and opens the Fanny panel',
+    (tester) async {
+      await pumpApp(tester);
+
+      await tester.tap(find.byKey(DemoStartBanner.allFlowsKey));
+      // Route push + catalog FutureBuilder; avoid pumpAndSettle — the
+      // runner keeps ticking while the catalog Future resolves under test.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(DemoStartSession.isAvailable, isFalse);
+      expect(find.byKey(DemoStartBanner.cardKey), findsNothing);
+      expect(UiFlowLauncher.isActive, isFalse);
+      expect(find.byType(FlowRunnerPage), findsOneWidget);
+    },
+  );
 
   testWidgets('Starting demo banner appears while feedback is active', (
     tester,
