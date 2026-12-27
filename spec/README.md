@@ -17,7 +17,7 @@ on results.
 
 ```json
 {
-  "$schema": "https://lovemydocs.github.io/fanny/schema/1.0.json",
+  "$schema": "https://fannyflows.dev/schema/1.0.json",
   "fannyFlow": "1.0",
   "flows": [
     {

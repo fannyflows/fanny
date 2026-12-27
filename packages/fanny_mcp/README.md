@@ -560,4 +560,4 @@ get` works before the hosted version is available.
 [Service extensions](https://github.com/lovemydocs/fanny/blob/main/doc/service-extensions.md) ·
 [Action reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) ·
 [Write a flow with AI](https://github.com/lovemydocs/fanny/blob/main/doc/ai-flow-examples.md) ·
-[Live demo](https://lovemydocs.github.io/fanny/)
+[Live demo](https://fannyflows.dev/)
