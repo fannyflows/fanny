@@ -56,6 +56,10 @@ to insert, nothing left running when the page is closed. To start a flow,
 Fanny pops its own page, floats a HUD over your live screens, drives them,
 and pushes itself back when the run ends.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/flow-catalog.png?v=1.6.0" alt="Fanny flow catalog" width="280" />
+</p>
+
 ## 4. Key the widgets you want to drive
 
 A step finds a widget by key, text, type, icon, or semantics label. Keys are

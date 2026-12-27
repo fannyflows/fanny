@@ -96,7 +96,7 @@ With a flow HUD on screen, open **Tools** (tune icon) and tap
 paints color-coded boxes:
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/a11y-xray.png?v=1.6.0" alt="Accessibility X-Ray" width="320" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/a11y-xray.png?v=1.6.0" alt="Accessibility X-Ray" width="280" />
 </p>
 
 | Color role | Kind |

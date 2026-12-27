@@ -70,6 +70,9 @@ abstract final class AppTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: bg,
+      // Explicit Roboto so widget-test / screenshot captures (FontLoader) are
+      // not Ahem; matches Material Android defaults on device too.
+      fontFamily: 'Roboto',
     );
 
     final textTheme = _textTheme(base.textTheme, text, muted);
@@ -135,7 +138,7 @@ abstract final class AppTheme {
         height: height,
         letterSpacing: letterSpacing,
         fontFeatures: features,
-        fontFamily: fontFamily,
+        fontFamily: fontFamily ?? 'Roboto',
       );
     }
 
