@@ -14,7 +14,8 @@
 
 ### Changed
 
-- README / pub.dev demo GIF now shows a Demo-pace Guided tour (under 4 MB).
+- README / pub.dev demo GIF records the full Demo-pace Guided tour from
+  sign-in through the final dashboard step (under 4 MB).
 - Watch Fanny work card: Start demo stays the primary full-width action;
   All flows is a secondary entry that opens the Fanny panel/HUD without
   launching Run all.
