@@ -26,6 +26,10 @@
 - Optional per-step app logs and uncaught errors
   (`UiFlowConfig.captureAppLogs`, `failOnAppError`). Host error handlers
   stay in place; secrets in those lines are masked in results and reports.
+- [`fanny_mcp`](packages/fanny_mcp): after the first screen, each step
+  returns an outline diff; app labels, logs and errors are marked as
+  untrusted data. See the
+  [`fanny_mcp` README](packages/fanny_mcp/README.md#outline-diff).
 
 ## 1.8.0
 

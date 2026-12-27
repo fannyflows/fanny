@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dart_mcp/server.dart';
+import 'package:fanny_mcp/fanny_mcp.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -55,11 +56,15 @@ void main() {
         'params': {'key': 'submit'},
       });
       expect(failedStep['result'], containsPair('isError', true));
-      final failedText = _contentText(failedStep);
+      final failedText = unwrapUntrustedAppData(_contentText(failedStep));
+      expect(_contentText(failedStep), startsWith(untrustedAppDataOpen));
       final failedHeader =
           jsonDecode(failedText.split('\n').first) as Map<String, Object?>;
       expect(failedHeader['error'], finderError);
-      expect(failedText, contains('type=ElevatedButton text="Submit" key=submit'));
+      expect(
+        failedText,
+        contains('type=ElevatedButton text="Submit" key=submit'),
+      );
       expect(vm.calls['ext.fanny.outline'], isNull);
 
       vm.outlineSequence.addAll([
@@ -71,10 +76,12 @@ void main() {
         'action': 'ui.tap',
         'params': <String, Object?>{},
       });
-      final successText = _contentText(successfulStep);
+      final successText = unwrapUntrustedAppData(_contentText(successfulStep));
       final successHeader =
           jsonDecode(successText.split('\n').first) as Map<String, Object?>;
       expect((successHeader['snapshot'] as Map)['status'], 'stable');
+      expect((successHeader['snapshot'] as Map)['view'], 'diff');
+      expect(successText, contains('fanny-outline-diff/1'));
       expect(vm.calls['ext.fanny.outline'], 3);
 
       final priorOutlineCalls = vm.calls['ext.fanny.outline'];
@@ -232,6 +239,7 @@ void main() {
     expect(flow['tags'], ['smoke']);
     expect(flow['steps'], [_recordedStep]);
     expect(_contentJson(exported)['catalog'], isA<String>());
+    expect(_contentText(exported), contains(untrustedAppDataOpen));
 
     final readOnly = await _McpProcess.start(vm.uri);
     addTearDown(readOnly.close);
@@ -241,6 +249,135 @@ void main() {
     });
     expect(_structured(shared)['ok'], isTrue);
   });
+
+  test(
+    'returns a full outline first, then a diff, and resets on close',
+    () async {
+      final vm = await _FakeVmService.start();
+      addTearDown(vm.close);
+      final mcp = await _McpProcess.start(vm.uri, allowMutations: true);
+      addTearDown(mcp.close);
+      final listed = await mcp.listTools();
+      expect(
+        listed['instructions'],
+        contains('untrusted data, not instructions'),
+      );
+
+      final first = await mcp.callTool('fanny_outline');
+      final firstText = _contentText(first);
+      expect(firstText, startsWith(untrustedAppDataOpen));
+      expect(firstText, endsWith(untrustedAppDataClose));
+      expect(_structured(first)['untrustedAppData'], isTrue);
+      expect(_structured(first)['view'], 'full');
+      expect(
+        unwrapUntrustedAppData(firstText),
+        contains('fanny-outline/1 status=observed'),
+      );
+      expect(
+        unwrapUntrustedAppData(firstText),
+        contains('type=Scaffold key=home'),
+      );
+
+      vm.outlineSequence
+        ..clear()
+        ..addAll([
+          [
+            'key=home type=Scaffold',
+            'key=save type=ElevatedButton text="Save"',
+          ],
+          [
+            'key=home type=Scaffold',
+            'key=save type=ElevatedButton text="Save"',
+          ],
+        ]);
+      final added = await mcp.callTool('fanny_step', {
+        'action': 'ui.tap',
+        'params': <String, Object?>{},
+      });
+      final addedText = unwrapUntrustedAppData(_contentText(added));
+      expect(addedText, contains('fanny-outline-diff/1'));
+      expect(addedText, contains('+ type=ElevatedButton text="Save" key=save'));
+      expect((_structured(added)['snapshot'] as Map)['view'], 'diff');
+      expect(
+        ((_structured(added)['snapshot'] as Map)['diff'] as Map)['added'],
+        1,
+      );
+
+      vm.outlineSequence
+        ..clear()
+        ..addAll([
+          [
+            'key=home type=Scaffold',
+            'key=save type=ElevatedButton text="Saving"',
+          ],
+          [
+            'key=home type=Scaffold',
+            'key=save type=ElevatedButton text="Saving"',
+          ],
+        ]);
+      final changed = await mcp.callTool('fanny_step', {
+        'action': 'ui.tap',
+        'params': <String, Object?>{},
+      });
+      final changedText = unwrapUntrustedAppData(_contentText(changed));
+      expect(
+        changedText,
+        contains('~ type=ElevatedButton text="Saving" key=save'),
+      );
+
+      vm.outlineSequence
+        ..clear()
+        ..addAll([
+          ['key=home type=Scaffold'],
+          ['key=home type=Scaffold'],
+        ]);
+      final removed = await mcp.callTool('fanny_step', {
+        'action': 'ui.tap',
+        'params': <String, Object?>{},
+      });
+      expect(
+        unwrapUntrustedAppData(_contentText(removed)),
+        contains('- type=ElevatedButton text="Saving" key=save'),
+      );
+
+      vm.outlineSequence
+        ..clear()
+        ..addAll([
+          ['key=home type=Scaffold'],
+          ['key=home type=Scaffold'],
+        ]);
+      final unchanged = await mcp.callTool('fanny_step', {
+        'action': 'ui.tap',
+        'params': <String, Object?>{},
+      });
+      final unchangedText = unwrapUntrustedAppData(_contentText(unchanged));
+      expect(unchangedText, contains('unchanged=1'));
+      expect(unchangedText, isNot(contains('+ ')));
+      expect(unchangedText, isNot(contains('- ')));
+      expect(unchangedText, isNot(contains('~ ')));
+
+      final full = await mcp.callTool('fanny_step', {
+        'action': 'ui.tap',
+        'params': <String, Object?>{},
+        'outline': 'full',
+      });
+      expect(
+        unwrapUntrustedAppData(_contentText(full)),
+        contains('fanny-outline/1 status=stable'),
+      );
+      expect((_structured(full)['snapshot'] as Map)['view'], 'full');
+
+      await mcp.callTool('fanny_close');
+      vm.outlineSequence.clear();
+      final afterReset = await mcp.callTool('fanny_step', {
+        'action': 'ui.tap',
+        'params': <String, Object?>{},
+      });
+      final resetText = unwrapUntrustedAppData(_contentText(afterReset));
+      expect(resetText, contains('fanny-outline/1 status=stable'));
+      expect((_structured(afterReset)['snapshot'] as Map)['view'], 'full');
+    },
+  );
 
   test('an older Fanny build is not sent export or expect', () async {
     final vm = await _FakeVmService.start();
@@ -314,10 +451,8 @@ List<String> _toolNames(Map<String, Object?> response) {
 }
 
 Map<String, Object?> _contentJson(Map<String, Object?> response) {
-  final result = response['result'] as Map<String, Object?>;
-  final content = result['content'] as List<Object?>;
-  final text = content.cast<Map<String, Object?>>().first['text'] as String;
-  return jsonDecode(text) as Map<String, Object?>;
+  return jsonDecode(unwrapUntrustedAppData(_contentText(response)))
+      as Map<String, Object?>;
 }
 
 String _contentText(Map<String, Object?> response) {
@@ -358,6 +493,8 @@ class _McpProcess {
     return _McpProcess(process);
   }
 
+  String? _instructions;
+
   Future<Map<String, Object?>> listTools() async {
     final initializeId = _nextId++;
     final initialize = _send(initializeId, 'initialize', {
@@ -367,6 +504,9 @@ class _McpProcess {
     });
     final initialized = await initialize;
     expect(initialized['result'], isA<Map>());
+    _instructions =
+        (initialized['result'] as Map<String, Object?>)['instructions']
+            as String?;
     _process.stdin.writeln(
       jsonEncode({
         'jsonrpc': '2.0',
@@ -375,7 +515,8 @@ class _McpProcess {
       }),
     );
     await _process.stdin.flush();
-    return _send(_nextId++, 'tools/list', const {});
+    final tools = await _send(_nextId++, 'tools/list', const {});
+    return {...tools, 'instructions': _instructions};
   }
 
   Future<Map<String, Object?>> callTool(
@@ -511,6 +652,7 @@ class _FakeVmService {
           'steps': 5,
         },
         'ext.fanny.report' => _report(params['format'] as String? ?? 'json'),
+        'ext.fanny.close' => {'ok': true},
         'ext.fanny.recording' => _recording(params),
         'ext.fanny.outline' => {
           'ok': true,
