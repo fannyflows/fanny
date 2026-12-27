@@ -164,6 +164,7 @@ void main() {
     expect(find.byKey(UiFlowHud.timeMachineToggleKey), findsNothing);
     expect(find.byKey(UiFlowHud.paceFollowKey), findsOneWidget);
     expect(find.byKey(UiFlowHud.paceFastKey), findsOneWidget);
+    expect(find.byKey(UiFlowHud.paceDemoKey), findsOneWidget);
     expect(find.byKey(UiFlowHud.ghostFingerKey), findsOneWidget);
   });
 
@@ -335,6 +336,10 @@ void main() {
     await tester.tap(find.byKey(UiFlowHud.paceFastKey));
     await tester.pumpAndSettle();
     expect(UiFlowConfig.pace.value, UiFlowPace.fast);
+
+    await tester.tap(find.byKey(UiFlowHud.paceDemoKey));
+    await tester.pumpAndSettle();
+    expect(UiFlowConfig.pace.value, UiFlowPace.demo);
   });
 
   testWidgets('Preference rows share height and segment width', (tester) async {
@@ -353,16 +358,18 @@ void main() {
 
     final followBox = tester.getRect(find.byKey(UiFlowHud.paceFollowKey));
     final fastBox = tester.getRect(find.byKey(UiFlowHud.paceFastKey));
+    final demoBox = tester.getRect(find.byKey(UiFlowHud.paceDemoKey));
     final ghostBox = tester.getRect(find.byKey(UiFlowHud.ghostFingerKey));
     final offBox = tester.getRect(find.text('Off'));
     final onBox = tester.getRect(find.text('On'));
 
     expect(followBox.width, closeTo(fastBox.width, 0.5));
+    expect(demoBox.width, closeTo(fastBox.width, 0.5));
     expect(offBox.width, closeTo(followBox.width, 0.5));
     expect(onBox.width, closeTo(fastBox.width, 0.5));
-    expect(ghostBox.width, closeTo(followBox.width + fastBox.width, 2));
+    expect(ghostBox.width, closeTo(offBox.width + onBox.width, 2));
     expect(ghostBox.height, closeTo(followBox.height, 1));
-    expect(ghostBox.right, closeTo(fastBox.right, 1));
+    expect(ghostBox.right, closeTo(demoBox.right, 1));
   });
 
   testWidgets('Choosing a mode closes Tools and opens the overlay', (

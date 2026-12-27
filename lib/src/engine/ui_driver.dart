@@ -937,6 +937,7 @@ class UiDriver {
         };
       } finally {
         _finishHighlight();
+        await _demoDwell();
       }
     });
   }
@@ -1287,15 +1288,7 @@ class UiDriver {
         if (state == null) {
           throw StateError('No EditableText under ${_describeMatch(params)}');
         }
-        final value = TextEditingValue(
-          text: text,
-          selection: TextSelection.collapsed(offset: text.length),
-        );
-        // Prefer the TextEditingController so listeners update.
-        // TextField.onChanged does not run for a programmatic value.
-        state.widget.controller.value = value;
-        state.updateEditingValue(value);
-        _notifyTextChanged(state, text);
+        await _setEditableText(state, text);
         await WidgetsBinding.instance.endOfFrame;
         await _settleUi();
 
@@ -1316,6 +1309,7 @@ class UiDriver {
         };
       } finally {
         _finishHighlight();
+        await _demoDwell();
       }
     });
   }
@@ -1401,6 +1395,7 @@ class UiDriver {
         };
       } finally {
         _finishHighlight();
+        await _demoDwell();
       }
     });
   }
@@ -1729,6 +1724,7 @@ class UiDriver {
         };
       } finally {
         _finishHighlight();
+        await _demoDwell();
       }
     });
   }
@@ -1765,6 +1761,7 @@ class UiDriver {
         };
       } finally {
         _finishHighlight();
+        await _demoDwell();
       }
     });
   }
@@ -1822,6 +1819,7 @@ class UiDriver {
         ghostKind: UiGhostKind.swipe,
       );
       await _settleUi();
+      await _demoDwell();
       return {'status': 'ok', 'action': 'swipe', 'direction': direction.name};
     });
   }
@@ -4226,6 +4224,51 @@ class UiDriver {
   @visibleForTesting
   static void debugNotifyTextChanged(EditableTextState state, String text) {
     _notifyTextChanged(state, text);
+  }
+
+  /// Prefers the TextEditingController so listeners update.
+  ///
+  /// In Demo, types one character at a time so the field looks human.
+  static Future<void> _setEditableText(
+    EditableTextState state,
+    String text,
+  ) async {
+    final interval = UiFlowConfig.typeCharInterval;
+    if (interval <= Duration.zero || text.isEmpty) {
+      final value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      state.widget.controller.value = value;
+      state.updateEditingValue(value);
+      _notifyTextChanged(state, text);
+      return;
+    }
+
+    final buffer = StringBuffer();
+    for (var i = 0; i < text.length; i++) {
+      _throwIfStopped();
+      await _awaitIfPaused();
+      buffer.write(text[i]);
+      final partial = buffer.toString();
+      final value = TextEditingValue(
+        text: partial,
+        selection: TextSelection.collapsed(offset: partial.length),
+      );
+      state.widget.controller.value = value;
+      state.updateEditingValue(value);
+      _notifyTextChanged(state, partial);
+      await WidgetsBinding.instance.endOfFrame;
+      await Future<void>.delayed(interval);
+    }
+  }
+
+  /// Short pause after a visual Demo action so the result is readable.
+  static Future<void> _demoDwell() async {
+    final dwell = UiFlowConfig.actionDwell;
+    if (dwell <= Duration.zero) return;
+    _throwIfStopped();
+    await Future<void>.delayed(dwell);
   }
 
   /// Runs the field's `onChanged` after a programmatic value.

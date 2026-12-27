@@ -58,6 +58,7 @@ export 'src/ui/step_tile.dart';
 export 'src/ui/ui_batch_issue.dart';
 export 'src/ui/fanny_capture_host.dart';
 export 'src/ui/ui_flow_a11y_xray.dart';
+export 'src/ui/ui_flow_demo_narration.dart';
 export 'src/ui/ui_flow_finder_inspector.dart';
 export 'src/ui/ui_flow_ghost_overlay.dart';
 export 'src/ui/ui_flow_handoff.dart';

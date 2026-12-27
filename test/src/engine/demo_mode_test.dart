@@ -1,0 +1,405 @@
+import 'dart:async';
+
+import 'package:fanny/fanny.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  setUp(() {
+    FlowHandlerRegistry.instance.clear();
+    UiFlowConfig.pace.value = UiFlowPace.fast;
+    UiFlowConfig.demoLoop = false;
+    UiFlowConfig.demoNarration.value = null;
+    UiFlowConfig.showGhostFinger.value = true;
+  });
+
+  tearDown(() {
+    FlowHandlerRegistry.instance.clear();
+    UiFlowConfig.pace.value = UiFlowPace.fast;
+    UiFlowConfig.demoLoop = false;
+    UiFlowConfig.demoNarration.value = null;
+    UiFlowConfig.showGhostFinger.value = true;
+  });
+
+  group('Demo pacing config', () {
+    test('dwell and type interval are zero outside Demo', () {
+      UiFlowConfig.pace.value = UiFlowPace.follow;
+      expect(UiFlowConfig.actionDwell, Duration.zero);
+      expect(UiFlowConfig.typeCharInterval, Duration.zero);
+      expect(
+        UiFlowConfig.ensureVisibleDuration,
+        const Duration(milliseconds: 200),
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.fast;
+      expect(UiFlowConfig.actionDwell, Duration.zero);
+      expect(UiFlowConfig.typeCharInterval, Duration.zero);
+      expect(UiFlowConfig.ensureVisibleDuration, Duration.zero);
+    });
+
+    test('Demo enables dwell, typing interval, and smooth scroll', () {
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      expect(UiFlowConfig.isDemo, isTrue);
+      expect(UiFlowConfig.isFast, isFalse);
+      expect(UiFlowConfig.actionDwell, greaterThan(Duration.zero));
+      expect(UiFlowConfig.typeCharInterval, greaterThan(Duration.zero));
+      expect(
+        UiFlowConfig.ensureVisibleDuration,
+        greaterThan(const Duration(milliseconds: 200)),
+      );
+      expect(UiFlowConfig.ghostFingerActive, isTrue);
+    });
+
+    test('Demo ghost finger stays on when Follow toggle is off', () {
+      UiFlowConfig.showGhostFinger.value = false;
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      expect(UiFlowConfig.ghostFingerActive, isTrue);
+
+      UiFlowConfig.pace.value = UiFlowPace.follow;
+      expect(UiFlowConfig.ghostFingerActive, isFalse);
+    });
+  });
+
+  group('Demo narration caption', () {
+    test('prefers caption, then name, then action', () {
+      expect(
+        StepPresentation.demoNarration(
+          const FlowStep(
+            id: 'a',
+            name: 'Open board',
+            caption: 'Here’s the board',
+            action: 'ui.tap',
+            params: {},
+          ),
+        ),
+        'Here’s the board',
+      );
+      expect(
+        StepPresentation.demoNarration(
+          const FlowStep(
+            id: 'b',
+            name: 'Open board',
+            action: 'ui.tap',
+            params: {},
+          ),
+        ),
+        'Open board',
+      );
+      expect(
+        StepPresentation.demoNarration(
+          const FlowStep(
+            id: 'c',
+            name: '  ',
+            action: 'ui.tap',
+            params: {},
+          ),
+        ),
+        'ui.tap',
+      );
+    });
+
+    test('Follow liveCaption ignores caption field', () {
+      const step = FlowStep(
+        id: 'a',
+        name: 'Open board',
+        caption: 'Here’s the board',
+        action: 'ui.tap',
+        params: {},
+      );
+      expect(
+        StepPresentation.liveCaption(
+          step: step,
+          stepIndex: 0,
+          stepTotal: 1,
+        ),
+        'Step 1/1 · Open board',
+      );
+    });
+  });
+
+  group('Demo failure handling', () {
+    const flow = FlowDefinition(
+      id: 'demo_fail',
+      name: 'Demo fail',
+      steps: [
+        FlowStep(
+          id: 'boom',
+          name: 'Boom',
+          caption: 'This will fail',
+          action: 'test.boom',
+          params: {},
+        ),
+        FlowStep(
+          id: 'after',
+          name: 'After',
+          action: 'test.ok',
+          params: {},
+        ),
+      ],
+    );
+
+    test('Demo skips a failing step quietly and continues', () async {
+      FlowHandlerRegistry.instance.register(
+        'test.boom',
+        (_) async => throw StateError('boom'),
+      );
+      FlowHandlerRegistry.instance.register(
+        'test.ok',
+        (_) async => <String, dynamic>{'ok': true},
+      );
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      await cubit.runFlow(flow);
+
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+      final completed =
+          (cubit.state as FlowRunnerStateFlowCompleted).completedSteps;
+      expect(completed, hasLength(2));
+      expect(completed[0].outcome, StepOutcome.failed);
+      expect(completed[0].errorMessage, contains('boom'));
+      expect(completed[1].outcome, StepOutcome.success);
+      expect(UiFlowConfig.demoNarration.value, isNull);
+    });
+
+    test('Follow still surfaces a red failure', () async {
+      FlowHandlerRegistry.instance.register(
+        'test.boom',
+        (_) async => throw StateError('boom'),
+      );
+      FlowHandlerRegistry.instance.register(
+        'test.ok',
+        (_) async => <String, dynamic>{},
+      );
+      UiFlowConfig.pace.value = UiFlowPace.follow;
+
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      await cubit.runFlow(flow);
+
+      expect(cubit.state, isA<FlowRunnerStateError>());
+      final error = cubit.state as FlowRunnerStateError;
+      expect(error.failedStepIndex, 0);
+      expect(error.completedSteps.first.outcome, StepOutcome.failed);
+      // Remaining steps are drained as skipped after a hard halt.
+      expect(
+        error.completedSteps.where((s) => s.outcome == StepOutcome.skipped),
+        isNotEmpty,
+      );
+    });
+  });
+
+  group('Demo loop', () {
+    test('demoLoop restarts until stop', () async {
+      late FlowRunnerCubit cubit;
+      var runs = 0;
+      FlowHandlerRegistry.instance.register('test.ok', (_) async {
+        runs++;
+        if (runs >= 3) cubit.stop();
+        return <String, dynamic>{};
+      });
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      UiFlowConfig.demoLoop = true;
+
+      const loopFlow = FlowDefinition(
+        id: 'loop',
+        name: 'Loop',
+        steps: [
+          FlowStep(
+            id: 'ok',
+            name: 'Ok',
+            action: 'test.ok',
+            params: {},
+          ),
+        ],
+      );
+
+      cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      await cubit.runFlow(loopFlow);
+
+      expect(runs, greaterThanOrEqualTo(3));
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+    });
+
+    test('demoLoop restarts after a quiet failure', () async {
+      late FlowRunnerCubit cubit;
+      var attempts = 0;
+      FlowHandlerRegistry.instance.register('test.boom', (_) async {
+        attempts++;
+        if (attempts >= 3) cubit.stop();
+        throw StateError('boom');
+      });
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      UiFlowConfig.demoLoop = true;
+
+      const failFlow = FlowDefinition(
+        id: 'fail_loop',
+        name: 'Fail loop',
+        steps: [
+          FlowStep(
+            id: 'boom',
+            name: 'Boom',
+            action: 'test.boom',
+            params: {},
+          ),
+        ],
+      );
+
+      cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      await cubit.runFlow(failFlow);
+      expect(attempts, greaterThanOrEqualTo(3));
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+      final completed =
+          (cubit.state as FlowRunnerStateFlowCompleted).completedSteps;
+      expect(completed.any((s) => s.outcome == StepOutcome.failed), isTrue);
+    });
+  });
+
+  group('Demo HUD', () {
+    testWidgets('Tools pace row includes Demo next to Follow and Fast', (
+      tester,
+    ) async {
+      final hold = Completer<Map<String, dynamic>>();
+      FlowHandlerRegistry.instance.register('test.hold', (_) => hold.future);
+      addTearDown(() {
+        if (!hold.isCompleted) {
+          hold.complete(const <String, dynamic>{});
+        }
+      });
+
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => UiFlowHud(
+                    cubit: cubit,
+                    flow: const FlowDefinition(
+                      id: 'hold',
+                      name: 'Hold',
+                      layer: FlowLayer.ui,
+                      steps: [
+                        FlowStep(
+                          id: 'hold',
+                          name: 'Hold',
+                          action: 'test.hold',
+                          params: {},
+                        ),
+                      ],
+                    ),
+                    onStop: () {},
+                    onClose: () {},
+                    onOpenFannyFlow: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      unawaited(
+        cubit.runFlow(
+          const FlowDefinition(
+            id: 'hold',
+            name: 'Hold',
+            layer: FlowLayer.ui,
+            steps: [
+              FlowStep(
+                id: 'hold',
+                name: 'Hold',
+                action: 'test.hold',
+                params: {},
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(UiFlowHud.paceFollowKey), findsOneWidget);
+      expect(find.byKey(UiFlowHud.paceFastKey), findsOneWidget);
+      expect(find.byKey(UiFlowHud.paceDemoKey), findsOneWidget);
+
+      await tester.tap(find.byKey(UiFlowHud.paceDemoKey));
+      await tester.pumpAndSettle();
+      expect(UiFlowConfig.pace.value, UiFlowPace.demo);
+    });
+
+    testWidgets('Demo run hides HUD chrome and shows narration', (
+      tester,
+    ) async {
+      final hold = Completer<Map<String, dynamic>>();
+      FlowHandlerRegistry.instance.register('test.hold', (_) => hold.future);
+      addTearDown(() {
+        if (!hold.isCompleted) {
+          hold.complete(const <String, dynamic>{});
+        }
+      });
+
+      const flow = FlowDefinition(
+        id: 'narrate',
+        name: 'Narrate',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(
+            id: 'hold',
+            name: 'Hold step',
+            caption: 'Watch this',
+            action: 'test.hold',
+            params: {},
+          ),
+        ],
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => UiFlowHud(
+                    cubit: cubit,
+                    flow: flow,
+                    onStop: cubit.stop,
+                    onClose: () {},
+                    onOpenFannyFlow: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      unawaited(cubit.runFlow(flow));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(cubit.state, isA<FlowRunnerStateRunning>());
+      expect(find.byKey(UiFlowHud.toolsMenuKey), findsNothing);
+      expect(find.byKey(UiFlowDemoNarration.bandKey), findsOneWidget);
+      expect(find.text('Watch this'), findsOneWidget);
+      expect(UiFlowConfig.demoNarration.value, 'Watch this');
+
+      hold.complete(const <String, dynamic>{});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+      expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
+      expect(find.text('Watch this'), findsNothing);
+    });
+  });
+}

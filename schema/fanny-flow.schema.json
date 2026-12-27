@@ -53,6 +53,10 @@
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "name": { "type": "string", "minLength": 1 },
+        "caption": {
+          "type": "string",
+          "description": "Demo-only lower-third subtitle. Ignored in Follow and Fast; when omitted, Demo uses name."
+        },
         "action": {
           "type": "string",
           "minLength": 1,

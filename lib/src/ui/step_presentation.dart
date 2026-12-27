@@ -178,6 +178,18 @@ class StepPresentation {
     final total = stepTotal < 1 ? 1 : stepTotal;
     return 'Step $current/$total · $label';
   }
+
+  /// Lower-third subtitle for Demo pace.
+  ///
+  /// Prefers optional [FlowStep.caption], then [FlowStep.name], then the
+  /// action id. Follow and Fast never read this.
+  static String demoNarration(FlowStep step) {
+    final caption = step.caption?.trim();
+    if (caption != null && caption.isNotEmpty) return caption;
+    final name = step.name.trim();
+    if (name.isNotEmpty) return name;
+    return step.action;
+  }
 }
 
 class StepStatusIcon extends StatelessWidget {

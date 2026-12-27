@@ -16,6 +16,7 @@ import 'package:fanny/src/engine/ui_flow_config.dart';
 import 'package:fanny/src/models/flow_definition.dart';
 import 'package:fanny/src/models/step_outcome.dart';
 import 'package:fanny/src/models/step_result.dart';
+import 'package:fanny/src/ui/step_presentation.dart';
 
 /// Runs JSON flows and notifies listeners when [state] changes.
 ///
@@ -71,13 +72,13 @@ class FlowRunnerCubit extends ChangeNotifier {
     _clearStop();
     // Not in rerunFrom or continueAfterFailure: those continue this run, and
     // the field someone just typed into is part of its state.
-    UiDriver.resetRunState();
-    FannyNamedScreenshots.clearForNewFlow();
-    final context = FlowExecutionContext();
     final FlowDefinition expanded;
     try {
       expanded = FlowStepExpander.expand(flow);
     } catch (e) {
+      UiDriver.resetRunState();
+      FannyNamedScreenshots.clearForNewFlow();
+      final context = FlowExecutionContext();
       _lastFlow = flow;
       _lastContext = context;
       _emit(
@@ -90,7 +91,22 @@ class FlowRunnerCubit extends ChangeNotifier {
       );
       return;
     }
-    await _runFrom(expanded, context, startIndex: 0);
+
+    // Demo + demoLoop restarts from the first step after finish or a quiet
+    // failure. Stop ends the loop. Follow / Fast always run once.
+    while (true) {
+      UiDriver.resetRunState();
+      FannyNamedScreenshots.clearForNewFlow();
+      final context = FlowExecutionContext();
+      await _runFrom(expanded, context, startIndex: 0);
+      final shouldLoop =
+          UiFlowConfig.isDemo &&
+          UiFlowConfig.demoLoop &&
+          !_stopRequested &&
+          !_closed;
+      if (!shouldLoop) break;
+      UiFlowConfig.demoNarration.value = null;
+    }
   }
 
   Future<void> rerunFrom(int startIndex) async {
@@ -313,6 +329,7 @@ class FlowRunnerCubit extends ChangeNotifier {
     required bool replacePrevious,
     required bool markFlakyOnSuccess,
   }) async {
+    _publishDemoNarration(step);
     _emit(
       FlowRunnerState.running(
         flow: flow,
@@ -366,6 +383,19 @@ class FlowRunnerCubit extends ChangeNotifier {
         );
         _emitStepCompleted(flow, index, completed);
         if (step.continueOnFail) return null;
+        // Demo: keep going (or end this pass so demoLoop can restart).
+        if (UiFlowConfig.isDemo) {
+          if (UiFlowConfig.demoLoop) {
+            return _Halt(
+              asError: false,
+              message: preconditionFailure.message,
+              skipReason:
+                  'Not executed: step ${index + 1} ("${step.name}") was '
+                  'blocked — ${preconditionFailure.message}',
+            );
+          }
+          return null;
+        }
         return _Halt(
           asError: false,
           message: preconditionFailure.message,
@@ -798,12 +828,35 @@ class FlowRunnerCubit extends ChangeNotifier {
       _emitStepCompleted(flow, index, completed);
       return null;
     }
+    // Demo never shows a red failure: record the truth, then either skip to
+    // the next step or (with demoLoop) end this pass so runFlow restarts.
+    if (UiFlowConfig.isDemo) {
+      _emitStepCompleted(flow, index, completed);
+      if (UiFlowConfig.demoLoop) {
+        return _Halt(
+          asError: false,
+          message: message,
+          skipReason:
+              'Not executed: step ${index + 1} ("${step.name}") failed — '
+              '$message',
+        );
+      }
+      return null;
+    }
     return _Halt(
       asError: true,
       message: message,
       skipReason:
           'Not executed: step ${index + 1} ("${step.name}") failed — $message',
     );
+  }
+
+  void _publishDemoNarration(FlowStep step) {
+    if (!UiFlowConfig.isDemo) {
+      UiFlowConfig.demoNarration.value = null;
+      return;
+    }
+    UiFlowConfig.demoNarration.value = StepPresentation.demoNarration(step);
   }
 
   /// After Stop or a hard abort, run [FlowStep.alwaysRun] steps and skip
@@ -897,6 +950,7 @@ class FlowRunnerCubit extends ChangeNotifier {
     int? failedIndex,
   }) {
     _lastContext = context;
+    UiFlowConfig.demoNarration.value = null;
     if (halt != null && halt.asError) {
       _emit(
         FlowRunnerState.error(
