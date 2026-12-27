@@ -5,6 +5,15 @@
 </p>
 
 <p align="center">
+  <strong>Explore with AI. Replay without it.</strong>
+</p>
+
+<p align="center">
+  An agent writes your flows by exploring the live app; they replay as plain
+  JSON — deterministic, with no model, no tokens and no per-run cost.
+</p>
+
+<p align="center">
   <strong>UI test flows for Flutter that anyone on the team can run, and that QA
   can fix without writing Dart.</strong>
 </p>
@@ -53,13 +62,13 @@
   <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/fanny_demo.gif?v=1.7.0" alt="Fanny demo" width="360" />
 </p>
 
-> [!TIP]
-> **Let your AI agent explore the live app.** With
-> [`fanny_mcp`](https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp),
-> Copilot, Cursor or Claude Code can read the screen over MCP. The bridge is
-> read-only by default; add `--allow-mutations` to let it tap and run flows.
-> Nothing extra ships in your app.
-> [How it works](#drive-the-app-from-an-ai-agent-mcp).
+| 1. [Explore](https://github.com/lovemydocs/fanny/blob/main/packages/fanny_mcp/README.md#1-explore-the-app) | 2. [Review](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md#record-steps-from-a-tool) | 3. [Replay](#in-your-pipeline) |
+| --- | --- | --- |
+| The agent reads and drives the live app over [`fanny_mcp`](https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp) and [records its steps](https://github.com/lovemydocs/fanny/blob/main/packages/fanny_mcp/README.md#6-record-a-flow-and-export-it). | It exports a lint-checked JSON flow you review in a PR like any file. | The HUD and CI run it with **no AI** — plain JSON, same every time. |
+
+The bridge is read-only by default; add `--allow-mutations` to let it tap and
+record. Nothing extra ships in your app.
+[How it works](#drive-the-app-from-an-ai-agent-mcp).
 
 > We run Fanny in production on our own Flutter apps — iOS, Android and Web,
 > 30 countries, several languages. We wrote it because every other route we
@@ -75,9 +84,10 @@
   [ghost finger and live captions](https://github.com/lovemydocs/fanny/blob/main/doc/field-desk-demo.md#ghost-finger-and-live-hud-captions)).
 - **Onboard.** New developers and testers learn the app by watching its key
   journeys run step by step.
-- **Hand it to an AI agent.** With
+- **Explore with AI; replay without it.** With
   [`fanny_mcp`](https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp),
-  your agent reads the live screen, drafts a flow and proves it.
+  an agent explores the live app and exports a JSON flow. Running that flow
+  never needs a model.
 
 **QA** writes a flow as JSON and fixes a broken one in a text editor — no Dart,
 no test project. A bundled catalog picks the fix up on the next build; a
@@ -100,11 +110,11 @@ run the catalog on the build they already have, from a menu inside the app.
   [prompt](https://github.com/lovemydocs/fanny/blob/main/doc/ai-flow-prompt.md) for any chat model you already pay for.
   You can also record one by tapping through the app.
   [All the routes](#write-a-flow-with-ai).
-- **Or hand the running app to an AI agent.** The
+- **Or explore with AI, then replay without it.** The
   [`fanny_mcp`](https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp)
-  companion lets Copilot, Cursor or Claude Code explore the live screen, tap,
-  run a flow and read its report over MCP. It is read-only until you allow
-  more, and works over loopback only.
+  companion lets an agent read the live screen, record steps and export a
+  lint-checked JSON flow. AI is only for writing the flow — the HUD and CI
+  replay it with no model. Read-only until you allow more; loopback only.
   [Drive the app from an AI agent](#drive-the-app-from-an-ai-agent-mcp).
 - **It finds *your* components, not just Material ones.** Host hooks teach it
   your buttons, dialogs and loaders, so a flow reads like your app.
@@ -373,6 +383,13 @@ Prefer a standard MCP client to wiring the VM Service by hand? See
 [Drive the app from an AI agent](#drive-the-app-from-an-ai-agent-mcp).
 
 ## Drive the app from an AI agent (MCP)
+
+Some tools put a model in every run: you pay per execution, and the same
+journey can behave differently each time. Fanny uses the agent to
+[author and repair](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md)
+flows, then replays them as plain JSON — deterministic, with no model and no
+per-run cost. Recording and exporting a flow from an agent needs
+**fanny 1.8.0 or later**.
 
 [**`fanny_mcp`**](https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp)
 is Fanny's companion package. It turns the

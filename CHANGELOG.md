@@ -14,6 +14,8 @@
 
 ### Changed
 
+- README leads with “Explore with AI. Replay without it.”: an agent writes
+  flows on the live app; HUD and CI replay them as plain JSON with no model.
 - README / pub.dev demo GIF records the full Demo-pace Guided tour from
   sign-in through the final dashboard step (under 4 MB).
 - Watch Fanny work card: Start demo stays the primary full-width action;

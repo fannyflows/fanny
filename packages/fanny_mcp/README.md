@@ -7,15 +7,22 @@
 <h1 align="center">fanny_mcp</h1>
 
 <p align="center">
-  <strong>Give your AI agent hands on your live Flutter app.</strong>
+  <strong>Explore with AI. Replay without it.</strong>
+</p>
+
+<p align="center">
+  Give your AI agent hands on the live Flutter app so it can write JSON flows.
+  Those flows then replay in the HUD and CI with no model, no tokens and no
+  per-run cost.
 </p>
 
 <p align="center">
   The <a href="https://modelcontextprotocol.io">MCP</a> companion of
   <a href="https://pub.dev/packages/fanny"><strong>Fanny</strong></a>. Copilot,
-  Cursor, Claude Code or any MCP client can read the screen, tap, type, run
-  your JSON flows and read their reports — on the app you already have running,
-  in about a minute of setup.
+  Cursor, Claude Code or any MCP client can read the screen, tap, type, record
+  steps, export a lint-checked flow and read reports — on the app you already
+  have running, in about a minute of setup. Recording and exporting from an
+  agent needs <strong>fanny 1.8.0 or later</strong>.
 </p>
 
 <p align="center">
