@@ -106,7 +106,9 @@ class _LoginPageState extends State<LoginPage> {
                       constraints: const BoxConstraints(maxWidth: 400),
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(24, 28, 24, bottomInset),
-                        child: _form(context),
+                        // Wide layout already brands in the left panel —
+                        // skip the same title + tagline on the form.
+                        child: _form(context, showBrand: !wide),
                       ),
                     ),
                   ),
@@ -206,20 +208,22 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _form(BuildContext context) {
+  Widget _form(BuildContext context, {required bool showBrand}) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(t('app.title'), style: theme.textTheme.headlineMedium),
-        const SizedBox(height: 6),
-        Text(
-          t('login.fannyLine'),
-          style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
-        ),
-        const SizedBox(height: 28),
+        if (showBrand) ...[
+          Text(t('app.title'), style: theme.textTheme.headlineMedium),
+          const SizedBox(height: 6),
+          Text(
+            t('login.fannyLine'),
+            style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+          ),
+          const SizedBox(height: 28),
+        ],
         Text(t('action.signIn'), style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
         Text(
