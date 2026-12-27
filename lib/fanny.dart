@@ -7,6 +7,7 @@ library fanny;
 
 export 'src/cubit/flow_runner_cubit.dart';
 export 'src/cubit/flow_runner_state.dart';
+export 'src/engine/a11y_auditor.dart';
 export 'src/engine/fanny_actions.dart';
 export 'src/engine/fanny_assets.dart';
 export 'src/engine/fanny_service.dart';
@@ -54,6 +55,7 @@ export 'src/ui/selector_repair_session.dart';
 export 'src/ui/step_presentation.dart';
 export 'src/ui/step_tile.dart';
 export 'src/ui/ui_batch_issue.dart';
+export 'src/ui/ui_flow_a11y_xray.dart';
 export 'src/ui/ui_flow_finder_inspector.dart';
 export 'src/ui/ui_flow_ghost_overlay.dart';
 export 'src/ui/ui_flow_handoff.dart';

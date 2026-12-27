@@ -32,6 +32,7 @@ autocompletes all of them as you type.
 | `ui.drag` / `ui.swipe` | Pointer gestures; `ui.drag` accepts optional `placement`: `before`, `center`, or `after` |
 | `ui.longPress` / `ui.doubleTap` | Extra gestures |
 | `ui.auditScreen` | Report layout overflows / FlutterErrors on the current screen. Debug only in practice: Flutter reports an overflow from inside an `assert`, so profile and release find none. Keeps the first three framework errors; `failOnError: false` returns them without failing the step |
+| `ui.auditA11y` | Accessibility X-Ray: small touch targets, missing labels, optional WCAG AA contrast. Touch/label work in release; contrast skips cleanly when no pixel capture. See [Accessibility X-Ray](accessibility-xray.md) |
 | `ui.hideKeyboard` | Unfocus the keyboard |
 | `ui.back` | Pop the current route |
 | `ui.runFlow` | Run another catalog flow by `flowId`; pass values with `$params` |

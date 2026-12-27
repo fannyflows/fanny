@@ -32,6 +32,7 @@ const fannyUiActions = <String>{
   'ui.drag',
   'ui.swipe',
   'ui.auditScreen',
+  'ui.auditA11y',
   'ui.assertAbove',
   'ui.hideKeyboard',
   'ui.back',
@@ -93,6 +94,7 @@ const fannyFinderlessActions = <String>{
   'ui.back',
   'ui.hideKeyboard',
   'ui.auditScreen',
+  'ui.auditA11y',
   'ui.confirm',
   'ui.ask',
   // Named by fromKey / toKey.

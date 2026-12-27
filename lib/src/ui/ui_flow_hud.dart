@@ -1,8 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:fanny/src/ui/fanny_palette.dart';
 import 'package:fanny/src/cubit/flow_runner_cubit.dart';
 import 'package:fanny/src/cubit/flow_runner_state.dart';
+import 'package:fanny/src/engine/a11y_auditor.dart';
 import 'package:fanny/src/engine/finder_inspector.dart';
 import 'package:fanny/src/engine/ui_driver.dart';
 import 'package:fanny/src/engine/ui_flow_config.dart';
@@ -15,6 +17,7 @@ import 'package:fanny/src/ui/flow_step_list.dart';
 import 'package:fanny/src/ui/selector_repair_session.dart';
 import 'package:fanny/src/ui/step_presentation.dart';
 import 'package:fanny/src/ui/ui_batch_issue.dart';
+import 'package:fanny/src/ui/ui_flow_a11y_xray.dart';
 import 'package:fanny/src/ui/ui_flow_finder_inspector.dart';
 
 class UiFlowHud extends StatefulWidget {
@@ -40,6 +43,9 @@ class UiFlowHud extends StatefulWidget {
 
   /// Finder key for the Inspect mode toggle in the HUD header.
   static const inspectToggleKey = ValueKey<String>('uiFlowHudInspectToggle');
+
+  /// Finder key for the Accessibility X-Ray toggle in the HUD header.
+  static const a11yXrayToggleKey = ValueKey<String>('uiFlowHudA11yXrayToggle');
 
   final FlowRunnerCubit cubit;
   final FlowDefinition flow;
@@ -79,6 +85,10 @@ class _UiFlowHudState extends State<UiFlowHud> {
   Size _chipSize = const Size(280, 72);
   bool _inspecting = false;
   FinderInspection? _inspection;
+  bool _a11yXray = false;
+  A11yAuditReport? _a11yReport;
+  Set<A11yIssueKind> _a11yVisibleKinds = {...A11yIssueKind.values};
+  int? _a11ySelectedIndex;
 
   /// Layout size of the Overlay this HUD is positioned in.
   ///
@@ -203,7 +213,13 @@ class _UiFlowHudState extends State<UiFlowHud> {
   void _setInspecting(bool value) {
     setState(() {
       _inspecting = value;
-      if (!value) _inspection = null;
+      if (!value) {
+        _inspection = null;
+      } else {
+        _a11yXray = false;
+        _a11yReport = null;
+        _a11ySelectedIndex = null;
+      }
     });
   }
 
@@ -216,6 +232,56 @@ class _UiFlowHudState extends State<UiFlowHud> {
     final current = _inspection;
     if (current == null) return;
     setState(() => _inspection = current.select(index));
+  }
+
+  void _setA11yXray(bool value) {
+    if (value) {
+      _runA11yScan(enter: true);
+      return;
+    }
+    setState(() {
+      _a11yXray = false;
+      _a11yReport = null;
+      _a11ySelectedIndex = null;
+    });
+  }
+
+  void _runA11yScan({bool enter = false}) {
+    if (enter) {
+      setState(() {
+        _a11yXray = true;
+        _inspecting = false;
+        _inspection = null;
+        _a11ySelectedIndex = null;
+      });
+    }
+    final handle = SemanticsBinding.instance.ensureSemantics();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        handle.dispose();
+        return;
+      }
+      final report = A11yAuditor.scan(holdSemantics: false);
+      handle.dispose();
+      if (!mounted) return;
+      setState(() {
+        _a11yReport = report;
+        _a11ySelectedIndex = null;
+      });
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void _onToggleA11yKind(A11yIssueKind kind) {
+    setState(() {
+      final next = {..._a11yVisibleKinds};
+      if (next.contains(kind)) {
+        next.remove(kind);
+      } else {
+        next.add(kind);
+      }
+      _a11yVisibleKinds = next;
+    });
   }
 
   @override
@@ -249,6 +315,8 @@ class _UiFlowHudState extends State<UiFlowHud> {
     // control bar put when the steps panel opens: the column grows
     // upward. The Stack fills the Overlay box: clamp against that, not
     // the window, so a scaled portal and the host app share one limit.
+    final focusMode = _inspecting || _a11yXray;
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -258,6 +326,21 @@ class _UiFlowHudState extends State<UiFlowHud> {
             onInspectAt: _onInspectAt,
             onSelectCandidate: _onSelectCandidate,
             onExit: () => _setInspecting(false),
+            stage: stage,
+            padding: padding,
+            panelBottomInset: _chipSize.height + 12,
+          ),
+        if (_a11yXray)
+          UiFlowA11yXrayOverlay(
+            report: _a11yReport,
+            visibleKinds: _a11yVisibleKinds,
+            selectedIndex: _a11ySelectedIndex,
+            onSelectFinding: (index) {
+              setState(() => _a11ySelectedIndex = index);
+            },
+            onToggleKind: _onToggleA11yKind,
+            onRescan: () => _runA11yScan(),
+            onExit: () => _setA11yXray(false),
             stage: stage,
             padding: padding,
             panelBottomInset: _chipSize.height + 12,
@@ -320,9 +403,13 @@ class _UiFlowHudState extends State<UiFlowHud> {
                                 startExpanded: !compact,
                                 onDragDelta: _onDragDelta,
                                 inspecting: _inspecting,
+                                a11yXray: _a11yXray,
+                                focusMode: focusMode,
                                 narrowHeader: narrow,
                                 onToggleInspect: () =>
                                     _setInspecting(!_inspecting),
+                                onToggleA11yXray: () =>
+                                    _setA11yXray(!_a11yXray),
                               ),
                             );
                           },
@@ -378,8 +465,11 @@ class _HudChip extends StatefulWidget {
     required this.startExpanded,
     required this.onDragDelta,
     required this.inspecting,
+    required this.a11yXray,
+    required this.focusMode,
     required this.narrowHeader,
     required this.onToggleInspect,
+    required this.onToggleA11yXray,
     this.onRerun,
     this.onSessionFlowChanged,
     this.batchIndex,
@@ -407,8 +497,11 @@ class _HudChip extends StatefulWidget {
   final bool startExpanded;
   final ValueChanged<Offset> onDragDelta;
   final bool inspecting;
+  final bool a11yXray;
+  final bool focusMode;
   final bool narrowHeader;
   final VoidCallback onToggleInspect;
+  final VoidCallback onToggleA11yXray;
 
   @override
   State<_HudChip> createState() => _HudChipState();
@@ -510,7 +603,7 @@ class _HudChipState extends State<_HudChip> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (_expanded && !widget.inspecting) ...[
+                  if (_expanded && !widget.focusMode) ...[
                     if (hasBatchIssues) ...[
                       _BatchIssuesPanel(
                         issues: widget.batchIssues,
@@ -554,8 +647,8 @@ class _HudChipState extends State<_HudChip> {
                           _HudBar(
                             flowName: displayFlow.name,
                             foreground: fg,
-                            expanded: _expanded && !widget.inspecting,
-                            onToggle: widget.inspecting
+                            expanded: _expanded && !widget.focusMode,
+                            onToggle: widget.focusMode
                                 ? () {}
                                 : _toggleExpanded,
                             onDragDelta: widget.onDragDelta,
@@ -600,15 +693,17 @@ class _HudChipState extends State<_HudChip> {
                               );
                             },
                             inspecting: widget.inspecting,
+                            a11yXray: widget.a11yXray,
                             narrowHeader: widget.narrowHeader,
                             onToggleInspect: widget.onToggleInspect,
+                            onToggleA11yXray: widget.onToggleA11yXray,
                           ),
-                          if (liveCaption != null && !widget.inspecting)
+                          if (liveCaption != null && !widget.focusMode)
                             _HudLiveCaption(
                               text: liveCaption,
                               foreground: fg,
                             ),
-                          if (stepProgress != null && !widget.inspecting)
+                          if (stepProgress != null && !widget.focusMode)
                             _HudProgressBar(value: stepProgress),
                         ],
                       ),
@@ -791,8 +886,10 @@ class _HudBar extends StatelessWidget {
     required this.canCopyFailure,
     required this.onCopyFailure,
     required this.inspecting,
+    required this.a11yXray,
     required this.narrowHeader,
     required this.onToggleInspect,
+    required this.onToggleA11yXray,
   });
 
   static const _railWidth = 28.0;
@@ -825,8 +922,10 @@ class _HudBar extends StatelessWidget {
   final bool canCopyFailure;
   final VoidCallback onCopyFailure;
   final bool inspecting;
+  final bool a11yXray;
   final bool narrowHeader;
   final VoidCallback onToggleInspect;
+  final VoidCallback onToggleA11yXray;
 
   String get _progressText {
     if (stepProgress == null) return '';
@@ -896,8 +995,10 @@ class _HudBar extends StatelessWidget {
             canCopyFailure: canCopyFailure,
             onCopyFailure: onCopyFailure,
             inspecting: inspecting,
+            a11yXray: a11yXray,
             narrowHeader: narrowHeader,
             onToggleInspect: onToggleInspect,
+            onToggleA11yXray: onToggleA11yXray,
           ),
           const SizedBox(width: 4),
         ],
@@ -1305,8 +1406,10 @@ class _HudActions extends StatelessWidget {
     required this.canCopyFailure,
     required this.onCopyFailure,
     required this.inspecting,
+    required this.a11yXray,
     required this.narrowHeader,
     required this.onToggleInspect,
+    required this.onToggleA11yXray,
     this.onRerun,
   });
 
@@ -1326,8 +1429,10 @@ class _HudActions extends StatelessWidget {
   final bool canCopyFailure;
   final VoidCallback onCopyFailure;
   final bool inspecting;
+  final bool a11yXray;
   final bool narrowHeader;
   final VoidCallback onToggleInspect;
+  final VoidCallback onToggleA11yXray;
 
   Widget _wrap(List<Widget> buttons) {
     if (buttons.isEmpty) return const SizedBox.shrink();
@@ -1355,10 +1460,24 @@ class _HudActions extends StatelessWidget {
     );
   }
 
+  Widget _a11yButton({bool muted = false}) {
+    return _HudIconButton(
+      key: UiFlowHud.a11yXrayToggleKey,
+      size: hitSize,
+      tooltip: a11yXray ? 'Exit A11y X-Ray' : 'Accessibility X-Ray',
+      onPressed: onToggleA11yXray,
+      icon: a11yXray
+          ? Icons.accessibility_new
+          : Icons.accessibility_new_outlined,
+      muted: muted,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (inspecting) {
-      return _wrap([_inspectButton()]);
+    if (inspecting || a11yXray) {
+      // Keep both focus toggles so QA can switch without exiting first.
+      return _wrap([_inspectButton(), _a11yButton()]);
     }
     if (isRunning) {
       return ValueListenableBuilder<bool>(
@@ -1374,10 +1493,11 @@ class _HudActions extends StatelessWidget {
                   return ValueListenableBuilder<bool>(
                     valueListenable: UiFlowConfig.showGhostFinger,
                     builder: (context, ghostOn, _) {
-                      // Narrow phones: Inspect stays first in the scroll
-                      // row so the loupe is reachable without clutter.
+                      // Narrow phones: Inspect + X-Ray stay in the
+                      // scroll row; pace/ghost hide until there is room.
                       return _wrap([
                         _inspectButton(muted: stopping),
+                        _a11yButton(muted: stopping),
                         if (!narrowHeader || paused) ...[
                           _HudIconButton(
                             size: hitSize,
@@ -1445,6 +1565,7 @@ class _HudActions extends StatelessWidget {
     if (isError) {
       return _wrap([
         _inspectButton(),
+        _a11yButton(),
         _HudIconButton(
           size: hitSize,
           tooltip: 'Retry step',
@@ -1475,6 +1596,7 @@ class _HudActions extends StatelessWidget {
     if (isFinished) {
       return _wrap([
         _inspectButton(),
+        _a11yButton(),
         if (onRerun != null)
           _HudIconButton(
             size: hitSize,
@@ -1503,7 +1625,7 @@ class _HudActions extends StatelessWidget {
         ),
       ]);
     }
-    return _wrap([_inspectButton()]);
+    return _wrap([_inspectButton(), _a11yButton()]);
   }
 }
 
