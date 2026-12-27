@@ -8,9 +8,12 @@ into any parameter, and every rule the linter can report.
 
 Action-specific parameters (`dialogType`, `direction`, `placement`, `holdMs`,
 `flowId`, …) are not listed here: they live in
-[`schema/fanny-flow.schema.json`](../schema/fanny-flow.schema.json), which is
+[`spec/schema/1.0.json`](../spec/schema/1.0.json), which is
 the authoritative list. Add the `$schema` line to a catalog and your editor
 autocompletes all of them as you type.
+
+Optional top-level field `fannyFlow` names the format version, such as
+`"1.0"`. See the [flow format spec](../spec/README.md).
 
 Optional flow field `tags` is a list of strings (`smoke`, `p0`,
 `quarantine`, …). CI filters with `fanny_lint --tag`, `fanny_ci --tag`,

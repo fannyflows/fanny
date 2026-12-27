@@ -33,7 +33,7 @@ so the editor autocompletes the pasted file:
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/lovemydocs/fanny/main/schema/fanny-flow.schema.json"
+  "$schema": "https://lovemydocs.github.io/fanny/schema/1.0.json"
 }
 ```
 

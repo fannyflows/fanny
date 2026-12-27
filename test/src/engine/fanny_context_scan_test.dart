@@ -85,16 +85,16 @@ const _catalog = r'''
       "name": "Sign in",
       "hidden": true,
       "steps": [
-        {"id": "email", "action": "ui.enterText",
+        {"id": "email", "name": "Email", "action": "ui.enterText",
          "params": {"key": "emailField", "text": "$params.email"}},
-        {"id": "pass", "action": "ui.enterText",
+        {"id": "pass", "name": "Pass", "action": "ui.enterText",
          "params": {"key": "passwordField", "text": "$params.password"}}
       ]
     },
     {
       "id": "smoke",
       "name": "Smoke",
-      "steps": [{"id": "go", "action": "ui.tap", "params": {"key": "go"}}]
+      "steps": [{"id": "go", "name": "Go", "action": "ui.tap", "params": {"key": "go"}}]
     }
   ]
 }
