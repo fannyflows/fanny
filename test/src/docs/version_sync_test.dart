@@ -45,6 +45,19 @@ void main() {
       );
     });
 
+    test('the Claude Code plugin agrees with the package version', () {
+      for (final path in [
+        'claude-code-plugin/.claude-plugin/plugin.json',
+        '.claude-plugin/marketplace.json',
+      ]) {
+        expect(
+          File(path).readAsStringSync(),
+          contains('"version": "$version"'),
+          reason: '$path was missed by the bump',
+        );
+      }
+    });
+
     test('the setup skill agrees with the README', () {
       expect(
         File('skills/fanny-setup/SKILL.md').readAsStringSync(),

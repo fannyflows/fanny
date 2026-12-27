@@ -32,6 +32,9 @@ no file copying:
 dart run fanny:fanny_skill --install
 ```
 
+Claude Code can also install the same folders as a plugin:
+[Claude Code plugin](claude-code-plugin.md). Use one install path, not both.
+
 | Skill | Ask it for |
 | --- | --- |
 | [`fanny-flow`](../skills/fanny-flow) | A flow: write one, extend one, or fix a step from a failure report |

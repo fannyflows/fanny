@@ -1,0 +1,14 @@
+{
+  "name": "fanny",
+  "displayName": "Fanny",
+  "version": "1.8.0",
+  "description": "Skills that wire Fanny, write flows, teach host hooks, and port an existing suite.",
+  "author": {
+    "name": "Juan SOLO",
+    "url": "https://github.com/lovemydocs/fanny"
+  },
+  "homepage": "https://fannyflows.dev",
+  "repository": "https://github.com/lovemydocs/fanny",
+  "license": "Apache-2.0",
+  "keywords": ["fanny", "flutter", "flows"]
+}
