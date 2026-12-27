@@ -741,16 +741,42 @@ class UiFlowLauncher {
   }
 
   /// Overlay insert/remove from a timer dirties LayoutBuilder while idle.
+  ///
+  /// Timed: Mobile Safari can leave `scheduleFrameCallback` / `endOfFrame`
+  /// pending when rAF stalls; Demo must still show the cue and move on.
   static Future<void> _runOnFrame(VoidCallback action) async {
     final binding = SchedulerBinding.instance;
     final done = Completer<void>();
     binding.scheduleFrameCallback((_) {
-      action();
-      if (!done.isCompleted) done.complete();
+      try {
+        action();
+      } finally {
+        if (!done.isCompleted) done.complete();
+      }
     });
     binding.scheduleFrame();
+    final giveUpAt = DateTime.now().add(const Duration(milliseconds: 500));
+    while (!done.isCompleted) {
+      if (DateTime.now().isAfter(giveUpAt)) {
+        if (!done.isCompleted) {
+          action();
+          done.complete();
+        }
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
     await done.future;
-    await binding.endOfFrame;
+    final frameDone = Completer<void>();
+    binding.addPostFrameCallback((_) {
+      if (!frameDone.isCompleted) frameDone.complete();
+    });
+    binding.scheduleFrame();
+    final frameGiveUp = DateTime.now().add(const Duration(milliseconds: 500));
+    while (!frameDone.isCompleted) {
+      if (DateTime.now().isAfter(frameGiveUp)) return;
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
   }
 
   static void _removeHighlight() {

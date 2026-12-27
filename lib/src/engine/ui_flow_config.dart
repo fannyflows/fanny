@@ -110,11 +110,14 @@ class UiFlowConfig {
 
   /// How long any one step's handler may take before the step is failed.
   ///
-  /// Null by default: no step has a ceiling unless somebody asks for one.
-  /// A flow sets `timeoutSeconds` on the step that talks to something slow,
-  /// and a host sets this once for every step in the app. A CI gate is the
-  /// obvious place for it — a wedged step there costs a whole run — but
-  /// `fanny_gate --install` does not set it for you.
+  /// Null by default outside Demo: no step has a ceiling unless somebody
+  /// asks for one. A flow sets `timeoutSeconds` on the step that talks to
+  /// something slow, and a host sets this once for every step in the app.
+  /// A CI gate is the obvious place for it — a wedged step there costs a
+  /// whole run — but `fanny_gate --install` does not set it for you.
+  ///
+  /// Demo always applies [demoStepTimeout] when this is null, so a wedged
+  /// tap / settle / frame wait cannot freeze the walkthrough silently.
   ///
   /// Measured on the real clock and polled, never with `Future.timeout`: a
   /// widget test drives a fake clock, where a timer-based budget would fire
@@ -124,6 +127,9 @@ class UiFlowConfig {
   /// failed, naming the budget it passed; the handler's work may still land
   /// afterwards. That is strictly better than a run nobody can read.
   static Duration? stepTimeout;
+
+  /// Ceiling used for every Demo step when [stepTimeout] is null.
+  static const Duration demoStepTimeout = Duration(seconds: 45);
 
   /// When true, tap once more if the UI signature did not change.
   static bool retryTapIfNoChange = true;
