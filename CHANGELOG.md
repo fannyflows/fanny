@@ -2,6 +2,8 @@
 
 ### Fixed
 
+- Selecting Demo pace (or starting Start demo) clears a stuck HUD pause so
+  the run cannot look frozen with the resume control hidden.
 - Demo pace no longer freezes on Mobile Safari: ghost/highlight overlays no
   longer schedule frames forever, frame waits have a timer escape, Demo steps
   have a 45s ceiling, success filmstrip captures stay Follow-only, and the

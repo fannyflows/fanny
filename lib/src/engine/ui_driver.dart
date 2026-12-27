@@ -345,6 +345,7 @@ class UiDriver {
   }
 
   static Completer<void>? _pauseGate;
+  static var _demoClearsPauseAttached = false;
   static Map<String, double>? _lastTargetRect;
   static List<Map<String, dynamic>> _lastMatchCandidates = const [];
   static Uint8List? _lastBeforeScreenshot;
@@ -418,8 +419,27 @@ class UiDriver {
     if (_shouldStop) throw const UiFlowStopped();
   }
 
+  /// Demo hides the pause control; a stuck gate would look like a freeze.
+  ///
+  /// Attaches once so Tools → Pace → Demo (and any other Demo assignment)
+  /// clears a mid-run pause without the HUD resume button.
+  static void ensureDemoClearsPause() {
+    if (_demoClearsPauseAttached) return;
+    _demoClearsPauseAttached = true;
+    UiFlowConfig.pace.addListener(_onPaceClearsPause);
+    if (UiFlowConfig.isDemo) resume();
+  }
+
+  static void _onPaceClearsPause() {
+    if (UiFlowConfig.isDemo) resume();
+  }
+
   /// Holds the next wait/tap until [resume] (HUD pause).
+  ///
+  /// No-op in Demo: the walkthrough must never wait on a manual resume.
   static void pause() {
+    ensureDemoClearsPause();
+    if (UiFlowConfig.isDemo) return;
     if (_pauseGate == null || _pauseGate!.isCompleted) {
       _pauseGate = Completer<void>();
     }
@@ -436,7 +456,13 @@ class UiDriver {
   }
 
   static Future<void> _awaitIfPaused() async {
+    ensureDemoClearsPause();
     while (_pauseGate != null && !_pauseGate!.isCompleted) {
+      // Demo may flip on while a wait loop is already parked on the gate.
+      if (UiFlowConfig.isDemo) {
+        resume();
+        return;
+      }
       _throwIfStopped();
       await _pauseGate!.future;
     }

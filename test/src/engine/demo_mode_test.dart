@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   setUp(() {
     FlowHandlerRegistry.instance.clear();
+    UiDriver.resume();
+    UiDriver.ensureDemoClearsPause();
     UiFlowConfig.pace.value = UiFlowPace.fast;
     UiFlowConfig.demoLoop = false;
     UiFlowConfig.demoNarration.value = null;
@@ -16,6 +18,7 @@ void main() {
 
   tearDown(() {
     FlowHandlerRegistry.instance.clear();
+    UiDriver.resume();
     UiFlowConfig.pace.value = UiFlowPace.fast;
     UiFlowConfig.demoLoop = false;
     UiFlowConfig.demoNarration.value = null;
@@ -52,6 +55,73 @@ void main() {
       // Filmstrip before/after PNGs are Follow-only; Demo skips them so a
       // wedged web toImage cannot freeze the tap cue mid-screen.
       expect(UiFlowConfig.captureSuccessScreenshots, isFalse);
+    });
+
+    test('switching to Demo clears a HUD pause gate', () {
+      UiFlowConfig.pace.value = UiFlowPace.follow;
+      UiDriver.pause();
+      expect(UiDriver.isPaused.value, isTrue);
+
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      expect(UiDriver.isPaused.value, isFalse);
+      expect(UiFlowConfig.isDemo, isTrue);
+    });
+
+    test('Demo pace rejects pause so the run cannot step-gate', () {
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      UiDriver.pause();
+      expect(UiDriver.isPaused.value, isFalse);
+    });
+
+    test('paused wait unblocks when pace becomes Demo', () async {
+      UiFlowConfig.pace.value = UiFlowPace.follow;
+      UiDriver.pause();
+      expect(UiDriver.isPaused.value, isTrue);
+
+      final hold = Completer<Map<String, dynamic>>();
+      var sawUnpaused = false;
+      FlowHandlerRegistry.instance.register('test.hold', (_) async {
+        // Mirrors UiDriver waits that park on the pause gate.
+        while (UiDriver.isPaused.value) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+        sawUnpaused = true;
+        return hold.future;
+      });
+
+      final cubit = FlowRunnerCubit();
+      addTearDown(() {
+        if (!hold.isCompleted) {
+          hold.complete(const <String, dynamic>{});
+        }
+        cubit.close();
+      });
+
+      final run = cubit.runFlow(
+        const FlowDefinition(
+          id: 'paused-then-demo',
+          name: 'Paused then Demo',
+          layer: FlowLayer.ui,
+          steps: [
+            FlowStep(
+              id: 'hold',
+              name: 'Hold',
+              action: 'test.hold',
+              params: {},
+            ),
+          ],
+        ),
+      );
+
+      // Pace flip clears the gate; the handler loop must exit.
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      expect(UiDriver.isPaused.value, isFalse);
+
+      hold.complete(const <String, dynamic>{});
+      await run.timeout(const Duration(seconds: 2));
+      expect(sawUnpaused, isTrue);
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
     });
 
     test('Follow still captures success filmstrip frames', () {
