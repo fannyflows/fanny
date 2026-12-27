@@ -672,14 +672,18 @@ class FlowRunnerCubit extends ChangeNotifier {
   /// How long [step] may take, or null when nothing set a ceiling.
   ///
   /// A step's own `timeoutSeconds` wins over [UiFlowConfig.stepTimeout]; a
-  /// step that waits for a person has no deadline at all.
+  /// step that waits for a person has no deadline at all. Demo falls back to
+  /// [UiFlowConfig.demoStepTimeout] so a wedged handler cannot hang forever.
   static Duration? deadlineFor(FlowStep step) {
     if (fannyHumanGatedActions.contains(step.action)) return null;
     final own = step.timeoutSeconds;
     if (own != null) {
       return own <= 0 ? null : Duration(milliseconds: (own * 1000).round());
     }
-    return UiFlowConfig.stepTimeout;
+    final configured = UiFlowConfig.stepTimeout;
+    if (configured != null) return configured;
+    if (UiFlowConfig.isDemo) return UiFlowConfig.demoStepTimeout;
+    return null;
   }
 
   /// Runs [work] and gives up on it after [deadlineFor].

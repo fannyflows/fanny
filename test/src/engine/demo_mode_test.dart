@@ -61,6 +61,76 @@ void main() {
       expect(UiFlowConfig.captureSuccessScreenshots, isFalse);
     });
 
+    test('Demo applies a step ceiling when stepTimeout is unset', () {
+      UiFlowConfig.stepTimeout = null;
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      const step = FlowStep(
+        id: 'a',
+        name: 'A',
+        action: 'test.ok',
+        params: {},
+      );
+      expect(
+        FlowRunnerCubit.deadlineFor(step),
+        UiFlowConfig.demoStepTimeout,
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.follow;
+      expect(FlowRunnerCubit.deadlineFor(step), isNull);
+
+      UiFlowConfig.stepTimeout = const Duration(seconds: 12);
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      expect(
+        FlowRunnerCubit.deadlineFor(step),
+        const Duration(seconds: 12),
+      );
+      UiFlowConfig.stepTimeout = null;
+    });
+
+    test('Demo step watchdog fails a wedged handler', () async {
+      FlowHandlerRegistry.instance.register(
+        'test.hang',
+        (_) => Completer<Map<String, dynamic>>().future,
+      );
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      UiFlowConfig.stepTimeout = const Duration(milliseconds: 120);
+
+      const flow = FlowDefinition(
+        id: 'hang',
+        name: 'Hang',
+        steps: [
+          FlowStep(
+            id: 'stuck',
+            name: 'Stuck',
+            action: 'test.hang',
+            params: {},
+          ),
+          FlowStep(
+            id: 'after',
+            name: 'After',
+            action: 'test.ok',
+            params: {},
+          ),
+        ],
+      );
+      FlowHandlerRegistry.instance.register(
+        'test.ok',
+        (_) async => <String, dynamic>{'ok': true},
+      );
+
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      await cubit.runFlow(flow);
+
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+      final completed =
+          (cubit.state as FlowRunnerStateFlowCompleted).completedSteps;
+      expect(completed.first.outcome, StepOutcome.failed);
+      expect(completed.first.errorMessage, contains('did not return'));
+      expect(completed[1].outcome, StepOutcome.success);
+      UiFlowConfig.stepTimeout = null;
+    });
+
     test('Demo ghost finger stays on when Follow toggle is off', () {
       UiFlowConfig.showGhostFinger.value = false;
       UiFlowConfig.pace.value = UiFlowPace.demo;

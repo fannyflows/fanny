@@ -53,10 +53,17 @@ class _UiFlowGhostOverlayState extends State<UiFlowGhostOverlay>
   static const _rippleMs = 420;
   static const _pathMs = 360;
 
+  /// How long to keep re-reading [UiGhostCue.targetRect] after a cue lands.
+  ///
+  /// Must not schedule post-frame callbacks forever: on Mobile Safari that
+  /// left `endOfFrame` waiters pending and froze Demo mid-tap.
+  static const _trackWindow = Duration(milliseconds: 900);
+
   late final AnimationController _glide;
   late final AnimationController _ripple;
   late final AnimationController _path;
   late final AnimationController _hold;
+  late final Listenable _paintListenable;
 
   Offset? _finger;
   Offset? _glideFrom;
@@ -66,6 +73,7 @@ class _UiFlowGhostOverlayState extends State<UiFlowGhostOverlay>
   var _rippleCount = 1;
   var _showTrail = false;
   var _followScheduled = false;
+  DateTime _trackUntil = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   void initState() {
@@ -86,10 +94,16 @@ class _UiFlowGhostOverlayState extends State<UiFlowGhostOverlay>
       vsync: this,
       duration: const Duration(milliseconds: 700),
     );
+    _paintListenable = Listenable.merge([
+      _glide,
+      _ripple,
+      _path,
+      _hold,
+      widget.dismissing,
+    ]);
     widget.cue.addListener(_onCue);
     widget.dismissing.addListener(_onDismissing);
     _applyCue(widget.cue.value, animate: false);
-    _scheduleFollow();
   }
 
   @override
@@ -130,6 +144,7 @@ class _UiFlowGhostOverlayState extends State<UiFlowGhostOverlay>
   void _applyCue(UiGhostCue? cue, {required bool animate}) {
     if (!mounted) return;
     if (cue == null) {
+      _followScheduled = false;
       setState(() {
         _showTrail = false;
         _pathFrom = null;
@@ -140,6 +155,7 @@ class _UiFlowGhostOverlayState extends State<UiFlowGhostOverlay>
 
     if (cue.isPath && cue.pathStart != null && cue.pathEnd != null) {
       _playPath(cue.pathStart!, cue.pathEnd!, animate: animate);
+      _armTrack();
       return;
     }
 
@@ -170,6 +186,12 @@ class _UiFlowGhostOverlayState extends State<UiFlowGhostOverlay>
       case UiGhostKind.scroll:
         break;
     }
+    _armTrack();
+  }
+
+  void _armTrack() {
+    _trackUntil = DateTime.now().add(_trackWindow);
+    _scheduleFollow();
   }
 
   void _glideToPoint(Offset target, {required bool animate}) {
@@ -247,18 +269,25 @@ class _UiFlowGhostOverlayState extends State<UiFlowGhostOverlay>
       final center = rect?.center;
       if (center != null && _glideTo != center && !_glide.isAnimating) {
         _glideToPoint(center, animate: true);
+        _trackUntil = DateTime.now().add(_trackWindow);
       }
     }
-    if (widget.dismissing.value &&
-        !_glide.isAnimating &&
-        !_ripple.isAnimating &&
-        !_path.isAnimating) {
+    final animating = _glide.isAnimating ||
+        _ripple.isAnimating ||
+        _path.isAnimating ||
+        _hold.isAnimating;
+    if (widget.dismissing.value && !animating) {
       _followScheduled = false;
       setState(() {});
       return;
     }
-    setState(() {});
-    WidgetsBinding.instance.addPostFrameCallback(_onFollowFrame);
+    // Controllers drive paint via AnimatedBuilder; only keep the follow
+    // loop alive while tracking a moving target or finishing an animation.
+    if (animating || DateTime.now().isBefore(_trackUntil)) {
+      WidgetsBinding.instance.addPostFrameCallback(_onFollowFrame);
+      return;
+    }
+    _followScheduled = false;
   }
 
   Offset? _localOf(Offset? global) {
@@ -285,34 +314,39 @@ class _UiFlowGhostOverlayState extends State<UiFlowGhostOverlay>
   @override
   Widget build(BuildContext context) {
     final colors = FannyPalette.of(context);
-    final finger = _fingerLocal();
-    final trailStart = _showTrail ? _localOf(_pathFrom) : null;
-    final trailEnd = _showTrail ? _localOf(_pathTo) : null;
-    final opacity = widget.dismissing.value ? 0.0 : 1.0;
 
     return IgnorePointer(
-      child: AnimatedOpacity(
-        opacity: opacity,
-        duration: UiFlowConfig.highlightFadeOut,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (finger != null || trailStart != null)
-              CustomPaint(
-                painter: _GhostFingerPainter(
-                  finger: finger,
-                  trailStart: trailStart,
-                  trailEnd: trailEnd,
-                  trailProgress: _path.value,
-                  ripple: _ripple.value,
-                  rippleCount: _rippleCount,
-                  hold: _hold.isAnimating ? _hold.value : null,
-                  color: colors.highlight,
-                  ink: colors.paper,
-                ),
-              ),
-          ],
-        ),
+      child: AnimatedBuilder(
+        animation: _paintListenable,
+        builder: (context, _) {
+          final finger = _fingerLocal();
+          final trailStart = _showTrail ? _localOf(_pathFrom) : null;
+          final trailEnd = _showTrail ? _localOf(_pathTo) : null;
+          final opacity = widget.dismissing.value ? 0.0 : 1.0;
+          return AnimatedOpacity(
+            opacity: opacity,
+            duration: UiFlowConfig.highlightFadeOut,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (finger != null || trailStart != null)
+                  CustomPaint(
+                    painter: _GhostFingerPainter(
+                      finger: finger,
+                      trailStart: trailStart,
+                      trailEnd: trailEnd,
+                      trailProgress: _path.value,
+                      ripple: _ripple.value,
+                      rippleCount: _rippleCount,
+                      hold: _hold.isAnimating ? _hold.value : null,
+                      color: colors.highlight,
+                      ink: colors.paper,
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

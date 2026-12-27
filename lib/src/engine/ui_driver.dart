@@ -209,6 +209,10 @@ class UiDriver {
   /// a timed null is better than a wedged Demo / Follow step.
   static const _captureTimeout = Duration(seconds: 3);
 
+  /// Cap for a single frame wait. WebKit can leave `endOfFrame` pending when
+  /// rAF stalls; settle / wait loops must re-check wall-clock deadlines.
+  static const _frameWaitTimeout = Duration(milliseconds: 500);
+
   static UiHighlightCallback? onHighlight;
 
   /// Wired by the launcher to fade the ring after the action.
@@ -435,6 +439,33 @@ class UiDriver {
     while (_pauseGate != null && !_pauseGate!.isCompleted) {
       _throwIfStopped();
       await _pauseGate!.future;
+    }
+  }
+
+  /// Awaits a frame without wedging if the engine stops painting.
+  ///
+  /// Plain `WidgetsBinding.endOfFrame` schedules rAF and can hang forever on
+  /// Mobile Safari when the frame pipeline stalls. Demo overlays that used to
+  /// schedule perpetual post-frame `setState` made that more likely — and any
+  /// wait loop that only checks its wall-clock deadline *after* `endOfFrame`
+  /// then never timed out either. This polls a short timer escape so settle /
+  /// wait / tap paths can re-check deadlines.
+  static Future<void> _awaitFrame({
+    Duration timeout = _frameWaitTimeout,
+  }) async {
+    final binding = WidgetsBinding.instance;
+    final done = Completer<void>();
+    void complete() {
+      if (!done.isCompleted) done.complete();
+    }
+
+    binding.scheduleFrameCallback((_) => complete());
+    binding.addPostFrameCallback((_) => complete());
+    binding.scheduleFrame();
+    final giveUpAt = DateTime.now().add(timeout);
+    while (!done.isCompleted) {
+      if (DateTime.now().isAfter(giveUpAt)) return;
+      await Future<void>.delayed(const Duration(milliseconds: 16));
     }
   }
 
@@ -1072,7 +1103,7 @@ class UiDriver {
       if (timeoutSeconds > 0) 'timeoutSeconds': timeoutSeconds,
     };
     await _awaitIfPaused();
-    await WidgetsBinding.instance.endOfFrame;
+    await _awaitFrame();
 
     if (timeoutSeconds <= 0) {
       final visible = _findAll(params).where(_isVisible).isNotEmpty;
@@ -1088,7 +1119,7 @@ class UiDriver {
       if (expectVisible ? visible : !visible) return true;
       if (DateTime.now().isAfter(deadline)) return false;
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      await WidgetsBinding.instance.endOfFrame;
+      await _awaitFrame();
     }
   }
 
@@ -1141,7 +1172,7 @@ class UiDriver {
           );
         }
         await Future<void>.delayed(const Duration(milliseconds: 50));
-        await WidgetsBinding.instance.endOfFrame;
+        await _awaitFrame();
       }
     });
   }
@@ -1285,7 +1316,7 @@ class UiDriver {
         // Do not invoke ancestor GestureDetector.onTap here: describe/forms wrap
         // content in a dismiss-keyboard detector that would steal the tap.
         await _tapElement(element, useGestureCallback: false);
-        await WidgetsBinding.instance.endOfFrame;
+        await _awaitFrame();
 
         element = _resolveFresh(finderParams, requireVisible: true) ?? element;
         final state = _findEditable(element);
@@ -1293,7 +1324,7 @@ class UiDriver {
           throw StateError('No EditableText under ${_describeMatch(params)}');
         }
         await _setEditableText(state, text);
-        await WidgetsBinding.instance.endOfFrame;
+        await _awaitFrame();
         await _settleUi();
 
         final actual = state.widget.controller.text;
@@ -1410,7 +1441,7 @@ class UiDriver {
       throw StateError('No Navigator that can pop');
     }
     nav.pop();
-    await WidgetsBinding.instance.endOfFrame;
+    await _awaitFrame();
     await _settleUi();
     return {'status': 'ok', 'action': 'back'};
   }
@@ -1505,7 +1536,7 @@ class UiDriver {
       await _settleUi();
       // Overflows paint during layout; force one more frame.
       WidgetsBinding.instance.scheduleFrame();
-      await WidgetsBinding.instance.endOfFrame;
+      await _awaitFrame();
       await _settleUi();
     } finally {
       FlutterError.onError = previous;
@@ -1832,7 +1863,7 @@ class UiDriver {
     Map<String, dynamic> params,
   ) async {
     FocusManager.instance.primaryFocus?.unfocus();
-    await WidgetsBinding.instance.endOfFrame;
+    await _awaitFrame();
     await _settleUi();
     return {'status': 'ok', 'action': 'hideKeyboard'};
   }
@@ -1919,7 +1950,7 @@ class UiDriver {
           await _revealCandidate(lastExistsCandidate);
         }
         await Future<void>.delayed(const Duration(milliseconds: 50));
-        await WidgetsBinding.instance.endOfFrame;
+        await _awaitFrame();
       }
     } finally {
       waitProgress.value = null;
@@ -2190,7 +2221,7 @@ class UiDriver {
       );
       if (next == position.pixels) return;
       position.jumpTo(next);
-      await WidgetsBinding.instance.endOfFrame;
+      await _awaitFrame();
     } catch (_) {
       // Scrollable not attached yet.
     }
@@ -3011,8 +3042,24 @@ class UiDriver {
       if (!done.isCompleted) done.complete();
     });
     binding.scheduleFrame();
+    final frameGiveUp = DateTime.now().add(_frameWaitTimeout);
+    while (!done.isCompleted) {
+      if (DateTime.now().isAfter(frameGiveUp)) {
+        // rAF never delivered the callback — invoke on the timer path.
+        if (!done.isCompleted) {
+          try {
+            result = action();
+            done.complete();
+          } catch (error, stack) {
+            done.completeError(error, stack);
+          }
+        }
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
     await done.future;
-    await binding.endOfFrame;
+    await _awaitFrame();
     final pending = result;
     if (pending is! Future) return;
 
@@ -3032,12 +3079,14 @@ class UiDriver {
       },
     );
 
+    final asyncGiveUp = DateTime.now().add(const Duration(seconds: 8));
     while (!finished.isCompleted) {
       _throwIfStopped();
-      await binding.endOfFrame;
+      await _awaitFrame();
       final openedDialog = _dialogCount() > dialogsBefore;
       final openedRoute = _topRouteSignature() != routesBefore;
       if (openedDialog || openedRoute) return;
+      if (DateTime.now().isAfter(asyncGiveUp)) return;
       await Future<void>.delayed(const Duration(milliseconds: 16));
     }
     final thrown = error;
@@ -3045,7 +3094,7 @@ class UiDriver {
     if (thrown != null) {
       await Future<void>.error(thrown, thrownStack);
     }
-    await binding.endOfFrame;
+    await _awaitFrame();
   }
 
   static String _topRouteSignature() {
@@ -3190,13 +3239,13 @@ class UiDriver {
     while (_dropdownMenuIsOpen() && DateTime.now().isBefore(deadline)) {
       _throwIfStopped();
       await Future<void>.delayed(const Duration(milliseconds: 40));
-      await WidgetsBinding.instance.endOfFrame;
+      await _awaitFrame();
     }
     if (_dropdownMenuIsOpen() || _topRouteIsDropdown()) {
       _dismissStuckDropdownRoutes();
-      await WidgetsBinding.instance.endOfFrame;
+      await _awaitFrame();
       await Future<void>.delayed(const Duration(milliseconds: 80));
-      await WidgetsBinding.instance.endOfFrame;
+      await _awaitFrame();
     }
   }
 
@@ -3481,7 +3530,7 @@ class UiDriver {
     while (DateTime.now().isBefore(deadline)) {
       _throwIfStopped();
       await _awaitIfPaused();
-      await WidgetsBinding.instance.endOfFrame;
+      await _awaitFrame();
       final current = _uiSignature();
       final loading = _anyHittableLoader();
       if (!loading && previous == current) {
@@ -3590,7 +3639,7 @@ class UiDriver {
         end: end,
       );
       position.jumpTo(next);
-      await WidgetsBinding.instance.endOfFrame;
+      await _awaitFrame();
       return true;
     } catch (_) {
       return false;
@@ -3762,7 +3811,7 @@ class UiDriver {
         viewId: viewId,
       ),
     );
-    await WidgetsBinding.instance.endOfFrame;
+    await _awaitFrame();
   }
 
   static Future<void> _pointerPress(
@@ -3790,7 +3839,7 @@ class UiDriver {
         viewId: viewId,
       ),
     );
-    await WidgetsBinding.instance.endOfFrame;
+    await _awaitFrame();
   }
 
   static Future<void> _pointerDrag({
@@ -3837,7 +3886,7 @@ class UiDriver {
         viewId: viewId,
       ),
     );
-    await WidgetsBinding.instance.endOfFrame;
+    await _awaitFrame();
   }
 
   /// Scrolls the last off-screen match into view. Long lists can build
@@ -3862,7 +3911,7 @@ class UiDriver {
         alignment: 0.5,
         curve: Curves.easeOut,
       );
-      await WidgetsBinding.instance.endOfFrame;
+      await _awaitFrame();
     } catch (_) {
       // No scrollable ancestor — ignore.
     }
@@ -4086,7 +4135,7 @@ class UiDriver {
     // Expanded Follow HUD sits bottom-right over Done; without this the
     // drop lands on the panel and DragTarget never accepts.
     passPointersThroughHud.value = true;
-    await WidgetsBinding.instance.endOfFrame;
+    await _awaitFrame();
     await _emitGhostPath(
       kind: UiGhostKind.drag,
       start: start,
@@ -4131,7 +4180,7 @@ class UiDriver {
           viewId: viewId,
         ),
       );
-      await WidgetsBinding.instance.endOfFrame;
+      await _awaitFrame();
     } finally {
       passPointersThroughHud.value = false;
     }
@@ -4229,7 +4278,7 @@ class UiDriver {
         viewId: viewId,
       ),
     );
-    await WidgetsBinding.instance.endOfFrame;
+    await _awaitFrame();
   }
 
   static int _pointer = 1000;
@@ -4282,7 +4331,7 @@ class UiDriver {
       state.widget.controller.value = value;
       state.updateEditingValue(value);
       _notifyTextChanged(state, partial);
-      await WidgetsBinding.instance.endOfFrame;
+      await _awaitFrame();
       await Future<void>.delayed(interval);
     }
   }
