@@ -95,6 +95,10 @@ With a flow HUD on screen, open **Tools** (tune icon) and tap
 **Accessibility X-Ray** in the in-card panel. Fanny scans the live app and
 paints color-coded boxes:
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/a11y-xray.png?v=1.6.0" alt="Accessibility X-Ray" width="320" />
+</p>
+
 | Color role | Kind |
 | --- | --- |
 | Warm / red | Touch target below minimum |
@@ -105,5 +109,4 @@ The summary panel shows counts by category (tap a chip to hide/show that
 kind), a scrollable issue list, **Rescan**, and **Close X-Ray**. You can also
 leave X-Ray via **Exit overlay** (`×`) on the HUD bar or **Exit A11y X-Ray** in
 **Tools**. Selecting an issue emphasizes its box. Inspect and X-Ray are
-mutually exclusive; switch them from **Tools**. Time Machine opens from
-**View results**, not Tools.
+mutually exclusive; open either from **Tools**.

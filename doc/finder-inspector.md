@@ -8,6 +8,10 @@ tap. The next tap is absorbed by the inspect overlay — the control underneath
 does **not** run its own handler — and Fanny highlights that widget’s
 `RenderBox`.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/finder-inspector.png?v=1.6.0" alt="Finder inspector" width="320" />
+</p>
+
 ## Candidates and uniqueness
 
 The inspector card lists every useful finder for the tapped widget:
@@ -39,5 +43,4 @@ A brief **Copied** confirmation appears on the chip you pressed.
 Tap **Exit overlay** (`×`) on the HUD bar, **Exit Inspect** from **Tools**, or
 the **Exit Inspect** close button on the inspector card. The overlay clears and
 the normal HUD returns. Inspect and Accessibility X-Ray are mutually exclusive;
-switch between them from **Tools**. Time Machine opens from **View results**,
-not Tools.
+open either from **Tools**.

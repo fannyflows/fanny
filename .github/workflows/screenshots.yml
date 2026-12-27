@@ -1,0 +1,67 @@
+name: Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'lib/src/ui/**'
+      - 'example/lib/**'
+      - 'example/assets/**'
+      - 'test/screenshots/**'
+      - 'example/test/screenshots/**'
+      - '.github/workflows/screenshots.yml'
+      - 'pubspec.yaml'
+      - 'example/pubspec.yaml'
+
+# Image-only commits under doc/images/ and doc/fanny_demo.gif do not match
+# the paths filter above, so regenerating screenshots cannot loop.
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install package dependencies
+        run: flutter pub get
+
+      - name: Install example dependencies
+        working-directory: example
+        run: flutter pub get
+
+      - name: Generate still PNGs
+        run: flutter test test/screenshots --tags screenshots
+
+      - name: Generate demo GIF
+        working-directory: example
+        run: flutter test test/screenshots --tags screenshots
+
+      - name: Open or update screenshots PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          committer: Juan SOLO <juansoilan@gmail.com>
+          author: Juan SOLO <juansoilan@gmail.com>
+          commit-message: Regenerate README screenshots
+          branch: docs/readme-screenshots
+          delete-branch: true
+          title: Regenerate README screenshots
+          body: |
+            Regenerate README screenshots from the screenshot harness.
+
+            Stills land in `doc/images/`; the pub.dev demo GIF is refreshed at
+            `doc/fanny_demo.gif`.
+          add-paths: |
+            doc/images/**
+            doc/fanny_demo.gif

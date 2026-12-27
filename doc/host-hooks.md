@@ -122,10 +122,8 @@ Worth knowing before you point it at production:
 
 ## Say what your own actions take
 
-An `app.*` handler takes whatever you want, and nothing used to know that:
-the linter could only say "unknown action", `ext.fanny.ping` listed a bare
-name, and a model writing a flow had to guess. Tell it once, at
-registration:
+Declare what each `app.*` action takes so the linter, `ext.fanny.ping`, and
+AI prompts know the params — once, at registration:
 
 ```dart
 FlowHandlerRegistry.instance.register(
@@ -140,32 +138,27 @@ FlowHandlerRegistry.instance.register(
 );
 ```
 
-With it, a step that leaves out `path` is reported as `missing-param` —
-the same rule a `ui.*` step gets, in the HUD's **Paste**, through
-`ext.fanny.*` and in your gate — and `ext.fanny.ping` answers with
-`actionSpecs`, so a tool knows what to pass without reading your source.
-It is entirely optional: a `register` without a spec behaves exactly as it
-always has.
+A step that leaves out `path` is reported as `missing-param` — the same rule
+a `ui.*` step gets, in the HUD's **Paste**, through `ext.fanny.*` and in your
+gate — and `ext.fanny.ping` answers with `actionSpecs`. Optional: a
+`register` without a spec still works as before.
 
-The spec is data, not a handler, which is what lets the Flutter-free linter
-read it. `dart run fanny:fanny_lint` runs outside the app and has no
-registry, so there it stays `--app-actions a,b`.
+The spec is data, not a handler, so the Flutter-free linter can read it.
+`dart run fanny:fanny_lint` runs outside the app and has no registry, so there
+it stays `--app-actions a,b`.
 
 ## Fanny's own look is not a hook
 
-There is nothing here for colors. Fanny is a tool a tester opens over your
-app, and it looks the same in every app it is opened in: two fixed palettes —
-light and dark — chosen from the platform brightness (`FannyPalette.of`), not
-from host-overridable tokens. `FannyTheme.apply`, the `terminal` preset and the
-`dialogBuilder` hook are gone as of 1.6.0 — a panel that looked different in
-every app was harder to recognise in a screenshot, harder to document and harder
-to answer a question about than one that always looks like itself.
+There is nothing here for colors. Fanny uses two fixed palettes — light and
+dark — from the platform brightness (`FannyPalette.of`). Hosts do not override
+Fanny chrome. The old dialog/look hooks (`FannyTheme.apply`, `terminal`
+preset, `dialogBuilder`) were removed in 1.6.0.
 
-What the host still owns is everything that decides whether a *flow* works:
-the hooks above, the handlers, the localisation, the navigation and the
-catalog. Your dialog still matters to Fanny as a **target** —
+What the host owns is everything that decides whether a *flow* works: the
+hooks above, the handlers, the localisation, the navigation and the catalog.
+Your dialog matters to Fanny as a **target** —
 `UiDriver.registerWidgetType` plus `UiDriver.dialogTypeNames` is how
-`ui.confirmDialog` names it — it just no longer renders Fanny's own prompts.
+`ui.confirmDialog` names it.
 
 ## The calls a step made
 

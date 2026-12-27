@@ -6,6 +6,10 @@ After a flow finishes (passed or failed), **View results** offers **Time
 Machine** — a step timeline that projects each step’s captured frame so you
 can scrub the run without replaying it.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/time-machine.png?v=1.6.0" alt="Execution Time Machine" width="320" />
+</p>
+
 ## Open it
 
 1. Run a UI flow from Fanny until the HUD shows a finished or failed state.
@@ -18,10 +22,8 @@ can scrub the run without replaying it.
    buttons.
 
 On compact layouts, opening **View results** after a failed or blocked step
-opens Time Machine directly on that step. Time Machine is **not** under the
-live HUD **Tools** panel. Inspect and Accessibility X-Ray stay on Tools; Time
-Machine lives on View results. Close with **Exit Time Machine** (`×`); the
-results panel stays underneath.
+opens Time Machine directly on that step. Close with **Exit Time Machine**
+(`×`); the results panel stays underneath.
 
 ## What you see
 
@@ -35,12 +37,8 @@ results panel stays underneath.
 
 ## Release-safe frame capture
 
-Follow-pace filmstrip frames used to come only from
-`RenderView.debugLayer`. In Flutter `--release` builds — including the GitHub
-Pages web demo — that layer is null, so no PNGs were stored.
-
-Hosts wrap the live app child (under Fanny’s HUD / ghost / highlight overlay
-entries) in [`FannyCaptureHost`](../lib/src/ui/fanny_capture_host.dart):
+Wrap your app in [`FannyCaptureHost`](../lib/src/ui/fanny_capture_host.dart)
+so frames are captured in release builds (including web):
 
 ```dart
 MaterialApp(
@@ -55,21 +53,17 @@ Capture order is:
 
 1. Optional `UiDriver.capturePngOverride` (host or test hook)
 2. The registered `RepaintBoundary` from `FannyCaptureHost`
-3. Legacy `debugLayer` fallback (debug / profile)
+3. `debugLayer` fallback (debug / profile only)
 
-The Field desk example wires `FannyCaptureHost` on home and on job / site
-pushes so the `--release` demo stores real step frames for Time Machine.
+The example app shows this setup.
 
 ## Memory and pace
 
 - Frames live on each `StepResult` (`screenshot`, `beforeScreenshot`). A new
-  run replaces the previous `completedSteps` list; `FlowRunArchive.clear()`
-  drops the prior archived run when the next HUD launch starts.
-- **Follow** pace captures success / before PNGs at a reduced pixel ratio.
-- **Fast** pace skips success frames (CI-friendly). Failures still capture
-  when `UiFlowConfig.captureFailureScreenshots` is true.
-- Widget tests that drive a fake clock should keep failure capture off (or
-  set `capturePngOverride`) so `toImage` does not hang the harness.
+  run replaces the previous frames.
+- **Follow** pace captures success / before PNGs.
+- **Fast** pace skips success frames. Failures still capture when
+  `UiFlowConfig.captureFailureScreenshots` is true.
 
 ## Step metadata
 

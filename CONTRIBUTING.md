@@ -49,6 +49,9 @@ flutter test
 cd example && flutter analyze && flutter test
 ```
 
+To refresh the README stills and demo GIF (skipped by normal `flutter test`),
+see [`doc/screenshots.md`](doc/screenshots.md).
+
 The example app in [`example/`](example/) is the integration test we run by
 hand: if you change the driver, run the catalog from the HUD (**Run
 automations** → **Run All**) and check the flows still pass.
