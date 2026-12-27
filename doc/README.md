@@ -17,6 +17,7 @@ install it, and a first flow in five steps. Everything else lives here.
 | [Accessibility X-Ray](accessibility-xray.md) | `ui.auditA11y` and Tools → Accessibility X-Ray overlay |
 | [Execution Time Machine](time-machine.md) | View results → Time Machine (header or step row; release-safe capture) |
 | [README screenshots](screenshots.md) | Regenerating `doc/images/` stills and `doc/fanny_demo.gif` |
+| [Named screenshots](named-screenshots.md) | `ui.screenshot` for demo/manual PNGs; Export → Screenshots |
 
 ## Writing and running steps
 

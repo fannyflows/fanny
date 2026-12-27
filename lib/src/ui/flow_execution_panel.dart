@@ -5,6 +5,7 @@ import 'package:fanny/src/cubit/flow_runner_state.dart';
 import 'package:fanny/src/models/flow_definition.dart';
 import 'package:fanny/src/models/step_outcome.dart';
 import 'package:fanny/src/models/step_result.dart';
+import 'package:fanny/src/engine/fanny_named_screenshots.dart';
 import 'package:fanny/src/engine/ui_flow_config.dart';
 import 'package:fanny/src/ui/flow_cucumber_report.dart';
 import 'package:fanny/src/ui/flow_failure_report.dart';
@@ -433,7 +434,7 @@ class _CucumberHeaderLinkState extends State<_CucumberHeaderLink> {
   }
 }
 
-enum _ExportAction { json, junit, cucumber, curl }
+enum _ExportAction { json, junit, cucumber, screenshots, curl }
 
 class _Header extends StatelessWidget {
   /// Below this width, JSON / JUnit / Cucumber / cURL collapse into one menu
@@ -473,8 +474,15 @@ class _Header extends StatelessWidget {
   bool get _hasCucumber =>
       UiFlowConfig.exportRunFile != null &&
       FlowCucumberReport.forRun(flow, state) != null;
+  bool get _hasScreenshots =>
+      UiFlowConfig.exportRunFile != null && FannyNamedScreenshots.isNotEmpty;
   bool get _hasCurl => curlCommands.isNotEmpty;
-  bool get _hasExports => _hasJson || _hasJunit || _hasCucumber || _hasCurl;
+  bool get _hasExports =>
+      _hasJson ||
+      _hasJunit ||
+      _hasCucumber ||
+      _hasScreenshots ||
+      _hasCurl;
   bool get _hasFailureCopy => FlowFailureReport.forRun(flow, state) != null;
 
   @override
@@ -485,7 +493,10 @@ class _Header extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < _compactActionsBreakpoint;
-          return Row(
+          return ValueListenableBuilder<int>(
+            valueListenable: FannyNamedScreenshots.generation,
+            builder: (context, _, __) {
+              return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (onBack != null)
@@ -523,6 +534,7 @@ class _Header extends StatelessWidget {
                     hasJson: _hasJson,
                     hasJunit: _hasJunit,
                     hasCucumber: _hasCucumber,
+                    hasScreenshots: _hasScreenshots,
                     hasCurl: _hasCurl,
                     onSelected: (action) =>
                         _onExportSelected(context, action),
@@ -548,6 +560,10 @@ class _Header extends StatelessWidget {
                   ],
                   if (_hasCucumber) ...[
                     _CucumberHeaderLink(flow: flow, state: state),
+                    const SizedBox(width: 8),
+                  ],
+                  if (_hasScreenshots) ...[
+                    _ScreenshotsHeaderLink(),
                     const SizedBox(width: 8),
                   ],
                   if (_hasCurl) ...[
@@ -603,6 +619,8 @@ class _Header extends StatelessWidget {
                   onPressed: onRun,
                 ),
             ],
+              );
+            },
           );
         },
       ),
@@ -702,6 +720,8 @@ class _Header extends StatelessWidget {
           fileName: FlowCucumberReport.fileNameFor(flow),
           contents: report,
         );
+      case _ExportAction.screenshots:
+        await exportNamedScreenshotsToHost(context);
       case _ExportAction.curl:
         await Clipboard.setData(
           ClipboardData(text: curlCommands.join('\n\n')),
@@ -716,11 +736,41 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// Same pattern as [_CucumberHeaderLink]: host file export for named PNGs.
+class _ScreenshotsHeaderLink extends StatefulWidget {
+  @override
+  State<_ScreenshotsHeaderLink> createState() => _ScreenshotsHeaderLinkState();
+}
+
+class _ScreenshotsHeaderLinkState extends State<_ScreenshotsHeaderLink> {
+  bool _exporting = false;
+
+  Future<void> _export() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      await exportNamedScreenshotsToHost(context);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FlowCopyLink(
+      text: _exporting ? 'Exporting…' : 'Screenshots',
+      iconData: Icons.photo_outlined,
+      onTap: _export,
+    );
+  }
+}
+
 class _ExportCopyMenu extends StatelessWidget {
   const _ExportCopyMenu({
     required this.hasJson,
     required this.hasJunit,
     required this.hasCucumber,
+    required this.hasScreenshots,
     required this.hasCurl,
     required this.onSelected,
     this.compact = false,
@@ -730,6 +780,7 @@ class _ExportCopyMenu extends StatelessWidget {
   final bool hasJson;
   final bool hasJunit;
   final bool hasCucumber;
+  final bool hasScreenshots;
   final bool hasCurl;
   final ValueChanged<_ExportAction> onSelected;
 
@@ -754,6 +805,11 @@ class _ExportCopyMenu extends StatelessWidget {
           const PopupMenuItem(
             value: _ExportAction.cucumber,
             child: Text('Cucumber'),
+          ),
+        if (hasScreenshots)
+          const PopupMenuItem(
+            value: _ExportAction.screenshots,
+            child: Text('Screenshots'),
           ),
         if (hasCurl)
           const PopupMenuItem(

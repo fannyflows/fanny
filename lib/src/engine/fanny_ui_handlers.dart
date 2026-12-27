@@ -27,6 +27,7 @@ Map<String, AsyncHandler> get fannyUiHandlers => const {
   'ui.back': UiDriver.back,
   'ui.auditScreen': UiDriver.auditScreen,
   'ui.auditA11y': UiDriver.auditA11y,
+  'ui.screenshot': UiDriver.screenshot,
 };
 
 /// Registers the generic `ui.*` actions. Host apps can overwrite any name.

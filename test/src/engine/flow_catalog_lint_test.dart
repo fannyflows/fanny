@@ -94,6 +94,15 @@ void main() {
     test('a finderless action with no finder', () {
       expect(_lint(_flow('ui.back', params: const {})), isEmpty);
       expect(_lint(_flow('ui.hideKeyboard', params: const {})), isEmpty);
+      expect(
+        _lint(
+          _flow(
+            'ui.screenshot',
+            params: const {'name': 'board'},
+          ),
+        ),
+        isEmpty,
+      );
     });
 
     test('a runFlow into a flow loaded elsewhere', () {
@@ -106,6 +115,11 @@ void main() {
   });
 
   group('FlowCatalogLint reports', () {
+    test('ui.screenshot without name', () {
+      final issues = _lint(_flow('ui.screenshot', params: const {}));
+      expect(_rules(issues), {'missing-param'});
+    });
+
     test('an unknown ui.* action', () {
       final issues = _lint(_flow('ui.tpa'));
       expect(_rules(issues), {'unknown-action'});

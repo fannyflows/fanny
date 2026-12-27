@@ -36,6 +36,7 @@ const fannyUiActions = <String>{
   'ui.assertAbove',
   'ui.hideKeyboard',
   'ui.back',
+  'ui.screenshot',
 };
 
 /// Params the handler rejects outright when missing, each with the
@@ -44,7 +45,8 @@ const fannyUiActions = <String>{
 /// `ui.enterText` text (ui_driver.dart:900), `ui.drag` fromKey/toKey
 /// (:972, :975), `ui.confirmDialog` dialogType/primaryType (:649, :652),
 /// `ui.assertAbove` key/thanKey (:795, :798), `ui.confirm` / `ui.ask`
-/// message (human_prompt.dart:36, :67), `ui.runFlow` flowId
+/// message (human_prompt.dart:36, :67), `ui.screenshot` name
+/// (ui_driver.dart screenshot), `ui.runFlow` flowId
 /// (flow_step_expander.dart:47).
 const fannyRequiredParams = <String, Set<String>>{
   'ui.enterText': {'text'},
@@ -53,6 +55,7 @@ const fannyRequiredParams = <String, Set<String>>{
   'ui.assertAbove': {'key', 'thanKey'},
   'ui.confirm': {'message'},
   'ui.ask': {'message'},
+  'ui.screenshot': {'name'},
   fannyRunFlowAction: {'flowId'},
 };
 
@@ -103,6 +106,8 @@ const fannyFinderlessActions = <String>{
   'ui.confirmDialog',
   // Finder optional: without one it swipes from the screen centre.
   'ui.swipe',
+  // name required; key optional (full frame when omitted).
+  'ui.screenshot',
   fannyRunFlowAction,
 };
 
