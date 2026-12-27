@@ -2,6 +2,7 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fanny/fanny.dart';
 import 'package:flutter/widgets.dart';
@@ -20,8 +21,9 @@ import 'package:fanny_example/main.dart';
 /// 2. **Fast pace, not Follow.** Follow captures a filmstrip PNG before every
 ///    tap, and capturing a frame is real async that a fake clock never
 ///    finishes: the tap simply never returns.
-/// 3. **No screenshot on failure**, for the same reason. Without this the one
-///    step a gate exists to catch hangs instead of naming itself.
+/// 3. **No real PNG capture**, for the same reason. Turn off failure
+///    screenshots, and stub `UiDriver.capturePngOverride` so a
+///    `ui.screenshot` step does not hang the gate.
 /// 4. **Load the catalog outside `testWidgets`.** Reading the asset bundle is
 ///    real I/O and the clock inside a test body is fake, so that Future never
 ///    completes. `setUpAll` runs outside it.
@@ -146,6 +148,9 @@ void main() {
     wireFanny();
     UiFlowConfig.pace.value = UiFlowPace.fast;
     UiFlowConfig.captureFailureScreenshots = false;
+    UiDriver.capturePngOverride =
+        ({required double pixelRatio}) async =>
+            Uint8List.fromList(List<int>.generate(32, (i) => i));
     // TODO(fanny): stub anything that leaves the process. `flutter test`
     // answers every real HTTP request with 400 by design, so a flow that
     // calls your API fails for a reason that says nothing about the app.
