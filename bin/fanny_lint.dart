@@ -1,23 +1,23 @@
 // Checks Fanny flow catalogs without running the app.
 //
-//   dart run fanny:fanny_lint [dir] [--app-actions app.a,app.b] [--json]
+//   dart run fanny:fanny_lint [dir ...] [--app-actions app.a,app.b] [--json]
 //
 // Imports only Flutter-free parts of the package, so this runs under the
 // plain Dart VM inside any Flutter app.
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fanny/src/engine/fanny_flow_folders.dart';
 import 'package:fanny/src/engine/flow_catalog_lint.dart';
-
-const _defaultDir = 'assets/dev_flows';
 
 Future<int> _run(List<String> args) async {
   if (args.contains('-h') || args.contains('--help')) {
     stdout.writeln(
-      'Usage: dart run fanny:fanny_lint [dir] [--served dir] '
-      '[--app-actions a,b] [--tag a,b] [--json]'
+      'Usage: dart run fanny:fanny_lint [dir ...] [--served dir] '
+      '[--app-actions a,b] [--tag a,b] [--json] [--print-dirs]'
       '\n\n'
-      '  dir           catalog directory (default: $_defaultDir)\n'
+      '  dir           catalog directory (repeatable). When omitted, uses\n'
+      '                pubspec.yaml `fanny: flows:` or $kDefaultFlowFolder.\n'
       '  --served      a directory of catalogs you host instead of bundle,\n'
       '                comma-separated or repeated. Linted together with\n'
       '                dir, so a served flow may ui.runFlow a bundled one,\n'
@@ -27,23 +27,25 @@ Future<int> _run(List<String> args) async {
       '                app.* is accepted.\n'
       '  --tag         only report issues on flows that carry every listed\n'
       '                tag (catalog-level issues still report).\n'
+      '  --print-dirs  print resolved catalog folders (one per line) and exit.\n'
       '  --json        one JSON object on stdout, for a tool rather than a\n'
       '                person. Every outcome is JSON, failures included.',
     );
     return 0;
   }
 
-  var dirPath = _defaultDir;
   final asJson = args.contains('--json');
+  final printDirs = args.contains('--print-dirs');
   final appActions = <String>{};
   final tags = <String>{};
+  final positionalDirs = <String>[];
   // Catalogs the app fetches rather than ships. They belong in the same lint
   // run as the bundled ones — one catalog is what the runner ends up with —
   // but not in the pubspec check, which they will never satisfy.
   final servedPaths = <String>[];
   for (var i = 0; i < args.length; i++) {
     final arg = args[i];
-    if (arg == '--json') {
+    if (arg == '--json' || arg == '--print-dirs') {
       continue;
     } else if (arg == '--served') {
       if (i + 1 >= args.length) {
@@ -97,21 +99,39 @@ Future<int> _run(List<String> args) async {
       stderr.writeln('Unknown option: $arg');
       return 2;
     } else {
-      dirPath = arg;
+      positionalDirs.add(arg);
     }
   }
 
-  final dir = Directory(dirPath);
-  if (!dir.existsSync()) {
-    return _bail(
-      'No catalog directory at "$dirPath". Pass one as the first argument.',
-      asJson: asJson,
-    );
+  final pubspec = File('pubspec.yaml');
+  final pubspecYaml = pubspec.existsSync() ? pubspec.readAsStringSync() : null;
+  final dirPaths = resolveFlowFolders(
+    explicit: positionalDirs.isEmpty ? null : positionalDirs,
+    pubspecYaml: pubspecYaml,
+  );
+
+  if (printDirs) {
+    for (final dir in dirPaths) {
+      stdout.writeln(dir);
+    }
+    return 0;
   }
 
-  final files = _catalogFiles(dir);
-  if (files.isEmpty) {
-    return _bail('No .json catalog in "$dirPath".', asJson: asJson);
+  final files = <File>[];
+  for (final dirPath in dirPaths) {
+    final dir = Directory(dirPath);
+    if (!dir.existsSync()) {
+      return _bail(
+        'No catalog directory at "$dirPath". Pass one as the first argument, '
+        'or set fanny: flows: in pubspec.yaml.',
+        asJson: asJson,
+      );
+    }
+    final found = _catalogFiles(dir);
+    if (found.isEmpty) {
+      return _bail('No .json catalog in "$dirPath".', asJson: asJson);
+    }
+    files.addAll(found);
   }
 
   for (final path in servedPaths) {
@@ -146,15 +166,17 @@ Future<int> _run(List<String> args) async {
   }
 
   issues.addAll(FlowCatalogLint.run(catalogs, hostActions: appActions));
-  for (final warning in _pubspecAssetWarnings(dirPath)) {
-    issues.add(
-      FlowLintIssue(
-        rule: 'assets-not-declared',
-        severity: FlowLintSeverity.warning,
-        message: warning,
-        path: 'pubspec.yaml',
-      ),
-    );
+  for (final dirPath in dirPaths) {
+    for (final warning in _pubspecAssetWarnings(dirPath)) {
+      issues.add(
+        FlowLintIssue(
+          rule: 'assets-not-declared',
+          severity: FlowLintSeverity.warning,
+          message: warning,
+          path: 'pubspec.yaml',
+        ),
+      );
+    }
   }
 
   final matchingFlowIds = tags.isEmpty
@@ -176,6 +198,7 @@ Future<int> _run(List<String> args) async {
       const JsonEncoder.withIndent('  ').convert({
         'ok': errors == 0,
         'checked': files.length,
+        'dirs': dirPaths,
         'errors': errors,
         'warnings': warnings,
         if (tags.isNotEmpty) 'tag': tags.toList()..sort(),
@@ -233,10 +256,6 @@ int _bail(String message, {required bool asJson}) {
   return 2;
 }
 
-/// Best-effort check that [dirPath] is declared under `flutter: assets:`.
-///
-/// Line-based rather than a real YAML parse, to keep the package
-/// dependency-free. Returns nothing when there is no pubspec to read.
 List<File> _catalogFiles(Directory dir) {
   return dir
       .listSync(recursive: true)
@@ -246,7 +265,14 @@ List<File> _catalogFiles(Directory dir) {
     ..sort((a, b) => a.path.compareTo(b.path));
 }
 
+/// Best-effort check that [dirPath] is declared under `flutter: assets:`.
+///
+/// Line-based rather than a real YAML parse, to keep the package
+/// dependency-free. Returns nothing when there is no pubspec to read.
+/// Package asset paths (`packages/…`) are skipped — they ship with the
+/// dependency, not the host pubspec.
 List<String> _pubspecAssetWarnings(String dirPath) {
+  if (dirPath.startsWith('packages/')) return const [];
   final pubspec = File('pubspec.yaml');
   if (!pubspec.existsSync()) return const [];
 

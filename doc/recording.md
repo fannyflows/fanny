@@ -23,7 +23,7 @@ shown while the runner is idle.
 - Taps inside a dialog, a menu, or above the keyboard are recorded.
 
 Tap **Stop**. Fanny keeps the catalog and copies it to the clipboard. Paste it
-into `assets/dev_flows/` and rename the flow (`id` is `recorded`). If the copy
+into your flows folder (`assets/dev_flows/` by default) and rename the flow (`id` is `recorded`). If the copy
 fails, the chip stays so you can retry — the catalog is kept before the copy is
 attempted, so a failure there does not lose the recording. Add the schema line
 so the editor autocompletes the pasted file:
@@ -65,5 +65,6 @@ that passes `fanny_lint`:
 ext.fanny.recording  action=export  id=sign_in_smoke  name="Sign in smoke"  tags=smoke
 ```
 
-Save that catalog under `assets/dev_flows/` to replay it in the HUD or in CI.
+Save that catalog under your flows folder (`assets/dev_flows/` by default) to
+replay it in the HUD or in CI.
 Over MCP, see [Record a flow and export it](../packages/fanny_mcp/README.md#6-record-a-flow-and-export-it).

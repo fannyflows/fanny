@@ -23,8 +23,8 @@ void main() {
 
 ## 2. Declare the catalog folder
 
-Fanny reads every `*.json` under `assets/dev_flows/`. Create the folder and
-list it in `pubspec.yaml`:
+Fanny reads every `*.json` under your flows folder (`assets/dev_flows/` by
+default). Create the folder and list it in `pubspec.yaml`:
 
 ```yaml
 flutter:
@@ -32,7 +32,8 @@ flutter:
     - assets/dev_flows/
 ```
 
-Need a second folder? `FannyAssets.prefixes.add('assets/qa_flows/');`
+Other folders, package assets, and pubspec `fanny: flows:` —
+see [Flow catalog folders](flow-folders.md).
 
 ## 3. Open the runner from your debug menu
 

@@ -283,8 +283,9 @@ void main() {
       flows,
       isNotEmpty,
       reason:
-          'no assets/dev_flows/*.json reached the '
-          'test bundle — the gate has nothing to run',
+          'no catalog *.json reached the test bundle '
+          '(check your flows folder / FannyAssets.prefixes) — '
+          'the gate has nothing to run',
     );
     expect(_runnable(flows), isNotEmpty);
     debugPrint(

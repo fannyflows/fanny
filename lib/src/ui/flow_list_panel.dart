@@ -444,7 +444,7 @@ class _FlowListPanelState extends State<FlowListPanel> {
     if (_visibleFlows.isEmpty) {
       return Center(
         child: Text(
-          'No flows found.\nAdd .json files to assets/dev_flows/.',
+          FannyAssets.emptyCatalogMessage,
           textAlign: TextAlign.center,
           style: FannyStyles.bodySmall.copyWith(color: colors.muted),
         ),

@@ -12,9 +12,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fanny/src/engine/fanny_context_scan.dart';
+import 'package:fanny/src/engine/fanny_flow_folders.dart';
 
 const _defaultDir = 'lib';
-const _defaultCatalog = 'assets/dev_flows';
 
 const _usage = '''
 Usage: dart run fanny:fanny_context [dir] [options]
@@ -22,7 +22,8 @@ Usage: dart run fanny:fanny_context [dir] [options]
   dir          source directory to scan (default: $_defaultDir)
   --feature    read finders from this subdirectory only; types, handlers and
                fragments still come from dir
-  --catalog    flow catalog directory (default: $_defaultCatalog)
+  --catalog    flow catalog directory (default: pubspec fanny.flows or
+               $kDefaultFlowFolder). Repeatable; comma-separated also works.
   --json       machine-readable output, for a tool rather than a chat
 ''';
 
@@ -70,7 +71,7 @@ int _run(List<String> args) {
   }
 
   var dirPath = _defaultDir;
-  var catalogPath = _defaultCatalog;
+  final catalogArgs = <String>[];
   String? featurePath;
   var asJson = false;
 
@@ -100,7 +101,9 @@ int _run(List<String> args) {
         stderr.writeln('--catalog needs a path.');
         return 2;
       }
-      catalogPath = given;
+      catalogArgs.addAll(
+        given.split(',').map((a) => a.trim()).where((a) => a.isNotEmpty),
+      );
     } else if (arg.startsWith('-')) {
       stderr.writeln('Unknown option: $arg');
       return 2;
@@ -108,6 +111,12 @@ int _run(List<String> args) {
       dirPath = arg;
     }
   }
+
+  final pubspec = File('pubspec.yaml');
+  final catalogPaths = resolveFlowFolders(
+    explicit: catalogArgs.isEmpty ? null : catalogArgs,
+    pubspecYaml: pubspec.existsSync() ? pubspec.readAsStringSync() : null,
+  );
 
   final dir = Directory(dirPath);
   if (!dir.existsSync()) {
@@ -137,10 +146,15 @@ int _run(List<String> args) {
     }
   }
 
+  final catalogs = <String, String>{};
+  for (final catalogPath in catalogPaths) {
+    catalogs.addAll(_readCatalogs(Directory(catalogPath)));
+  }
+
   final context = FannyContextScan.run(
     sources: sources,
     keySources: keySources,
-    catalogs: _readCatalogs(Directory(catalogPath)),
+    catalogs: catalogs,
   );
 
   if (asJson) {
