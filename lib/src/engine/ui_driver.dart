@@ -547,6 +547,15 @@ class UiDriver {
     };
   }
 
+  static bool get _hasWidgetsBinding {
+    try {
+      WidgetsBinding.instance;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Snapshot of the live frame and exists-level ValueKeys (UI failures).
   static Future<UiFailContext> captureFailContext({
     Map<String, dynamic>? finder,
@@ -554,14 +563,18 @@ class UiDriver {
     String? action,
   }) async {
     waitProgress.value = null;
-    final keys = _collectVisibleKeys();
-    final texts = _collectVisibleTexts();
-    final evidence = _screenFailureEvidence(
-      finder: finder,
-      originalParams: originalParams,
-      action: action,
-    );
-    final png = UiFlowConfig.captureFailureScreenshots
+    final hasTree = _hasWidgetsBinding;
+    final keys = hasTree ? _collectVisibleKeys() : const <String>[];
+    final texts = hasTree ? _collectVisibleTexts() : const <String>[];
+    final evidence = hasTree
+        ? _screenFailureEvidence(
+            finder: finder,
+            originalParams: originalParams,
+            action: action,
+          )
+        : (lines: const <String>[], repair: null);
+    final png = UiFlowConfig.captureFailureScreenshots &&
+            (hasTree || capturePngOverride != null)
         ? await _capturePng()
         : null;
     final before = _lastBeforeScreenshot;
@@ -841,13 +854,12 @@ class UiDriver {
     return value.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
   }
 
-  /// Small PNG just before a mutating gesture (kept until fail or next step).
+  /// Optional before-frame for failure context only.
+  ///
+  /// Success Time Machine uses a single after-step capture ([captureStepSnapshot])
+  /// so Follow/Fast never pay for before/after pairs that used to hang Safari.
   static Future<void> _captureBeforeFrame() async {
-    if (!UiFlowConfig.captureSuccessScreenshots) {
-      _lastBeforeScreenshot = null;
-      return;
-    }
-    _lastBeforeScreenshot = await _capturePng(pixelRatio: _filmstripPixelRatio);
+    _lastBeforeScreenshot = null;
   }
 
   /// Runs [action] while collecting [FlutterError] dumps (max 3).
@@ -873,12 +885,11 @@ class UiDriver {
     }
   }
 
-  /// Smaller PNG + last match rect for the success filmstrip.
+  /// One after-step PNG + last match rect for the success filmstrip.
   ///
-  /// Keeps the before-frame when Follow pace captured one, so Time Machine
-  /// can toggle Before / After on passing steps as well as failures.
+  /// Timed via [_captureTimeout]: a null frame is better than a wedged run.
+  /// Demo leaves [screenshot] null; Follow/Fast always attempt a capture.
   static Future<UiStepSnapshot> captureStepSnapshot() async {
-    final before = _lastBeforeScreenshot;
     _lastBeforeScreenshot = null;
     if (!UiFlowConfig.captureSuccessScreenshots) {
       return UiStepSnapshot(
@@ -889,7 +900,6 @@ class UiDriver {
     final png = await _capturePng(pixelRatio: _filmstripPixelRatio);
     return UiStepSnapshot(
       screenshot: png,
-      beforeScreenshot: before,
       targetRect: _lastTargetRect,
       matchCandidates: List<Map<String, dynamic>>.from(_lastMatchCandidates),
     );
