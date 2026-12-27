@@ -28,7 +28,7 @@ abstract final class AppStrings {
     'demo.watchSubtitle':
         'Runs the demo flows live on this app — real taps, '
         'drags, and captions, no setup.',
-    'demo.watchAction': 'Watch Fanny work',
+    'demo.watchAction': 'Start demo',
     'demo.starting': 'Starting demo…',
     'demo.notNow': 'Not now',
     'break.title': 'Break the app',
@@ -49,7 +49,7 @@ abstract final class AppStrings {
         'Same switches as Settings → Automation lab. Reset clears them.',
     'login.fannyLine':
         'Fanny drives this app end to end: taps, drags, dialogs, HTTP and audits.',
-    'login.signInHint': 'Or sign in to explore the board yourself.',
+    'login.signInHint': 'Explore the board yourself.',
     'action.signIn': 'Sign in',
     'action.signOut': 'Sign out',
     'action.markDone': 'Mark done',
@@ -60,6 +60,7 @@ abstract final class AppStrings {
     'action.complete': 'Complete job',
     'action.addContact': 'Add contact',
     'action.bookVisit': 'Book visit',
+    'action.archive': 'Archive',
     'action.archiveAll': 'Archive all',
     'action.site': 'Site',
     'action.star': 'Star job',
@@ -106,12 +107,10 @@ abstract final class AppStrings {
     'inbox.title': 'Inbox',
     'inbox.empty': 'Inbox zero',
     'inbox.emptyHint':
-        'Nothing waiting. Swipe a row or archive all — inbox_triage does the same with repeat.whileVisible.',
-    'inbox.pending': 'pending',
+        'Nothing waiting. Swipe a row or archive all when messages arrive.',
     'site.title': 'Site',
     'site.noContacts': 'No contacts',
     'site.lead': 'Lead',
-    'settings.title': 'Settings',
     'settings.language': 'Language',
     'settings.appearance': 'Appearance',
     'settings.darkMode': 'Dark mode',
@@ -133,7 +132,6 @@ abstract final class AppStrings {
     'settings.hostCatalog': 'Host catalog',
     'settings.hostCatalogHint':
         'Injects host-owned flows (Host badge) beside the bundled catalog.',
-    'common.loading': 'Loading…',
     'common.signedInAs': 'Signed in as',
   };
 
@@ -153,7 +151,7 @@ abstract final class AppStrings {
     'demo.watchSubtitle':
         'Ejecuta los flujos demo en vivo en esta app — toques, '
         'arrastres y subtítulos reales, sin configuración.',
-    'demo.watchAction': 'Mira a Fanny trabajar',
+    'demo.watchAction': 'Iniciar demo',
     'demo.starting': 'Iniciando demo…',
     'demo.notNow': 'Ahora no',
     'break.title': 'Rompe la app',
@@ -175,7 +173,7 @@ abstract final class AppStrings {
         'Restaurar los apaga.',
     'login.fannyLine':
         'Fanny conduce esta app de punta a punta: toques, arrastres, diálogos, HTTP y auditorías.',
-    'login.signInHint': 'O entra para explorar el tablero tú mismo.',
+    'login.signInHint': 'Explora el tablero tú mismo.',
     'action.signIn': 'Entrar',
     'action.signOut': 'Salir',
     'action.markDone': 'Marcar hecho',
@@ -186,6 +184,7 @@ abstract final class AppStrings {
     'action.complete': 'Completar trabajo',
     'action.addContact': 'Añadir contacto',
     'action.bookVisit': 'Reservar visita',
+    'action.archive': 'Archivar',
     'action.archiveAll': 'Archivar todo',
     'action.site': 'Sitio',
     'action.star': 'Destacar trabajo',
@@ -232,12 +231,10 @@ abstract final class AppStrings {
     'inbox.title': 'Bandeja',
     'inbox.empty': 'Bandeja a cero',
     'inbox.emptyHint':
-        'Nada pendiente. Desliza una fila o archiva todo — inbox_triage hace lo mismo con repeat.whileVisible.',
-    'inbox.pending': 'pendientes',
+        'Nada pendiente. Desliza una fila o archiva todo cuando lleguen mensajes.',
     'site.title': 'Sitio',
     'site.noContacts': 'Sin contactos',
     'site.lead': 'Responsable',
-    'settings.title': 'Ajustes',
     'settings.language': 'Idioma',
     'settings.appearance': 'Apariencia',
     'settings.darkMode': 'Modo oscuro',
@@ -259,7 +256,6 @@ abstract final class AppStrings {
     'settings.hostCatalog': 'Catálogo del host',
     'settings.hostCatalogHint':
         'Inyecta flujos del host (badge Host) junto al catálogo embebido.',
-    'common.loading': 'Cargando…',
     'common.signedInAs': 'Sesión de',
   };
 

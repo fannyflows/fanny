@@ -60,7 +60,8 @@ void main() {
     expect(find.byKey(DemoStartBanner.watchKey), findsOneWidget);
     expect(find.byKey(DemoStartBanner.breakKey), findsOneWidget);
     expect(find.byKey(DemoStartBanner.dismissKey), findsOneWidget);
-    expect(find.text('Watch Fanny work'), findsWidgets);
+    expect(find.text('Watch Fanny work'), findsOneWidget);
+    expect(find.text('Start demo'), findsOneWidget);
     expect(find.text('Break the app'), findsOneWidget);
     expect(find.text('Not now'), findsNothing);
     expect(
