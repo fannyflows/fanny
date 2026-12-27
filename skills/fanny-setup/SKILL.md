@@ -21,8 +21,8 @@ dependencies:
 ```
 
 **Not `dev_dependencies`.** The runner is a page the app imports, so a
-dev-only dependency fails to compile. Keeping it out of a store build is a
-gating question, not a dependency question — see step 4.
+dev-only dependency fails to compile. Shipping in a store build is fine;
+hiding the runner from end users is the gating question — see step 4.
 
 Fanny's only dependency is the Flutter SDK. If `flutter pub get` wants to
 add anything else, something is wrong.
@@ -85,9 +85,11 @@ if (kDebugMode)
   ),
 ```
 
-Gate it the way the app already gates a debug menu — `kDebugMode`, a
-flavor, or a dev-only entry point. Ask which one this app uses instead of
-picking for it; the answer is usually visible in the existing debug menu.
+Keep the runner and HUD hidden from end users. Enable access for the team
+behind a feature flag (remote config, test accounts), a flavor, or a
+dev-only menu; use `kDebugMode` only when you want it in debug alone. Ask
+which one this app uses instead of picking for it; the answer is usually
+visible in how the existing debug menu is gated.
 
 ## 5. Key the screen being automated
 
