@@ -211,6 +211,8 @@ it to a comma-separated list of ids while you debug one flow.
 | --- | --- |
 | `FANNY_GATE_ONLY=a,b` | Run only the listed flow ids |
 | `FANNY_GATE_TAGS=smoke,p0` | Keep flows that carry every listed tag |
+| `FANNY_GATE_EXCLUDE_TAGS=slow` | Skip flows that carry any listed tag |
+| `FANNY_GATE_PLAN=smoke` | Use `tags`, `excludeTags`, `only`, and `shard` from a named plan in `fanny.plans.json` (or `FANNY_GATE_PLANS`). A set gate variable replaces that field |
 | `FANNY_GATE_SHARD=i/n` | Run shard `i` of `n` (1-based, round-robin on the sorted runnable list) |
 | `FANNY_REPORT_DIR=path` | Write per-flow `<id>.json`, consolidated `junit.xml`, `cucumber.ndjson`, and `batch.json` |
 | `FANNY_GATE_QUARANTINE=a,b` | Run the listed flows and include them in reports without failing the build |
@@ -245,16 +247,35 @@ dart run fanny:fanny_ci --vm-service-uri http://127.0.0.1:PORT/TOKEN= \
 ```
 
 `--vm-service-uri-file` reads the URI from a file (first non-empty line).
-`--only=id,id`, `--tag=smoke,p0` (requires every listed label), and
-`--shard=i/n` (1-based round-robin) narrow the set, `--timeout=180` is the
+`--only=id,id`, `--tag=smoke,p0` (requires every listed label),
+`--exclude-tag=slow` (skips a flow that carries any listed label), and
+`--shard=i/n` (1-based round-robin) narrow the set. `--plan=smoke` reads
+those filters from `fanny.plans.json` (or `--plans`); a flag you also pass
+replaces the same field on the plan. `--timeout=180` is the
 per-flow budget, `--seed` repeats each flow's `$random.*` values, and
 `--report-dir` writes each run's JSON report, including the seed. With `--junit` it writes a consolidated `junit.xml` (flaky
 steps include `<property name="flaky" value="true"/>` and `<flakyFailure>`).
 With `--cucumber` it writes `cucumber.ndjson` and extracts before/after PNGs
-plus `requests.sh` under `evidence/`. Pass `--fail-on-flaky` (or
+plus `requests.sh` under `evidence/`. `--history=build/fanny-history.jsonl`
+appends each flow's step outcomes and prints steps that both passed and
+failed in the last 20 runs of that flow, or whose latest result passed only
+after retry. `--watch` re-runs the selection after the flow directory
+(`--flows-dir`, default `assets/dev_flows`) or the plans file changes, waits
+for edits to settle, and stops on Ctrl-C. The running app has to see the
+saved catalog. Pass `--fail-on-flaky` (or
 `FANNY_GATE_FAIL_ON_FLAKY=1` in the widget-test gate) to fail when any step
 passed only after retry. Exit code 0 means every flow passed; 1 means a
 failure; 2 means a usage error.
+
+```json
+{
+  "plans": {
+    "smoke": { "tags": ["smoke"], "excludeTags": ["slow"] },
+    "pr": { "tags": ["pr"] },
+    "nightly": {}
+  }
+}
+```
 
 ```
 → 18 of 23 flows are in Run All
@@ -299,6 +320,8 @@ steps, and uploads the report directory as a workflow artifact.
     flows-dir: assets/dev_flows
     gate-test: test/flow_gate_test.dart
     tags: smoke
+    exclude-tags: slow
+    plan: pr
     shard: 1/2
     fail-on-flaky: 'true'
     artifact-name: fanny-gate-shard-1
@@ -333,6 +356,10 @@ steps, and uploads the report directory as a workflow artifact.
 | `vm-service-uri-file` | `''` | File containing the VM Service URI (`mode: device`) |
 | `only` | `''` | Comma-separated flow ids to run |
 | `tags` | `''` | Comma-separated tags; keep flows carrying every listed tag |
+| `exclude-tags` | `''` | Comma-separated tags; skip flows carrying any listed tag |
+| `plan` | `''` | Named plan from the plans file |
+| `plans` | `''` | Plans file (`fanny.plans.json` when empty) |
+| `history` | `''` | JSONL history path (`mode: device`) |
 | `shard` | `''` | 1-based round-robin shard `i/n` |
 | `quarantine` | `''` | Comma-separated non-blocking flow ids (`mode: gate`) |
 | `fail-on-flaky` | `'false'` | Fail when any step passes only after retry |

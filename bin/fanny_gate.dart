@@ -58,6 +58,7 @@ String _gate({
 @TestOn('vm')
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -96,6 +97,10 @@ $hostImports
 /// Environment variables:
 /// - `FANNY_GATE_ONLY=smoke,sign_in`: narrow to a comma-separated list of ids.
 /// - `FANNY_GATE_TAGS=smoke,p0`: keep flows that carry every listed tag.
+/// - `FANNY_GATE_EXCLUDE_TAGS=slow`: skip flows that carry any listed tag.
+/// - `FANNY_GATE_PLAN=smoke`: read tags, excludeTags and only from
+///   `fanny.plans.json` (or `FANNY_GATE_PLANS`). A set gate variable wins
+///   over the same field on the plan.
 /// - `FANNY_GATE_SHARD=1/4`: run shard `i` of `n` (1-based, round-robin on the
 ///   sorted list).
 /// - `FANNY_GATE_QUARANTINE=id1,id2`: run these flows and report them, without
@@ -107,22 +112,101 @@ List<FlowDefinition> _runnable(
   List<FlowDefinition> flows, {
   bool applyShard = true,
 }) {
-  final only = _csvEnv('FANNY_GATE_ONLY');
-  final tags = _csvEnv('FANNY_GATE_TAGS');
+  final plan = _gatePlan();
+  final onlyEnv = _csvEnv('FANNY_GATE_ONLY');
+  final tagsEnv = _csvEnv('FANNY_GATE_TAGS');
+  final excludeEnv = _csvEnv('FANNY_GATE_EXCLUDE_TAGS');
+  final only = onlyEnv.isEmpty ? (plan?.only ?? const <String>{}) : onlyEnv;
+  final tags = tagsEnv.isEmpty ? (plan?.tags ?? const <String>{}) : tagsEnv;
+  final exclude = excludeEnv.isEmpty
+      ? (plan?.excludeTags ?? const <String>{})
+      : excludeEnv;
   final selected = [
     for (final flow in flows)
       if (!flow.hidden && !flow.excludeFromRunAll)
         if (only.isEmpty || only.contains(flow.id))
-          if (flow.hasAllTags(tags)) flow,
+          if (_flowMatchesTags(flow.tags, tags, exclude)) flow,
   ]..sort((a, b) => a.id.compareTo(b.id));
   if (!applyShard) return selected;
-  final shard = _parseShard(Platform.environment['FANNY_GATE_SHARD']);
+  final shardRaw = Platform.environment['FANNY_GATE_SHARD'];
+  final shard = _parseShard(
+    (shardRaw == null || shardRaw.trim().isEmpty) ? plan?.shard : shardRaw,
+  );
   if (shard == null) return selected;
   final (index, total) = shard;
   return [
     for (var i = 0; i < selected.length; i++)
       if (i % total == index - 1) selected[i],
   ];
+}
+
+bool _flowMatchesTags(
+  Iterable<String> tags,
+  Set<String> require,
+  Set<String> exclude,
+) {
+  final have = tags.toSet();
+  if (require.isNotEmpty && !require.every(have.contains)) return false;
+  if (exclude.isNotEmpty && exclude.any(have.contains)) return false;
+  return true;
+}
+
+class _GatePlan {
+  _GatePlan({
+    required this.only,
+    required this.tags,
+    required this.excludeTags,
+    this.shard,
+  });
+
+  final Set<String> only;
+  final Set<String> tags;
+  final Set<String> excludeTags;
+  final String? shard;
+}
+
+_GatePlan? _gatePlan() {
+  final name = Platform.environment['FANNY_GATE_PLAN']?.trim() ?? '';
+  if (name.isEmpty) return null;
+  final path =
+      Platform.environment['FANNY_GATE_PLANS']?.trim().isNotEmpty == true
+      ? Platform.environment['FANNY_GATE_PLANS']!.trim()
+      : 'fanny.plans.json';
+  final file = File(path);
+  if (!file.existsSync()) {
+    throw StateError(
+      'FANNY_GATE_PLAN=\$name but there is no plans file at \$path.',
+    );
+  }
+  final decoded = jsonDecode(file.readAsStringSync());
+  final plans = decoded is Map ? decoded['plans'] : null;
+  final body = plans is Map ? plans[name] : null;
+  if (body is! Map) {
+    throw StateError('No plan named "\$name" in \$path.');
+  }
+  Set<String> names(Object? raw) {
+    if (raw is String) {
+      return raw
+          .split(',')
+          .map((part) => part.trim())
+          .where((part) => part.isNotEmpty)
+          .toSet();
+    }
+    if (raw is! List) return {};
+    return {
+      for (final entry in raw)
+        if (entry != null && '\$entry'.trim().isNotEmpty) '\$entry'.trim(),
+    };
+  }
+
+  return _GatePlan(
+    only: names(body['only']),
+    tags: names(body['tags']),
+    excludeTags: names(
+      body['excludeTags'] ?? body['exclude-tags'] ?? body['exclude_tags'],
+    ),
+    shard: body['shard'] is String ? body['shard'] as String : null,
+  );
 }
 
 Set<String> _csvEnv(String name) => (Platform.environment[name] ?? '')
