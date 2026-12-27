@@ -43,6 +43,11 @@ jobs:
       - name: Generate still PNGs
         run: flutter test test/screenshots --tags screenshots
 
+      - name: Install GIF encoders
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg gifsicle
+
       - name: Generate demo GIF
         working-directory: example
         run: flutter test test/screenshots --tags screenshots
@@ -67,7 +72,7 @@ jobs:
             Regenerate README screenshots from the screenshot harness.
 
             Stills land in `doc/images/`; the pub.dev demo GIF is refreshed at
-            `doc/fanny_demo.gif`.
+            `doc/fanny_demo.gif` from a Demo-pace `guided_tour` run (under 4 MB).
           add-paths: |
             doc/images/**
             doc/fanny_demo.gif
