@@ -43,10 +43,10 @@ void main() {
   });
 
   test('maskDeep walks maps and lists', () {
-    FannySecrets.register('tok');
+    FannySecrets.register('tokensecret');
     final masked = FannySecrets.maskDeep({
-      'curl': 'Bearer tok',
-      'items': ['tok', 1],
+      'curl': 'Bearer tokensecret',
+      'items': ['tokensecret', 1],
     });
     expect(masked, {
       'curl': 'Bearer ${FannySecrets.redacted}',
@@ -59,5 +59,12 @@ void main() {
     FannySecrets.register('   ');
     expect(FannySecrets.isEmpty, isTrue);
     expect(FannySecrets.mask('x'), 'x');
+  });
+
+  test('values shorter than minLength are ignored', () {
+    FannySecrets.register('abc');
+    expect(FannySecrets.isEmpty, isTrue);
+    FannySecrets.register('abcd');
+    expect(FannySecrets.mask('abcd'), FannySecrets.redacted);
   });
 }

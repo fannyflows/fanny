@@ -38,6 +38,7 @@ three-step quick start, and where to go next. Everything else lives here.
 | [Host hooks](host-hooks.md) | Teaching Fanny your design system: widget types, dialogs, loaders, translations, a host-fetched catalog, the HTTP interceptor |
 | [Demo mode](demo-mode.md) | Polished walkthroughs with narration |
 | [Cucumber reports](reports.md) | Exporting a run with step results, failure screenshots and the calls each step made, and reading it as HTML |
+| [Secret masking](secrets.md) | Register secrets so JSON, JUnit, Cucumber, failure reports and exports replace them with `***` |
 | [Let a tool drive the build](service-extensions.md) | The `ext.fanny.*` service extensions an agent drives: outline, step, run, report, recording |
 | [Run your flows in CI](ci-gate.md) | Driving the catalog from `flutter test`: the five things a host wires, the gotchas, and what a gate does not cover |
 | [CI recipes](ci-recipes.md) | Drop-in gate snippets with JUnit publishing for GitLab CI, Azure DevOps, Codemagic, and Bitrise |

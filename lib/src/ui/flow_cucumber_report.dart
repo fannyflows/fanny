@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'package:fanny/src/cubit/flow_runner_state.dart';
+import 'package:fanny/src/engine/fanny_secrets.dart';
 import 'package:fanny/src/models/flow_definition.dart';
 import 'package:fanny/src/models/step_outcome.dart';
 import 'package:fanny/src/models/step_result.dart';
@@ -253,7 +254,7 @@ abstract final class FlowCucumberReport {
     };
     return {
       'duration': _duration(duration),
-      if (message != null) 'message': message,
+      if (message != null) 'message': FannySecrets.mask(message),
       'status': status,
     };
   }
@@ -291,7 +292,7 @@ abstract final class FlowCucumberReport {
     // developer asks for first -- as is the one before it that succeeded.
     if (result.curlCommands.isNotEmpty) {
       out.add({
-        'body': result.curlCommands.join('\n\n'),
+        'body': FannySecrets.mask(result.curlCommands.join('\n\n')),
         'contentEncoding': 'IDENTITY',
         'fileName': '${_slug(step.id)}-requests.sh',
         'mediaType': 'text/plain',

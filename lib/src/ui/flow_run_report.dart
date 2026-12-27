@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:fanny/src/cubit/flow_runner_state.dart';
+import 'package:fanny/src/engine/fanny_secrets.dart';
 import 'package:fanny/src/engine/flow_source_location.dart';
 import 'package:fanny/src/models/flow_definition.dart';
 import 'package:fanny/src/models/step_outcome.dart';
@@ -34,7 +35,9 @@ abstract final class FlowRunReport {
       'summary': _summary(steps),
     };
 
-    return const JsonEncoder.withIndent('  ').convert(payload);
+    return FannySecrets.mask(
+      const JsonEncoder.withIndent('  ').convert(payload),
+    );
   }
 
   static Map<String, dynamic> _stepPayload(

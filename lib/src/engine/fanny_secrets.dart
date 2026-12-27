@@ -37,10 +37,14 @@ abstract final class FannySecrets {
     'credential',
   };
 
+  /// Shortest value [register] accepts. Shorter strings are ignored so a
+  /// two-character password cannot punch holes through a base64 PNG.
+  static const minLength = 4;
+
   /// Registers [value] so later [mask] / [maskDeep] calls redact it.
   static void register(String value) {
     final trimmed = value.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.length < minLength) return;
     _secrets.add(trimmed);
   }
 
