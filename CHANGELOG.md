@@ -2,6 +2,8 @@
 
 ### Added
 
+- Demo run pace: human typing, tap cues, dwell, lower-third narration,
+  optional `caption`, `demoLoop`, and a clean screen while recording.
 - `ui.screenshot` captures a high-resolution named PNG during a flow for
   demos and manuals (optional caption, widget `key`, and `pixelRatio`).
 - Run-scoped `FannyNamedScreenshots` store with read/clear API for hosts and

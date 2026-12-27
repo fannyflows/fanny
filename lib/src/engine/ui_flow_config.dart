@@ -10,6 +10,9 @@ enum UiFlowPace {
 
   /// Skip artificial delays; still wait for real UI / network.
   fast,
+
+  /// Polished live demo: human typing, tap cues, dwell, narration.
+  demo,
 }
 
 /// Runtime knobs for in-app UI flows (Fanny flow).
@@ -30,33 +33,55 @@ class UiFlowConfig {
 
   static bool get isFast => pace.value == UiFlowPace.fast;
 
+  static bool get isDemo => pace.value == UiFlowPace.demo;
+
   /// Ring appears and the action runs while it is still visible.
-  static Duration get highlightLeadIn =>
-      isFast ? Duration.zero : const Duration(milliseconds: 160);
+  static Duration get highlightLeadIn {
+    if (isFast) return Duration.zero;
+    if (isDemo) return const Duration(milliseconds: 280);
+    return const Duration(milliseconds: 160);
+  }
 
   /// Fade after the action. Does not block the next step.
-  static Duration get highlightFadeOut => isFast
-      ? const Duration(milliseconds: 80)
-      : const Duration(milliseconds: 140);
+  static Duration get highlightFadeOut {
+    if (isFast) return const Duration(milliseconds: 80);
+    if (isDemo) return const Duration(milliseconds: 200);
+    return const Duration(milliseconds: 140);
+  }
 
   /// Default wait for a key/text/type to appear.
   static Duration waitTimeout = const Duration(seconds: 15);
 
   /// Cap for the post-action settle (loaders / route change).
-  static Duration get settleTimeout =>
-      isFast ? const Duration(milliseconds: 600) : const Duration(seconds: 2);
+  static Duration get settleTimeout {
+    if (isFast) return const Duration(milliseconds: 600);
+    if (isDemo) return const Duration(seconds: 3);
+    return const Duration(seconds: 2);
+  }
 
   /// Stable frames required before settle returns.
   static int get settleStableFrames => isFast ? 1 : 2;
 
   /// Delay between settle polls.
-  static Duration get settlePollInterval => isFast
-      ? const Duration(milliseconds: 16)
-      : const Duration(milliseconds: 40);
+  static Duration get settlePollInterval {
+    if (isFast) return const Duration(milliseconds: 16);
+    return const Duration(milliseconds: 40);
+  }
 
   /// Scroll animation when bringing a match on screen.
-  static Duration get ensureVisibleDuration =>
-      isFast ? Duration.zero : const Duration(milliseconds: 200);
+  static Duration get ensureVisibleDuration {
+    if (isFast) return Duration.zero;
+    if (isDemo) return const Duration(milliseconds: 480);
+    return const Duration(milliseconds: 200);
+  }
+
+  /// Pause after a visual action so the result is readable in Demo.
+  static Duration get actionDwell =>
+      isDemo ? const Duration(milliseconds: 700) : Duration.zero;
+
+  /// Delay between characters when Demo types into a field.
+  static Duration get typeCharInterval =>
+      isDemo ? const Duration(milliseconds: 40) : Duration.zero;
 
   /// When false (Fast), skip success / before PNGs.
   static bool get captureSuccessScreenshots => !isFast;
@@ -102,15 +127,25 @@ class UiFlowConfig {
   /// Ghost finger + live step captions during [UiFlowPace.follow].
   ///
   /// Defaults to true. Fast pace always skips the overlay regardless of
-  /// this flag, so CI / gate runs stay overhead-free. The live HUD can
-  /// flip this mid-run; [configure] sets the value restored by
-  /// [resetGhostFinger].
+  /// this flag, so CI / gate runs stay overhead-free. Demo always shows the
+  /// tap indicator. The live HUD can flip this mid-run; [configure] sets the
+  /// value restored by [resetGhostFinger].
   static final ValueNotifier<bool> showGhostFinger = ValueNotifier(true);
 
   static bool _defaultShowGhostFinger = true;
 
-  /// True when Follow pace should paint the ghost finger and captions.
-  static bool get ghostFingerActive => !isFast && showGhostFinger.value;
+  /// True when Follow (toggle on) or Demo should paint the ghost finger.
+  static bool get ghostFingerActive =>
+      isDemo || (pace.value == UiFlowPace.follow && showGhostFinger.value);
+
+  /// When true and pace is Demo, a finished flow restarts from the first step.
+  ///
+  /// Hosts set this before launching a run (`UiFlowConfig.demoLoop = true`).
+  /// Ignored for Follow and Fast. Stop ends the loop.
+  static bool demoLoop = false;
+
+  /// Lower-third narration text while a Demo step is running; null otherwise.
+  static final ValueNotifier<String?> demoNarration = ValueNotifier(null);
 
   /// Leaves Fanny flow (and Developer when needed) before the HUD appears.
   /// Portal should use Routemaster; the app can use [Navigator.pop].
@@ -136,6 +171,7 @@ class UiFlowConfig {
     bool? retryTapIfNoChange,
     double? hudOpacity,
     bool? showGhostFinger,
+    bool? demoLoop,
     Future<void> Function(BuildContext context)? leaveRunnerShell,
     Future<void> Function()? resetToHome,
     void Function(BuildContext context)? reopenFannyFlow,
@@ -157,6 +193,9 @@ class UiFlowConfig {
     if (showGhostFinger != null) {
       _defaultShowGhostFinger = showGhostFinger;
       UiFlowConfig.showGhostFinger.value = showGhostFinger;
+    }
+    if (demoLoop != null) {
+      UiFlowConfig.demoLoop = demoLoop;
     }
     if (leaveRunnerShell != null) {
       UiFlowConfig.leaveRunnerShell = leaveRunnerShell;
@@ -180,6 +219,12 @@ class UiFlowConfig {
   /// Restores [showGhostFinger] last passed to [configure] (or true).
   static void resetGhostFinger() {
     showGhostFinger.value = _defaultShowGhostFinger;
+  }
+
+  /// Clears Demo narration and loop flag after a HUD session.
+  static void resetDemoRunOptions() {
+    demoNarration.value = null;
+    demoLoop = false;
   }
 }
 

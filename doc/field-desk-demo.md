@@ -15,6 +15,7 @@ short caption for the step that is about to run. Both are controlled by
 | --- | --- | --- |
 | **Follow** | Yes, when `showGhostFinger` is on | Yes, when `showGhostFinger` is on |
 | **Fast** | Never | Never |
+| **Demo** | Always (tap cue) | Lower-third narration — see [Demo mode](demo-mode.md) |
 
 Fast always skips the overlay, so CI / gate runs stay overhead-free even if
 the flag is left on. The live HUD **Tools** panel (Ghost finger **Off / On**)
