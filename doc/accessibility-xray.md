@@ -84,8 +84,9 @@ Touch-target and missing-label checks use only the semantics tree and
 geometry. They do **not** call `RenderView.debugLayer`, so they work in
 Flutter web release builds.
 
-Contrast needs a pixel capture. When capture is unavailable (common on web
-release), Fanny sets `contrastChecked: false`, fills
+Contrast needs a pixel capture. Fanny reads the `FannyCaptureHost` boundary
+when present (release-safe) and falls back to `RenderView.debugLayer`. When
+neither is available, Fanny sets `contrastChecked: false`, fills
 `contrastSkippedReason`, and still reports touch/label findings.
 
 ## HUD Accessibility X-Ray
@@ -101,6 +102,8 @@ paints color-coded boxes:
 | Amber | Low contrast |
 
 The summary panel shows counts by category (tap a chip to hide/show that
-kind), a scrollable issue list, **Rescan**, and **Close**. Selecting an
-issue emphasizes its box. Inspect and X-Ray are mutually exclusive; switch
-them from **Tools**. Time Machine opens from **View results**, not Tools.
+kind), a scrollable issue list, **Rescan**, and **Close X-Ray**. You can also
+leave X-Ray via **Exit overlay** (`×`) on the HUD bar or **Exit A11y X-Ray** in
+**Tools**. Selecting an issue emphasizes its box. Inspect and X-Ray are
+mutually exclusive; switch them from **Tools**. Time Machine opens from
+**View results**, not Tools.

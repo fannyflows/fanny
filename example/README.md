@@ -5,13 +5,13 @@ Sign in, triage the board, open a job, book a visit, clear the inbox, flip
 the automation lab switches: every screen exists so a `ui.*` step has
 something real to drive.
 
-Tap **Run automations** in the app bar to open the flow runner. The app
-opens in dark mode and in **Follow** pace, so the HUD is easy to watch
-(Settings flips both). On the login screen, **Watch Fanny work** starts Run
-all from the starter card (the sole Fanny entry there); **Break the app** on
-that card or in the signed-in header opens the failure lab (broken layout,
-flaky sync, offline) without hunting in Settings — see
-[`doc/field-desk-demo.md`](../doc/field-desk-demo.md).
+Once signed in, tap **Run automations** (**Automations** on compact screens)
+in the app bar to open the flow runner. The app opens in dark mode and in
+**Follow** pace, so the HUD is easy to watch (Settings flips both). On the
+login screen, **Watch Fanny work** starts Run all from the starter card (the
+sole Fanny entry there); **Break the app** on that card or in the signed-in
+header opens the failure lab (broken layout, flaky sync, offline) without
+hunting in Settings — see [`doc/field-desk-demo.md`](../doc/field-desk-demo.md).
 Demo credentials: `ada@field.test` / `field-note`.
 
 ```bash
@@ -28,7 +28,7 @@ Live demo: https://lovemydocs.github.io/fanny/
 | **Board** | `searchField` filter, `laneOpen` / `laneDone` drag, `siteField` dropdown, `noteField`, `doneButton` → `AppDialog` → `doneLabel`, `siteButton` to the Site page |
 | **Schedule** | ISO-labelled day strip (`day_0`…), `visitDateField`, `visitSlotField`, `visitRefField`, `bookVisitButton`, `visitLabel` |
 | **Inbox** | rows with a shared `archiveMessage` label, `archiveAllButton`, `inboxCount`, `inboxEmpty` |
-| **Settings** | language, dark mode, Fanny HUD preset, flow pace, and the **automation lab** (`brokenLayoutSwitch`, `flakySyncSwitch`, `offlineSwitch`, `hostCatalogSwitch`) |
+| **Settings** | language, dark mode, flow pace, and the **automation lab** (`brokenLayoutSwitch`, `flakySyncSwitch`, `offlineSwitch`, `hostCatalogSwitch`) |
 | **Job detail** | `AppLoader` → summary, star by `icon`, `nextStepButton` checklist, `completeButton` that only enables when the checklist is done, Parts/History tabs, `photoStrip` |
 | **Site** | `contactNameField`, `addContactButton`, long-press a row for `leadBadge_*`, `ui.back` |
 
@@ -47,6 +47,8 @@ app does once:
 - `UiDriver.loaderTest` → steps settle only once `AppLoader` is gone
 - `UiDriver.iconResolver` → `{"icon": "starFilled"}` resolves through `AppIcons`
 - `UiTextResolver.lookup` → `{"l10n": "action.markDone"}` in English or Spanish
+- `UiTextResolver.keyForText` → Finder inspector reverse-lookup for `l10n` candidates
+- `FannyCaptureHost` → release-safe step frames for Time Machine on home and pushed routes
 - `UiDriver.dialogTypeNames` → `finish_job` names `AppDialog` in
   `ui.confirmDialog`
 - `FannyAssets.extraCatalog` → host-owned flows with a **Host** chip, or a
@@ -70,8 +72,9 @@ app does once:
 | `schedule_visit` | schedule | `$today+2d` as finder and as typed text, `$timestamp`, `$today-1d.day` |
 | `flaky_sync` | sync | `retry: 2` over a handler that fails twice → reported as flaky |
 | `i18n_switch` | i18n | finds controls by `l10n` key in Spanish, `ignoreCase`, `alwaysRun` restore |
-| `theme_tour` | theme | dark mode + Fanny terminal preset, audits in the dark |
+| `theme_tour` | theme | dark mode toggle and layout audits in the dark |
 | `audit_overflow` | quality | breaks the layout on purpose; the step that overflows fails with the framework error (`excludeFromRunAll`) |
+| `cucumber_failure_demo` | quality | intentional login assertion failure with before/after screenshots for Cucumber export (`excludeFromRunAll`) |
 | `ask_for_note` | board | `ui.ask` / `ui.confirm` — needs a person, so `excludeFromRunAll` |
 | `check_in_guest` | site | navigate, `longPress`, `readText`, `ui.back`, `waitUntilGone` |
 | `login_missing` / `login_wrong` | auth | error paths |
@@ -79,8 +82,9 @@ app does once:
 | `load_catalog` / `http_session` | network | DummyJSON products + JSONPlaceholder with cURL on each step |
 | `host_smoke` | general | only exists in the host catalog (Settings → Host catalog) |
 
-**Run All** skips `ask_for_note` (needs typing) and `audit_overflow` (fails on
-purpose), so a full run needs nobody at the keyboard.
+**Run All** skips `ask_for_note` (needs typing), `audit_overflow` (fails on
+purpose), and `cucumber_failure_demo` (fails on purpose for report export), so
+a full run needs nobody at the keyboard.
 
 ## Automation lab
 

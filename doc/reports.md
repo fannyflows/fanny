@@ -95,8 +95,9 @@ the browser; device builds write it to a temp file.
    [**Cucumber screenshots (fails on purpose)**](../example/assets/dev_flows/cucumber_failure_demo.json)
    in the **Quality** domain. Tap **Run**, in **Follow** pace.
 2. The flow taps **Sign in** with an empty email and deliberately fails an
-   assertion. Choose **View results** and open the failed step to compare
-   the login screen before and after the validation message.
+   assertion. Choose **View results** and tap the failed step row to open
+   **Time Machine** at that step, then flip **Before / After** to compare the
+   login screen before and after the validation message.
 3. Choose **Cucumber** to export the NDJSON, then convert it to HTML to
    see the screenshots attached to the failed step.
 

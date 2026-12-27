@@ -36,7 +36,8 @@ A brief **Copied** confirmation appears on the chip you pressed.
 
 ## Exit
 
-Tap **Exit Inspect** on the HUD (or **Exit Inspect** again from **Tools**), or
-the close control on the inspector card. The overlay clears and the normal HUD
-returns. Inspect and Accessibility X-Ray are mutually exclusive; switch between
-them from **Tools**. Time Machine opens from **View results**, not Tools.
+Tap **Exit overlay** (`×`) on the HUD bar, **Exit Inspect** from **Tools**, or
+the **Exit Inspect** close button on the inspector card. The overlay clears and
+the normal HUD returns. Inspect and Accessibility X-Ray are mutually exclusive;
+switch between them from **Tools**. Time Machine opens from **View results**,
+not Tools.
