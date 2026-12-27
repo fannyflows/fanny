@@ -92,6 +92,10 @@ void main() {
             'quarantined flows run and report without failing the build',
         'FANNY_GATE_FAIL_ON_FLAKY':
             'strict CI runs can fail when a step only passes after retry',
+        'FANNY_GATE_FAIL_ON_REPAIR':
+            'strict CI runs can fail when a step suggested a selector repair',
+        'selector-repairs.patch':
+            'failed finders export a unified patch for git apply',
       };
 
       final missing = [

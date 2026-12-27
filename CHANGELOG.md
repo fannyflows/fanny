@@ -36,6 +36,7 @@
 - Finders can match [`leftOf` / `rightOf`](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md#find-widgets), `checked` and `selected` state, and `textRegex` patterns. An invalid `textRegex` fails the step.
 - [`fanny_ci`](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md#on-a-real-device) and the GitHub Action accept `--exclude-tag` and named plans, and `fanny_ci` can append `--history` and re-run on save with `--watch`.
 - Claude Code can install the four skills from this repository: [Claude Code plugin](https://github.com/lovemydocs/fanny/blob/main/doc/claude-code-plugin.md).
+- Gate and `fanny_ci` export `selector-repairs.json` / `selector-repairs.patch` when a failed step suggested a repair (`--repair-patch`, `--apply-repairs`, `--fail-on-repair`; see [CI recipes](https://github.com/lovemydocs/fanny/blob/main/doc/ci-recipes.md#selector-repairs-in-ci)).
 
 ## 1.8.0
 

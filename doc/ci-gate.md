@@ -214,9 +214,11 @@ it to a comma-separated list of ids while you debug one flow.
 | `FANNY_GATE_EXCLUDE_TAGS=slow` | Skip flows that carry any listed tag |
 | `FANNY_GATE_PLAN=smoke` | Use `tags`, `excludeTags`, `only`, and `shard` from a named plan in `fanny.plans.json` (or `FANNY_GATE_PLANS`). A set gate variable replaces that field |
 | `FANNY_GATE_SHARD=i/n` | Run shard `i` of `n` (1-based, round-robin on the sorted runnable list) |
-| `FANNY_REPORT_DIR=path` | Write per-flow `<id>.json`, consolidated `junit.xml`, `cucumber.ndjson`, and `batch.json` |
+| `FANNY_REPORT_DIR=path` | Write per-flow `<id>.json`, consolidated `junit.xml`, `cucumber.ndjson`, `batch.json`, and when a step suggested a repair also `selector-repairs.json` / `selector-repairs.patch` |
 | `FANNY_GATE_QUARANTINE=a,b` | Run the listed flows and include them in reports without failing the build |
 | `FANNY_GATE_FAIL_ON_FLAKY=1` | Fail when any step passes only after retry |
+| `FANNY_GATE_FAIL_ON_REPAIR=1` | Fail when any failed step suggested a selector repair |
+| `FANNY_GATE_APPLY_REPAIRS=1` | Write repaired finders into the flow JSON files when exporting repairs |
 
 ## On a real device
 
@@ -264,8 +266,13 @@ after retry. `--watch` re-runs the selection after the flow directory
 for edits to settle, and stops on Ctrl-C. The running app has to see the
 saved catalog. Pass `--fail-on-flaky` (or
 `FANNY_GATE_FAIL_ON_FLAKY=1` in the widget-test gate) to fail when any step
-passed only after retry. Exit code 0 means every flow passed; 1 means a
-failure; 2 means a usage error.
+passed only after retry. When a failed step includes a `selectorRepair`
+suggestion, `--report-dir` also writes `selector-repairs.json` and a unified
+`selector-repairs.patch` (`git apply`); `--repair-patch`, `--apply-repairs`,
+and `--fail-on-repair` control the path, whether to rewrite the flow files,
+and whether to fail when a repair was suggested — see
+[Selector repairs in CI](ci-recipes.md#selector-repairs-in-ci). Exit code 0
+means every flow passed; 1 means a failure; 2 means a usage error.
 
 ```json
 {
@@ -363,6 +370,8 @@ steps, and uploads the report directory as a workflow artifact.
 | `shard` | `''` | 1-based round-robin shard `i/n` |
 | `quarantine` | `''` | Comma-separated non-blocking flow ids (`mode: gate`) |
 | `fail-on-flaky` | `'false'` | Fail when any step passes only after retry |
+| `fail-on-repair` | `'false'` | Fail when a failed step suggested a selector repair |
+| `apply-repairs` | `'false'` | Write repaired finders into flow JSON files |
 | `timeout` | `'180'` | Per-flow timeout in seconds (`mode: device`) |
 | `report-dir` | `build/fanny-reports` | Report output directory |
 | `artifact-name` | `fanny-reports` | Workflow artifact name |
@@ -370,7 +379,8 @@ steps, and uploads the report directory as a workflow artifact.
 
 ### Outputs
 
-`report-dir`, `html-report`, `junit-report`, `passed`, `failed`, and `flaky`.
+`report-dir`, `html-report`, `junit-report`, `passed`, `failed`, `flaky`,
+`repaired-count`, and `repair-patch`.
 
 ## Other CI providers
 
