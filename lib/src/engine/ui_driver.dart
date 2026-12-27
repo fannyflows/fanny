@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:fanny/src/engine/a11y_auditor.dart';
 import 'package:fanny/src/engine/flow_token_resolver.dart';
 import 'package:fanny/src/engine/selector_repair.dart';
 import 'package:fanny/src/engine/ui_flow_config.dart';
@@ -1423,6 +1424,88 @@ class UiDriver {
     };
   }
 
+  /// Accessibility audit of the current screen (touch targets, labels,
+  /// optional contrast).
+  ///
+  /// Walks the live [SemanticsNode] tree with geometry from visible
+  /// [RenderBox]es. Contrast sampling needs a pixel capture; when none is
+  /// available (typical web release), contrast is skipped and reported in
+  /// the result without failing for that reason alone.
+  ///
+  /// [failOnError] (default true) throws when any issue is found — same
+  /// convention as [auditScreen]. [failOnIssues] is accepted as an alias.
+  static Future<Map<String, dynamic>> auditA11y(
+    Map<String, dynamic> params,
+  ) async {
+    final failOnError =
+        params['failOnError'] as bool? ??
+        params['failOnIssues'] as bool? ??
+        true;
+    final options = A11yAuditOptions.fromParams(params);
+
+    await _awaitIfPaused();
+    await _settleUi();
+
+    final semanticsHandle = SemanticsBinding.instance.ensureSemantics();
+    try {
+      _flushSemanticsNow();
+
+      A11yPixelBuffer? pixels;
+      String? captureNote;
+      if (options.checkContrast &&
+          options.allows(A11yIssueKind.lowContrast)) {
+        final rgba = await _captureRgba();
+        if (rgba != null) {
+          pixels = rgba;
+        } else {
+          captureNote =
+              'No pixel capture available (contrast skipped; '
+              'touch targets and labels still checked)';
+        }
+      }
+
+      final report = A11yAuditor.scan(
+        options: options,
+        pixels: pixels,
+        holdSemantics: false,
+      );
+      final payload = <String, dynamic>{
+        'status': 'ok',
+        'action': 'auditA11y',
+        ...report.toJson(),
+      };
+      if (captureNote != null && report.contrastSkippedReason == null) {
+        payload['contrastSkippedReason'] = captureNote;
+        payload['contrastChecked'] = false;
+      }
+
+      if (failOnError && report.findings.isNotEmpty) {
+        final lines = report.findings
+            .map((f) => '  - [${f.kindLabel}] ${f.message}')
+            .join('\n');
+        throw StateError(
+          'ui.auditA11y found ${report.findings.length} issue(s):\n$lines',
+        );
+      }
+      return payload;
+    } finally {
+      semanticsHandle.dispose();
+    }
+  }
+
+  /// Build the semantics tree immediately after [ensureSemantics].
+  static void _flushSemanticsNow() {
+    void visit(PipelineOwner owner) {
+      owner.flushSemantics();
+      owner.visitChildren(visit);
+    }
+
+    visit(RendererBinding.instance.rootPipelineOwner);
+    for (final view in RendererBinding.instance.renderViews) {
+      view.owner?.flushSemantics();
+    }
+  }
+
   /// Scroll a scrollable until [finder] is visible (lazy lists included).
   static Future<Map<String, dynamic>> scrollUntilVisible(
     Map<String, dynamic> params,
@@ -2244,21 +2327,53 @@ class UiDriver {
 
   static Future<Uint8List?> _capturePng({double pixelRatio = 1.0}) async {
     try {
-      final views = RendererBinding.instance.renderViews;
-      if (views.isEmpty) return null;
-      final renderView = views.first;
-      final layer = renderView.debugLayer;
-      if (layer is! OffsetLayer) return null;
-      final image = await layer.toImage(
-        renderView.paintBounds,
-        pixelRatio: pixelRatio,
-      );
+      final image = await _captureUiImage(pixelRatio: pixelRatio);
+      if (image == null) return null;
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       return bytes?.buffer.asUint8List();
     } catch (_) {
       return null;
     }
+  }
+
+  /// Raw RGBA capture for a11y contrast. Null when [RenderView.debugLayer]
+  /// is unavailable (profile / many release web builds).
+  static Future<A11yPixelBuffer?> _captureRgba({
+    double pixelRatio = 1.0,
+  }) async {
+    try {
+      final image = await _captureUiImage(pixelRatio: pixelRatio);
+      if (image == null) return null;
+      final bytes = await image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      );
+      final width = image.width;
+      final height = image.height;
+      image.dispose();
+      if (bytes == null) return null;
+      return A11yPixelBuffer(
+        width: width,
+        height: height,
+        bytes: bytes,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<ui.Image?> _captureUiImage({
+    double pixelRatio = 1.0,
+  }) async {
+    final views = RendererBinding.instance.renderViews;
+    if (views.isEmpty) return null;
+    final renderView = views.first;
+    final layer = renderView.debugLayer;
+    if (layer is! OffsetLayer) return null;
+    return layer.toImage(
+      renderView.paintBounds,
+      pixelRatio: pixelRatio,
+    );
   }
 
   static List<String> _collectVisibleKeys() {

@@ -14,6 +14,7 @@ install it, and a first flow in five steps. Everything else lives here.
 | [Worked examples](ai-flow-examples.md) | Four journeys end to end, including a step that misses and gets fixed |
 | [Record a flow](recording.md) | Tapping through the app instead of describing it, and handing the recording to a model |
 | [Finder inspector](finder-inspector.md) | Loupe in the HUD: tap a widget, read ranked finders, copy `ui.tap` / `ui.waitFor` / `ui.readText` |
+| [Accessibility X-Ray](accessibility-xray.md) | `ui.auditA11y` and the HUD overlay for touch targets, labels, and contrast |
 
 ## Writing and running steps
 

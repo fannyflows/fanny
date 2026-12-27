@@ -524,6 +524,7 @@ a real browser. What neither route gives you is platform channels: see
 | [Worked examples](https://github.com/lovemydocs/fanny/blob/main/doc/ai-flow-examples.md) | Four journeys end to end |
 | [Record a flow](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md) | Tap through the app instead of describing it, then hand it to a model |
 | [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) | HUD loupe: tap a widget, read finders, copy `ui.tap` / `ui.waitFor` / `ui.readText` |
+| [Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md) | `ui.auditA11y` and the HUD overlay for touch targets, labels, and contrast |
 | [Flow reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) | Every `ui.*` action, finders, `require` / `expect`, evidence, `$` interpolation, and the 21 lint rules |
 | [Host hooks](https://github.com/lovemydocs/fanny/blob/main/doc/host-hooks.md) | Your design system: widget types, dialogs, loaders, translations, a host catalog, the HTTP interceptor |
 | [Cucumber reports](https://github.com/lovemydocs/fanny/blob/main/doc/reports.md) | Export a run with failure screenshots and the calls each step made, and read it as HTML |
@@ -570,7 +571,8 @@ English and Spanish, and `FannyAssets.extraCatalog` for the **Host** badge.
 
 Around 20 flows cover the surface: `repeat`, `retry`, `continueOnFail`,
 `alwaysRun` cleanup, `when.platform` / `when.visible`, `ui.auditScreen`,
-finders by `icon` / `label` / `below`, and `$today+2d` / `$timestamp`.
+`ui.auditA11y`, finders by `icon` / `label` / `below`, and `$today+2d` /
+`$timestamp`.
 Settings has an **automation lab** (broken layout, flaky sync, offline, host
 catalog) so the failure paths are reproducible on demand.
 
