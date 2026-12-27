@@ -1,76 +1,42 @@
-## Unreleased
+## 1.8.0
 
 ### Added
 
-- Configurable flow catalog folders: `FannyAssets.setPrefixes` /
+- Configurable flow catalog folders (`FannyAssets.setPrefixes` /
   `UiFlowConfig.configure(flowFolders:)`, optional pubspec `fanny: flows:`,
-  and `fanny_lint` / CI resolution when no path is given. Default remains
-  `assets/dev_flows/`. See [Flow catalog folders](https://github.com/lovemydocs/fanny/blob/main/doc/flow-folders.md).
+  and CLI / CI resolution when no path is given). Default remains
+  `assets/dev_flows/`.
+- Demo run pace: human typing, tap cues, dwell, lower-third narration,
+  optional `caption`, `demoLoop`, and a clean screen while recording.
+- `ui.screenshot` for named high-resolution captures; run-scoped
+  `FannyNamedScreenshots` with Export → Screenshots.
+- `fanny_ci` CLI for live device runs over the VM Service, plus a reusable
+  GitHub Action (`ci-action/`) and CI recipes for GitLab, Azure, Codemagic,
+  and Bitrise.
+- Optional flow `tags` with `--tag` / `FANNY_GATE_TAGS` / `ext.fanny.runAll`
+  filters; gate template options for shard, report export, quarantine, and
+  fail-on-flaky; consolidated batch JUnit with flaky markers.
+- Recording export: `ext.fanny.step` calls are captured while recording runs;
+  `ext.fanny.recording action=export` returns a named, lint-checked catalog.
 
 ### Fixed
 
-- Switching pace mid-run (Tools → Pace → Fast or Follow) no longer freezes the
-  walkthrough: the ghost finger stops cleanly instead of leaving a stuck pulse
-  that halted the next step.
-- Time Machine records one after-step screenshot in Follow and Fast (including
-  `app.*` host hooks), with a bounded capture timeout; Demo stays capture-free.
-  Empty frames show a neutral “no screenshot” placeholder.
-- Selecting Demo pace (or starting Start demo) clears a stuck HUD pause so
-  the run cannot look frozen with the resume control hidden.
-- Demo pace no longer freezes on Mobile Safari: ghost/highlight overlays no
-  longer schedule frames forever, frame waits have a timer escape, Demo steps
-  have a 45s ceiling, and the Pages deploy builds with `--pwa-strategy=none`
-  plus an unregister shim so Safari drops stale service-worker caches.
+- Switching pace mid-run (Fast / Follow) no longer freezes the walkthrough.
+- Time Machine records after-step screenshots in Follow and Fast (including
+  `app.*` hooks); Demo stays capture-free.
+- Selecting Demo pace clears a stuck HUD pause; Demo no longer freezes on
+  Mobile Safari (overlay frame waits, step ceiling, Pages PWA cache shim).
 
 ### Changed
 
-- README is a short intro (~170 lines); longer sections moved to `doc/`
-  (why Fanny, write flows with AI, MCP, HUD controls).
-- README leads with “Explore with AI. Replay without it.”: an agent writes
-  flows on the live app; HUD and CI replay them as plain JSON with no model.
-- README / pub.dev demo GIF records the full Demo-pace Guided tour from
-  sign-in through the final dashboard step (under 4 MB).
-- Watch Fanny work card: Start demo stays the primary full-width action;
-  All flows is a secondary entry that opens the Fanny panel/HUD without
+- README is a short intro; longer sections live under `doc/`. Leads with
+  “Explore with AI. Replay without it.” Demo GIF covers the full Guided tour.
+- Watch Fanny work: Start demo is primary; All flows opens the panel without
   launching Run all.
-
-### Added
-
-- `ext.fanny.step` calls are recorded while a recording runs, with stable
-  finders and optional `expect` checks. `ext.fanny.recording action=export`
-  returns the recording as a named, lint-checked catalog.
-
-- CI recipes for GitLab CI, Azure DevOps, Codemagic, and Bitrise in
-  `doc/ci-recipes.md`.
-- Reusable composite GitHub Action at `ci-action/action.yml` supporting `gate`
-  and `device` modes, Cucumber HTML conversion, `$GITHUB_STEP_SUMMARY` tables,
-  PR annotations for failing/flaky steps, and artifact upload.
-- Optional flow `tags` (schema + lint `invalid-tags`) with `--tag` /
-  `FANNY_GATE_TAGS` / `ext.fanny.runAll tag=` filters that keep flows carrying
-  every listed tag.
-- `fanny_gate` template environment options: `FANNY_GATE_SHARD=i/n`,
-  `FANNY_REPORT_DIR` (exports per-flow JSON, `junit.xml`, `cucumber.ndjson`,
-  and `batch.json`), and `FANNY_GATE_QUARANTINE`.
-- Consolidated batch JUnit (`FlowJunitReport.forBatch`, `ext.fanny.report`
-  `format=junit`, and `fanny_ci --junit` writing `junit.xml`) with flaky step
-  markers and `--fail-on-flaky` / `FANNY_GATE_FAIL_ON_FLAKY`.
-- `fanny_ci` CLI to run the catalog against a live app over the VM Service
-  (`--vm-service-uri` / `--vm-service-uri-file`, `--only`, `--report-dir`,
-  `--junit`, `--cucumber` with evidence extraction).
-- Demo run pace: human typing, tap cues, dwell, lower-third narration,
-  optional `caption`, `demoLoop`, and a clean screen while recording.
-- `ui.screenshot` captures a high-resolution named PNG during a flow for
-  demos and manuals (optional caption, widget `key`, and `pixelRatio`).
-- Run-scoped `FannyNamedScreenshots` store with read/clear API for hosts and
-  tests; View results → Export → Screenshots writes PNGs plus a manifest
-  through `UiFlowConfig.exportRunFile`. Not attached to Time Machine,
-  Cucumber, JSON, or JUnit.
-- Guided tour demo captures named screenshots at board, dashboard, and
-  tour complete for Export → Screenshots.
 
 ### Docs
 
-- README: production access gating, and one-set-of-flows four uses.
+- Production access gating and one-set-of-flows four uses in the README.
 
 ## 1.7.0
 

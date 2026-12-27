@@ -503,7 +503,7 @@ dart pub publish --dry-run
 ```
 
 `fanny_mcp` depends on [`dart_mcp`](https://pub.dev/packages/dart_mcp)
-and declares [`fanny`](https://pub.dev/packages/fanny) `^1.7.0` as the
+and declares [`fanny`](https://pub.dev/packages/fanny) `^1.8.0` as the
 companion release it targets (it talks to Fanny over the VM Service; it
 does not import `package:fanny`). In this monorepo,
 `pubspec_overrides.yaml` points at the local Fanny package so `dart pub

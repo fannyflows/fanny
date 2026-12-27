@@ -17,7 +17,7 @@ tells you which one is missing.
 
 ```yaml
 dependencies:
-  fanny: ^1.7.0
+  fanny: ^1.8.0
 ```
 
 **Not `dev_dependencies`.** The runner is a page the app imports, so a

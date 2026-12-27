@@ -10,7 +10,7 @@ in an asset folder, and push one page from your debug menu.
 
 ```yaml
 dependencies:
-  fanny: ^1.7.0
+  fanny: ^1.8.0
 ```
 
 It belongs in `dependencies`, not `dev_dependencies`: the runner is a page of
@@ -73,7 +73,7 @@ Fanny pops its own page, floats a HUD over your live screens, drives them,
 and pushes itself back when the run ends.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/flow-catalog.png?v=1.7.0" alt="Fanny flow catalog" width="280" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/flow-catalog.png?v=1.8.0" alt="Fanny flow catalog" width="280" />
 </p>
 
 ## 4. Key the widgets you want to drive

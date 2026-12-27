@@ -26,7 +26,7 @@ often the one that explains it.
 ## Export one flow or a batch
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/cucumber-export.png?v=1.7.0" alt="Export / Copy menu with Cucumber" width="280" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/cucumber-export.png?v=1.8.0" alt="Export / Copy menu with Cucumber" width="280" />
 </p>
 
 | What to export | Where to find it |
