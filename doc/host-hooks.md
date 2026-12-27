@@ -154,11 +154,12 @@ registry, so there it stays `--app-actions a,b`.
 ## Fanny's own look is not a hook
 
 There is nothing here for colors. Fanny is a tool a tester opens over your
-app, and it looks the same in every app it is opened in: one light chrome,
-fixed. `FannyTheme.apply`, the dark `terminal` preset and the `dialogBuilder`
-hook are gone as of 1.6.0 — a panel that looked different in every app was
-harder to recognise in a screenshot, harder to document and harder to answer
-a question about than one that always looks like itself.
+app, and it looks the same in every app it is opened in: two fixed palettes —
+light and dark — chosen from the platform brightness (`FannyPalette.of`), not
+from host-overridable tokens. `FannyTheme.apply`, the `terminal` preset and the
+`dialogBuilder` hook are gone as of 1.6.0 — a panel that looked different in
+every app was harder to recognise in a screenshot, harder to document and harder
+to answer a question about than one that always looks like itself.
 
 What the host still owns is everything that decides whether a *flow* works:
 the hooks above, the handlers, the localisation, the navigation and the

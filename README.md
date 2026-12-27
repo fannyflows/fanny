@@ -43,9 +43,10 @@
 
 <p align="center">
   <a href="https://lovemydocs.github.io/fanny/"><strong>Live demo</strong></a>
-  — Tap <strong>Automations</strong>, then <strong>Run All</strong> for the whole
-  catalog, or pick <strong>Finish job</strong> and tap <strong>Run</strong> for the
-  one below: sign-in, drag, scroll, <code>$vars</code>, dialog.
+  — Tap <strong>Watch Fanny work</strong> on the starter card to run the whole
+  catalog, or sign in, open <strong>Automations</strong>, and run
+  <strong>Finish job</strong> for the flow below: sign-in, drag, scroll,
+  <code>$vars</code>, dialog.
 </p>
 
 <p align="center">
@@ -556,8 +557,8 @@ close it.
 | --- | --- | --- |
 | Modes | **Inspect finders** | [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) |
 | Modes | **Accessibility X-Ray** | [Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md) |
-| Preferences | **Follow / Fast** | Segmented control for `UiFlowConfig.pace` |
-| Preferences | **Off / On** | Segmented control for `UiFlowConfig.showGhostFinger` (Follow only) |
+| Preferences | **Pace** (Follow / Fast) | Segmented control for `UiFlowConfig.pace` |
+| Preferences | **Ghost finger** (Off / On) | Segmented control for `UiFlowConfig.showGhostFinger` (Follow only) |
 
 Inspect and X-Ray are mutually exclusive; switch them from **Tools**.
 [Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md)
@@ -569,8 +570,9 @@ lives on **View results** (header button and step rows), not in Tools.
   thin progress bar under the header ([Field desk demo](https://github.com/lovemydocs/fanny/blob/main/doc/field-desk-demo.md#ghost-finger-and-live-hud-captions)).
 - **Step list & step detail** — expand the status row for the checklist; tap a
   step for detail, evidence, and curls.
-- **Selector Repair** — on a failed finder step, the detail sheet can offer
-  **Apply & rerun** / **Apply only** for a session-only patch
+- **Selector Repair** — on a failed finder step, the detail sheet offers
+  **Apply & rerun**, **Apply only**, and **Copy patch** (when a patch is
+  attached) for a session-only fix
   ([Selector repair](https://github.com/lovemydocs/fanny/blob/main/doc/selector-repair.md)).
 
 ## Documentation
@@ -585,9 +587,10 @@ lives on **View results** (header button and step rows), not in Tools.
 | [Write a flow with an AI model](https://github.com/lovemydocs/fanny/blob/main/doc/ai-flow-prompt.md) | The prompt, filling its blanks, what to check before you save |
 | [Worked examples](https://github.com/lovemydocs/fanny/blob/main/doc/ai-flow-examples.md) | Four journeys end to end |
 | [Record a flow](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md) | Tap through the app instead of describing it, then hand it to a model |
-| [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) | Tools → Inspect: tap a widget, read finders, copy step JSON |
+| [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) | Tools → Inspect finders: tap a widget, read finders, copy step JSON |
 | [Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md) | `ui.auditA11y` and Tools → Accessibility X-Ray overlay |
 | [Execution Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) | View results → Time Machine (header or step row) |
+| [Selector repair](https://github.com/lovemydocs/fanny/blob/main/doc/selector-repair.md) | One-tap apply of a `selectorRepair` suggestion to a session flow copy |
 | [Flow reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) | Every `ui.*` action, finders, `require` / `expect`, evidence, `$` interpolation, and the 21 lint rules |
 | [Host hooks](https://github.com/lovemydocs/fanny/blob/main/doc/host-hooks.md) | Your design system: widget types, dialogs, loaders, translations, a host catalog, the HTTP interceptor |
 | [Cucumber reports](https://github.com/lovemydocs/fanny/blob/main/doc/reports.md) | Export a run with failure screenshots and the calls each step made, and read it as HTML |
@@ -634,8 +637,7 @@ English and Spanish, and `FannyAssets.extraCatalog` for the **Host** badge.
 
 Around 20 flows cover the surface: `repeat`, `retry`, `continueOnFail`,
 `alwaysRun` cleanup, `when.platform` / `when.visible`, `ui.auditScreen`,
-`ui.auditA11y`, finders by `icon` / `label` / `below`, and `$today+2d` /
-`$timestamp`.
+finders by `icon` / `label` / `below`, and `$today+2d` / `$timestamp`.
 Settings has an **automation lab** (broken layout, flaky sync, offline, host
 catalog) so the failure paths are reproducible on demand.
 
@@ -668,8 +670,8 @@ current stable Flutter (minimum `3.32.0`).
 
 Found a bug, or a flow that cannot express what you need?
 [Open an issue](https://github.com/lovemydocs/fanny/issues) — a failing
-step's report (**Copy failure report** in the HUD) is usually all we need
-to reproduce it. Pull requests are welcome; see
+step's report (**Copy failure report** in the HUD **More actions** menu) is
+usually all we need to reproduce it. Pull requests are welcome; see
 [CONTRIBUTING.md](https://github.com/lovemydocs/fanny/blob/main/CONTRIBUTING.md).
 
 ## Try it, then read on
