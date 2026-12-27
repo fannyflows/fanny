@@ -83,6 +83,22 @@ void main() {
       expect(parsed, isA<FannyCiOptions>());
       expect((parsed as FannyCiOptions).tags, {'smoke', 'p0'});
     });
+
+    test('accepts and validates --shard', () {
+      final parsed = parseFannyCiArgs([
+        '--vm-service-uri=http://127.0.0.1:1/',
+        '--shard=2/4',
+      ]);
+      expect(parsed, isA<FannyCiOptions>());
+      expect((parsed as FannyCiOptions).shard, (2, 4));
+
+      final bad = parseFannyCiArgs([
+        '--vm-service-uri=http://127.0.0.1:1/',
+        '--shard=5/4',
+      ]);
+      expect(bad, isA<String>());
+      expect(bad, contains('--shard'));
+    });
   });
 
   group('mergeJunitDocuments', () {

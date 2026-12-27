@@ -21,6 +21,9 @@
 
 ### Added
 
+- Reusable composite GitHub Action at `ci-action/action.yml` supporting `gate`
+  and `device` modes, Cucumber HTML conversion, `$GITHUB_STEP_SUMMARY` tables,
+  PR annotations for failing/flaky steps, and artifact upload.
 - Optional flow `tags` (schema + lint `invalid-tags`) with `--tag` /
   `FANNY_GATE_TAGS` / `ext.fanny.runAll tag=` filters that keep flows carrying
   every listed tag.

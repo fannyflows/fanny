@@ -528,7 +528,9 @@ on a real build with
 [`dart run fanny:fanny_ci`](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md#on-a-real-device)
 against a running app — `flutter run`, no driver process, no test target —
 and exits non-zero with the failed step named. This repo runs that nightly in
-a real browser. What neither route gives you is platform channels: see
+a real browser. On GitHub Actions, [`lovemydocs/fanny/ci-action`](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md#github-action)
+wraps both modes with HTML reports, step summaries, PR annotations, and artifact
+uploads. What neither route gives you is platform channels: see
 [what it does not do](#what-it-does-not-do).
 
 ## HUD controls and icons

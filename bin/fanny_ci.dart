@@ -67,6 +67,7 @@ class FannyCiOptions {
     required this.vmServiceUri,
     this.only = const {},
     this.tags = const {},
+    this.shard,
     this.timeout = const Duration(seconds: 180),
     this.reportDir,
     this.junit = false,
@@ -77,6 +78,7 @@ class FannyCiOptions {
   final String vmServiceUri;
   final Set<String> only;
   final Set<String> tags;
+  final (int, int)? shard;
   final Duration timeout;
   final String? reportDir;
   final bool junit;
@@ -96,6 +98,7 @@ Options:
   --vm-service-uri-file <path>  file whose first line is the URI
   --only <id,id>                run only these flow ids
   --tag <tag,tag>               run only flows that carry every listed tag
+  --shard <i/n>                 run 1-based shard i of n (round-robin)
   --timeout <seconds>           per-flow budget (default: 180)
   --report-dir <path>           write JSON (and optional JUnit/Cucumber) here
   --junit                       write consolidated junit.xml under --report-dir
@@ -130,6 +133,14 @@ Object parseFannyCiArgs(List<String> args) {
   final positional = args.where((a) => !a.startsWith('--')).toList();
   final only = _csvOption(args, 'only');
   final tags = _csvOption(args, 'tag');
+  final shardRaw = _option(args, 'shard');
+  (int, int)? shard;
+  if (shardRaw != null && shardRaw.trim().isNotEmpty) {
+    shard = _parseShard(shardRaw);
+    if (shard == null) {
+      return '--shard must be "i/n" with 1 <= i <= n, got "$shardRaw".';
+    }
+  }
   final reportDir = _option(args, 'report-dir');
   final timeoutRaw = _option(args, 'timeout');
   final timeoutSecs = int.tryParse(timeoutRaw ?? '') ?? 180;
@@ -168,6 +179,7 @@ Object parseFannyCiArgs(List<String> args) {
     'vm-service-uri-file',
     'only',
     'tag',
+    'shard',
     'timeout',
     'report-dir',
     'junit',
@@ -191,6 +203,7 @@ Object parseFannyCiArgs(List<String> args) {
     vmServiceUri: uri,
     only: only,
     tags: tags,
+    shard: shard,
     timeout: Duration(seconds: timeoutSecs),
     reportDir: reportDir,
     junit: args.contains('--junit'),
@@ -233,20 +246,34 @@ Future<int> _gate(FannyCiOptions options) async {
       for (final raw in (catalog['flows'] as List? ?? const []))
         CatalogFlow((raw as Map).cast<String, Object?>()),
     ];
-    final runnable = [
+    final selected = [
       for (final flow in flows)
         if (flow.inRunAll)
           if (options.only.isEmpty || options.only.contains(flow.id))
             if (flow.hasAllTags(options.tags)) flow,
     ]..sort((a, b) => a.id.compareTo(b.id));
+    final runnable = switch (options.shard) {
+      (final index, final total) => [
+        for (var i = 0; i < selected.length; i++)
+          if (i % total == index - 1) selected[i],
+      ],
+      null => selected,
+    };
 
-    if (runnable.isEmpty) {
+    if (selected.isEmpty) {
       stderr.writeln(
         'nothing to run: the build reports ${flows.length} flow(s)'
         '${options.only.isEmpty ? '' : ', none of them in --only'}'
         '${options.tags.isEmpty ? '' : ', none matching --tag'}',
       );
       return 1;
+    }
+    if (runnable.isEmpty) {
+      final (index, total) = options.shard!;
+      stdout.writeln(
+        '→ shard $index/$total has 0 of ${selected.length} runnable flow(s)',
+      );
+      return 0;
     }
     stdout.writeln(
       '→ ${runnable.length} of ${flows.length} flows are in Run All\n',
@@ -590,6 +617,7 @@ List<String> _unknownFlags(List<String> args, Set<String> known) {
             'vm-service-uri-file',
             'only',
             'tag',
+            'shard',
             'timeout',
             'report-dir',
           }.contains(name)) {
@@ -600,4 +628,19 @@ List<String> _unknownFlags(List<String> args, Set<String> known) {
     unknown.add(arg);
   }
   return unknown;
+}
+
+(int, int)? _parseShard(String raw) {
+  final parts = raw.trim().split('/');
+  if (parts.length != 2) return null;
+  final index = int.tryParse(parts[0].trim());
+  final total = int.tryParse(parts[1].trim());
+  if (index == null ||
+      total == null ||
+      total < 1 ||
+      index < 1 ||
+      index > total) {
+    return null;
+  }
+  return (index, total);
 }

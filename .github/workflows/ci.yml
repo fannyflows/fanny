@@ -46,11 +46,20 @@ jobs:
         working-directory: example
         run: flutter test --exclude-tags screenshots
 
-      # The file `dart run fanny:fanny_gate --install` writes, run as a host
-      # would run it. Narrowed on purpose: the step above already pays for the
-      # whole catalog, and what this proves is that the template works.
-      - name: Run the gate the installer writes
-        working-directory: example
-        env:
-          FANNY_GATE_ONLY: smoke,login_wrong
-        run: flutter test test/gate_template.dart
+      # The file `dart run fanny:fanny_gate --install` writes, run through the
+      # reusable composite action as a host would use it. Narrowed on purpose:
+      # the step above already pays for the whole catalog.
+      - name: Run the gate through the reusable CI action
+        uses: ./ci-action
+        with:
+          mode: gate
+          working-directory: example
+          flows-dir: assets/dev_flows
+          served-dirs: remote_flows
+          gate-test: test/gate_template.dart
+          only: smoke,login_wrong
+          tags: smoke
+          shard: 1/1
+          fail-on-flaky: 'true'
+          report-dir: build/fanny-reports
+          artifact-name: fanny-gate-reports

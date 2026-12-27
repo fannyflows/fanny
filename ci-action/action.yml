@@ -1,0 +1,263 @@
+name: Fanny CI
+description: Run Fanny flow gates or live device suites, render Cucumber HTML and step summaries, annotate PR failures, and upload artifacts.
+
+inputs:
+  mode:
+    description: Execution mode — "gate" (widget test via flutter test) or "device" (live app via fanny_ci).
+    required: false
+    default: gate
+  working-directory:
+    description: Flutter app directory.
+    required: false
+    default: .
+  flows-dir:
+    description: Flow catalog directory relative to working-directory (used by fanny_lint and for PR file/line annotations).
+    required: false
+    default: assets/dev_flows
+  served-dirs:
+    description: Optional comma-separated served catalog directories passed to fanny_lint --served.
+    required: false
+    default: ''
+  lint:
+    description: Run fanny_lint before executing flows ("true" or "false").
+    required: false
+    default: 'true'
+  gate-test:
+    description: Gate test file relative to working-directory (mode=gate).
+    required: false
+    default: test/flow_gate_test.dart
+  vm-service-uri:
+    description: Dart VM Service URI printed by flutter run (mode=device).
+    required: false
+    default: ''
+  vm-service-uri-file:
+    description: File whose first non-empty line is the Dart VM Service URI (mode=device).
+    required: false
+    default: ''
+  only:
+    description: Comma-separated flow ids to run.
+    required: false
+    default: ''
+  tags:
+    description: Comma-separated tags; keep flows that carry every listed tag.
+    required: false
+    default: ''
+  shard:
+    description: 1-based shard "i/n" for round-robin parallel jobs.
+    required: false
+    default: ''
+  quarantine:
+    description: Comma-separated flow ids that run and report without failing the build (mode=gate).
+    required: false
+    default: ''
+  fail-on-flaky:
+    description: Fail when any step passes only after retry ("true" or "false").
+    required: false
+    default: 'false'
+  timeout:
+    description: Per-flow timeout in seconds (mode=device).
+    required: false
+    default: '180'
+  report-dir:
+    description: Report directory relative to working-directory (or an absolute path).
+    required: false
+    default: build/fanny-reports
+  artifact-name:
+    description: Workflow artifact name for uploaded reports.
+    required: false
+    default: fanny-reports
+  upload-artifact:
+    description: Upload report-dir as a workflow artifact ("true" or "false").
+    required: false
+    default: 'true'
+
+outputs:
+  report-dir:
+    description: Resolved report directory path.
+    value: ${{ steps.config.outputs.report-dir }}
+  html-report:
+    description: Path to generated cucumber.html, when cucumber.ndjson was produced.
+    value: ${{ steps.report.outputs.html-report }}
+  junit-report:
+    description: Path to junit.xml, when produced.
+    value: ${{ steps.report.outputs.junit-report }}
+  passed:
+    description: Number of passing flows.
+    value: ${{ steps.report.outputs.passed }}
+  failed:
+    description: Number of failing non-quarantined flows.
+    value: ${{ steps.report.outputs.failed }}
+  flaky:
+    description: Number of steps that passed after retry.
+    value: ${{ steps.report.outputs.flaky }}
+
+runs:
+  using: composite
+  steps:
+    - name: Validate inputs and resolve paths
+      id: config
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        WORK_DIR: ${{ inputs.working-directory }}
+        FLOWS_DIR: ${{ inputs.flows-dir }}
+        REPORT_DIR: ${{ inputs.report-dir }}
+        VM_URI: ${{ inputs.vm-service-uri }}
+        VM_URI_FILE: ${{ inputs.vm-service-uri-file }}
+      run: |
+        set -euo pipefail
+        if [ "$MODE" != "gate" ] && [ "$MODE" != "device" ]; then
+          echo "::error::Invalid mode '$MODE'. Expected 'gate' or 'device'."
+          exit 2
+        fi
+        if [ "$MODE" = "device" ] && [ -z "$VM_URI" ] && [ -z "$VM_URI_FILE" ]; then
+          echo "::error::mode=device requires vm-service-uri or vm-service-uri-file."
+          exit 2
+        fi
+
+        resolve_path() {
+          local base="$1"
+          local rel="$2"
+          if [ -z "$rel" ]; then
+            echo ""
+          elif [[ "$rel" = /* ]]; then
+            echo "$rel"
+          elif [ "$base" = "." ] || [ -z "$base" ]; then
+            echo "$rel"
+          else
+            echo "${base%/}/${rel#./}"
+          fi
+        }
+
+        echo "report-dir=$(resolve_path "$WORK_DIR" "$REPORT_DIR")" >> "$GITHUB_OUTPUT"
+        echo "flows-dir=$(resolve_path "$WORK_DIR" "$FLOWS_DIR")" >> "$GITHUB_OUTPUT"
+
+    - name: Lint flow catalogs
+      if: inputs.lint == 'true' && inputs.flows-dir != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        FLOWS_DIR: ${{ inputs.flows-dir }}
+        SERVED_DIRS: ${{ inputs.served-dirs }}
+        TAGS: ${{ inputs.tags }}
+      run: |
+        set -euo pipefail
+        args=("$FLOWS_DIR")
+        if [ -n "$SERVED_DIRS" ]; then
+          args+=(--served "$SERVED_DIRS")
+        fi
+        if [ -n "$TAGS" ]; then
+          args+=(--tag "$TAGS")
+        fi
+        dart run fanny:fanny_lint "${args[@]}"
+
+    - name: Run widget-test gate
+      if: inputs.mode == 'gate'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        GATE_TEST: ${{ inputs.gate-test }}
+        FANNY_REPORT_DIR: ${{ inputs.report-dir }}
+        FANNY_GATE_ONLY: ${{ inputs.only }}
+        FANNY_GATE_TAGS: ${{ inputs.tags }}
+        FANNY_GATE_SHARD: ${{ inputs.shard }}
+        FANNY_GATE_QUARANTINE: ${{ inputs.quarantine }}
+        FAIL_ON_FLAKY: ${{ inputs.fail-on-flaky }}
+      run: |
+        set -euo pipefail
+        if [ "$FAIL_ON_FLAKY" = "true" ]; then
+          export FANNY_GATE_FAIL_ON_FLAKY=1
+        fi
+        flutter test "$GATE_TEST"
+
+    - name: Run live device suite
+      if: inputs.mode == 'device'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        VM_URI: ${{ inputs.vm-service-uri }}
+        VM_URI_FILE: ${{ inputs.vm-service-uri-file }}
+        REPORT_DIR: ${{ inputs.report-dir }}
+        ONLY: ${{ inputs.only }}
+        TAGS: ${{ inputs.tags }}
+        SHARD: ${{ inputs.shard }}
+        TIMEOUT: ${{ inputs.timeout }}
+        FAIL_ON_FLAKY: ${{ inputs.fail-on-flaky }}
+      run: |
+        set -euo pipefail
+        args=(--report-dir "$REPORT_DIR" --junit --cucumber)
+        if [ -n "$VM_URI" ]; then
+          args+=(--vm-service-uri "$VM_URI")
+        else
+          args+=(--vm-service-uri-file "$VM_URI_FILE")
+        fi
+        if [ -n "$ONLY" ]; then
+          args+=(--only "$ONLY")
+        fi
+        if [ -n "$TAGS" ]; then
+          args+=(--tag "$TAGS")
+        fi
+        if [ -n "$SHARD" ]; then
+          args+=(--shard "$SHARD")
+        fi
+        if [ -n "$TIMEOUT" ]; then
+          args+=(--timeout "$TIMEOUT")
+        fi
+        if [ "$FAIL_ON_FLAKY" = "true" ]; then
+          args+=(--fail-on-flaky)
+        fi
+        dart run fanny:fanny_ci "${args[@]}"
+
+    - name: Render HTML report, step summary, and PR annotations
+      id: report
+      if: always() && steps.config.outcome == 'success'
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        REPORT_DIR: ${{ steps.config.outputs.report-dir }}
+        FLOWS_DIR: ${{ steps.config.outputs.flows-dir }}
+        MODE: ${{ inputs.mode }}
+        TAGS: ${{ inputs.tags }}
+        SHARD: ${{ inputs.shard }}
+        QUARANTINE: ${{ inputs.quarantine }}
+        ARTIFACT_NAME: ${{ inputs.artifact-name }}
+      run: |
+        set -euo pipefail
+        args=(
+          --report-dir "$REPORT_DIR"
+          --mode "$MODE"
+          --annotations
+        )
+        if [ -n "$FLOWS_DIR" ]; then
+          args+=(--flows-dir "$FLOWS_DIR")
+        fi
+        if [ -n "${GITHUB_WORKSPACE:-}" ]; then
+          args+=(--repo-root "$GITHUB_WORKSPACE")
+        fi
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          args+=(--summary-file "$GITHUB_STEP_SUMMARY")
+        fi
+        if [ -n "${GITHUB_OUTPUT:-}" ]; then
+          args+=(--github-output "$GITHUB_OUTPUT")
+        fi
+        if [ -n "$TAGS" ]; then
+          args+=(--tags "$TAGS")
+        fi
+        if [ -n "$SHARD" ]; then
+          args+=(--shard "$SHARD")
+        fi
+        if [ -n "$QUARANTINE" ]; then
+          args+=(--quarantine "$QUARANTINE")
+        fi
+        if [ -n "$ARTIFACT_NAME" ]; then
+          args+=(--artifact-name "$ARTIFACT_NAME")
+        fi
+        dart "$ACTION_PATH/report.dart" "${args[@]}"
+
+    - name: Upload Fanny reports
+      if: always() && steps.config.outcome == 'success' && inputs.upload-artifact == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.config.outputs.report-dir }}
+        if-no-files-found: ignore

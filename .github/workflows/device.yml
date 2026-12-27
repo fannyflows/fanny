@@ -71,21 +71,20 @@ jobs:
       # The URI is printed before the app has painted; the gate waits for a
       # screen of its own accord, so there is nothing to sleep for here.
       - name: Run every Run All flow on the device
-        run: |
-          dart run fanny:fanny_ci \
-            --vm-service-uri "$VM_URI" \
-            --report-dir=build/device-reports \
-            --junit \
-            --cucumber
+        uses: ./ci-action
+        with:
+          mode: device
+          working-directory: example
+          flows-dir: assets/dev_flows
+          lint: 'false'
+          vm-service-uri: ${{ env.VM_URI }}
+          report-dir: build/device-reports
+          artifact-name: device-reports
 
-      # The reports name the failed step and carry the calls each one made,
-      # which is the whole reason to look at a nightly run that went red.
-      - name: Keep the reports
+      - name: Keep the flutter run log
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: device-reports
-          path: |
-            build/device-reports
-            /tmp/flutter-run.log
+          name: device-flutter-log
+          path: /tmp/flutter-run.log
           if-no-files-found: warn
