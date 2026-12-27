@@ -35,12 +35,68 @@ const _flow = FlowDefinition(
   ],
 );
 
-const _hudFlow = FlowDefinition(
-  id: 'hud_tm',
-  name: 'HUD TM',
-  layer: FlowLayer.ui,
-  steps: [
-    FlowStep(id: 'only', name: 'Only', action: 'test.ok', params: {}),
+final _failedRun = FlowRunnerState.error(
+  flow: _flow,
+  failedStepIndex: 1,
+  errorMessage: 'boom',
+  completedSteps: [
+    StepResult(
+      rawResult: const {},
+      extracted: const {},
+      outcome: StepOutcome.success,
+      duration: const Duration(milliseconds: 12),
+      screenshot: _pngA,
+      beforeScreenshot: _pngB,
+      curlCommands: const ['curl -X GET https://example.test/a'],
+    ),
+    const StepResult(
+      rawResult: {},
+      extracted: {},
+      outcome: StepOutcome.failed,
+      duration: Duration(milliseconds: 40),
+      errorMessage: 'boom',
+      targetRect: {
+        'left': 10,
+        'top': 20,
+        'width': 40,
+        'height': 16,
+        'screenWidth': 390,
+        'screenHeight': 844,
+      },
+    ),
+    StepResult(
+      rawResult: const {},
+      extracted: const {},
+      outcome: StepOutcome.skipped,
+      duration: const Duration(milliseconds: 1),
+      screenshot: _pngA,
+    ),
+  ],
+);
+
+final _passedRun = FlowRunnerState.flowCompleted(
+  flow: _flow,
+  completedSteps: [
+    StepResult(
+      rawResult: const {},
+      extracted: const {},
+      outcome: StepOutcome.success,
+      screenshot: _pngA,
+      beforeScreenshot: _pngB,
+    ),
+    StepResult(
+      rawResult: const {},
+      extracted: const {},
+      outcome: StepOutcome.success,
+      screenshot: _pngA,
+      beforeScreenshot: _pngB,
+    ),
+    StepResult(
+      rawResult: const {},
+      extracted: const {},
+      outcome: StepOutcome.success,
+      screenshot: _pngA,
+    ),
   ],
 );
 
@@ -64,39 +120,7 @@ void main() {
   ) async {
     var selected = 1;
     var frame = TimeMachineFrameKind.after;
-    final steps = [
-      StepResult(
-        rawResult: const {},
-        extracted: const {},
-        outcome: StepOutcome.success,
-        duration: const Duration(milliseconds: 12),
-        screenshot: _pngA,
-        beforeScreenshot: _pngB,
-        curlCommands: const ['curl -X GET https://example.test/a'],
-      ),
-      const StepResult(
-        rawResult: {},
-        extracted: {},
-        outcome: StepOutcome.failed,
-        duration: Duration(milliseconds: 40),
-        errorMessage: 'boom',
-        targetRect: {
-          'left': 10,
-          'top': 20,
-          'width': 40,
-          'height': 16,
-          'screenWidth': 390,
-          'screenHeight': 844,
-        },
-      ),
-      StepResult(
-        rawResult: const {},
-        extracted: const {},
-        outcome: StepOutcome.skipped,
-        duration: const Duration(milliseconds: 1),
-        screenshot: _pngA,
-      ),
-    ];
+    final steps = (_failedRun as FlowRunnerStateError).completedSteps;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -183,33 +207,85 @@ void main() {
     expect(find.text('miss'), findsOneWidget);
   });
 
-  testWidgets('HUD Time Machine is mutually exclusive with Inspect and X-Ray', (
+  testWidgets('Results header Time Machine opens at the first step', (
     tester,
   ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FlowExecutionPanel(flow: _flow, state: _passedRun),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(FlowExecutionPanel.timeMachineButtonKey), findsOneWidget);
+    expect(find.byKey(UiFlowHud.timeMachineToggleKey), findsOneWidget);
+    expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsNothing);
+
+    await tester.tap(find.byKey(FlowExecutionPanel.timeMachineButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsOneWidget);
+    // First step selected.
+    expect(find.text('First'), findsWidgets);
+  });
+
+  testWidgets('Tapping a results step opens Time Machine at that step', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FlowExecutionPanel(flow: _flow, state: _failedRun),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsNothing);
+
+    // Step list + detail both show the name; hit the list row.
+    await tester.tap(find.text('Second').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsOneWidget);
+    expect(find.text('boom'), findsOneWidget);
+    expect(find.textContaining('no pixel frame'), findsOneWidget);
+
+    await tester.tap(find.byKey(UiFlowTimeMachineOverlay.exitKey));
+    await tester.pumpAndSettle();
+    expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsNothing);
+  });
+
+  testWidgets('HUD Tools no longer hosts Time Machine', (tester) async {
     final cubit = FlowRunnerCubit();
     addTearDown(cubit.close);
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
+    const hudFlow = FlowDefinition(
+      id: 'hud_tm',
+      name: 'HUD TM',
+      layer: FlowLayer.ui,
+      steps: [
+        FlowStep(id: 'only', name: 'Only', action: 'test.ok', params: {}),
+      ],
+    );
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Stack(
             children: [
-              Center(
-                child: ElevatedButton(
-                  key: const ValueKey('okBtn'),
-                  onPressed: () {},
-                  child: const Text('OK'),
-                ),
-              ),
+              const Center(child: Text('App')),
               Overlay(
                 initialEntries: [
                   OverlayEntry(
                     builder: (_) => UiFlowHud(
                       cubit: cubit,
-                      flow: _hudFlow,
+                      flow: hudFlow,
                       onStop: () {},
                       onClose: () {},
                       onOpenFannyFlow: () {},
@@ -224,7 +300,7 @@ void main() {
     );
     await tester.pump();
 
-    final run = cubit.runFlow(_hudFlow);
+    final run = cubit.runFlow(hudFlow);
     final watch = Stopwatch()..start();
     while (watch.elapsed < const Duration(seconds: 2)) {
       if (cubit.state is FlowRunnerStateFlowCompleted ||
@@ -237,35 +313,10 @@ void main() {
     await tester.pump();
 
     expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
-    expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
-
     await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
     await tester.pumpAndSettle();
-    expect(find.byKey(UiFlowHud.timeMachineToggleKey), findsOneWidget);
-    await tester.tap(find.byKey(UiFlowHud.timeMachineToggleKey));
-    await tester.pump();
-    expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsOneWidget);
-
-    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(UiFlowHud.inspectToggleKey));
-    await tester.pump();
-    expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsNothing);
-    expect(find.byKey(UiFlowFinderInspectorOverlay.panelKey), findsOneWidget);
-
-    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(UiFlowHud.a11yXrayToggleKey));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(UiFlowFinderInspectorOverlay.panelKey), findsNothing);
-    expect(find.byKey(UiFlowA11yXrayOverlay.panelKey), findsOneWidget);
-
-    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(UiFlowHud.timeMachineToggleKey));
-    await tester.pump();
-    expect(find.byKey(UiFlowA11yXrayOverlay.panelKey), findsNothing);
-    expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsOneWidget);
+    expect(find.byKey(UiFlowHud.timeMachineToggleKey), findsNothing);
+    expect(find.text('Time Machine'), findsNothing);
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
   });
 }

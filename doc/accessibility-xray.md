@@ -90,9 +90,9 @@ release), Fanny sets `contrastChecked: false`, fills
 
 ## HUD Accessibility X-Ray
 
-With a flow HUD on screen, open **Tools** (tune icon) and choose
-**Accessibility X-Ray**. Fanny scans the live app and paints color-coded
-boxes:
+With a flow HUD on screen, open **Tools** (tune icon) and tap
+**Accessibility X-Ray** in the in-card panel. Fanny scans the live app and
+paints color-coded boxes:
 
 | Color role | Kind |
 | --- | --- |
@@ -102,5 +102,5 @@ boxes:
 
 The summary panel shows counts by category (tap a chip to hide/show that
 kind), a scrollable issue list, **Rescan**, and **Close**. Selecting an
-issue emphasizes its box. Inspect, X-Ray, and Time Machine are mutually
-exclusive; switch between them from **Tools**.
+issue emphasizes its box. Inspect and X-Ray are mutually exclusive; switch
+them from **Tools**. Time Machine opens from **View results**, not Tools.

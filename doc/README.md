@@ -15,7 +15,7 @@ install it, and a first flow in five steps. Everything else lives here.
 | [Record a flow](recording.md) | Tapping through the app instead of describing it, and handing the recording to a model |
 | [Finder inspector](finder-inspector.md) | Tools → Inspect finders: tap a widget, read ranked finders, copy step JSON |
 | [Accessibility X-Ray](accessibility-xray.md) | `ui.auditA11y` and Tools → Accessibility X-Ray overlay |
-| [Execution Time Machine](time-machine.md) | Tools → Time Machine after a finished run (release-safe capture) |
+| [Execution Time Machine](time-machine.md) | View results → Time Machine (header or step row; release-safe capture) |
 
 ## Writing and running steps
 

@@ -19,7 +19,6 @@ import 'package:fanny/src/ui/step_presentation.dart';
 import 'package:fanny/src/ui/ui_batch_issue.dart';
 import 'package:fanny/src/ui/ui_flow_a11y_xray.dart';
 import 'package:fanny/src/ui/ui_flow_finder_inspector.dart';
-import 'package:fanny/src/ui/ui_flow_time_machine.dart';
 
 class UiFlowHud extends StatefulWidget {
   const UiFlowHud({
@@ -42,19 +41,29 @@ class UiFlowHud extends StatefulWidget {
   /// Finder key for the collapsed Follow-pace live step caption.
   static const liveCaptionKey = ValueKey<String>('uiFlowHudLiveCaption');
 
-  /// Finder key for the Tools menu in the HUD action bar.
+  /// Finder key for the Tools control in the HUD action bar.
   static const toolsMenuKey = ValueKey<String>('uiFlowHudToolsMenu');
 
-  /// Finder key for Inspect inside the Tools menu.
+  /// Finder key for Inspect inside the Tools panel.
   static const inspectToggleKey = ValueKey<String>('uiFlowHudInspectToggle');
 
-  /// Finder key for Accessibility X-Ray inside the Tools menu.
+  /// Finder key for Accessibility X-Ray inside the Tools panel.
   static const a11yXrayToggleKey = ValueKey<String>('uiFlowHudA11yXrayToggle');
 
-  /// Finder key for Time Machine inside the Tools menu.
+  /// Finder key for Time Machine. The control lives on the View results
+  /// header; this key is kept for a stable public finder API.
   static const timeMachineToggleKey = ValueKey<String>(
     'uiFlowHudTimeMachineToggle',
   );
+
+  /// Finder key for Follow pace inside the Tools panel.
+  static const paceFollowKey = ValueKey<String>('uiFlowHudPaceFollow');
+
+  /// Finder key for Fast pace inside the Tools panel.
+  static const paceFastKey = ValueKey<String>('uiFlowHudPaceFast');
+
+  /// Finder key for the Ghost finger switch inside the Tools panel.
+  static const ghostFingerKey = ValueKey<String>('uiFlowHudGhostFinger');
 
   final FlowRunnerCubit cubit;
   final FlowDefinition flow;
@@ -98,9 +107,7 @@ class _UiFlowHudState extends State<UiFlowHud> {
   A11yAuditReport? _a11yReport;
   Set<A11yIssueKind> _a11yVisibleKinds = {...A11yIssueKind.values};
   int? _a11ySelectedIndex;
-  bool _timeMachine = false;
-  int _timeMachineIndex = 0;
-  TimeMachineFrameKind _timeMachineFrame = TimeMachineFrameKind.after;
+  bool _toolsOpen = false;
 
   /// Layout size of the Overlay this HUD is positioned in.
   ///
@@ -222,16 +229,21 @@ class _UiFlowHudState extends State<UiFlowHud> {
     });
   }
 
+  void _setToolsOpen(bool value) {
+    if (_toolsOpen == value) return;
+    setState(() => _toolsOpen = value);
+  }
+
   void _setInspecting(bool value) {
     setState(() {
       _inspecting = value;
+      _toolsOpen = false;
       if (!value) {
         _inspection = null;
       } else {
         _a11yXray = false;
         _a11yReport = null;
         _a11ySelectedIndex = null;
-        _timeMachine = false;
       }
     });
   }
@@ -256,45 +268,8 @@ class _UiFlowHudState extends State<UiFlowHud> {
       _a11yXray = false;
       _a11yReport = null;
       _a11ySelectedIndex = null;
+      _toolsOpen = false;
     });
-  }
-
-  void _setTimeMachine(bool value) {
-    if (!value) {
-      setState(() => _timeMachine = false);
-      return;
-    }
-    final steps = _completedStepsFor(widget.cubit.state);
-    setState(() {
-      _timeMachine = true;
-      _inspecting = false;
-      _inspection = null;
-      _a11yXray = false;
-      _a11yReport = null;
-      _a11ySelectedIndex = null;
-      _timeMachineIndex = steps.isEmpty ? 0 : steps.length - 1;
-      _timeMachineFrame = TimeMachineFrameKind.after;
-    });
-  }
-
-  List<StepResult> _completedStepsFor(FlowRunnerState state) {
-    return switch (state) {
-      FlowRunnerStateFlowCompleted(:final completedSteps) => completedSteps,
-      FlowRunnerStateError(:final completedSteps) => completedSteps,
-      FlowRunnerStateRunning(:final completedSteps) => completedSteps,
-      FlowRunnerStateStepCompleted(:final completedSteps) => completedSteps,
-      FlowRunnerStateIdle() => const <StepResult>[],
-    };
-  }
-
-  FlowDefinition? _flowFromState(FlowRunnerState state) {
-    return switch (state) {
-      FlowRunnerStateIdle() => null,
-      FlowRunnerStateRunning(:final flow) => flow,
-      FlowRunnerStateStepCompleted(:final flow) => flow,
-      FlowRunnerStateFlowCompleted(:final flow) => flow,
-      FlowRunnerStateError(:final flow) => flow,
-    };
   }
 
   void _runA11yScan({bool enter = false}) {
@@ -303,8 +278,8 @@ class _UiFlowHudState extends State<UiFlowHud> {
         _a11yXray = true;
         _inspecting = false;
         _inspection = null;
-        _timeMachine = false;
         _a11ySelectedIndex = null;
+        _toolsOpen = false;
       });
     }
     final handle = SemanticsBinding.instance.ensureSemantics();
@@ -366,9 +341,7 @@ class _UiFlowHudState extends State<UiFlowHud> {
     // control bar put when the steps panel opens: the column grows
     // upward. The Stack fills the Overlay box: clamp against that, not
     // the window, so a scaled portal and the host app share one limit.
-    final focusMode = _inspecting || _a11yXray || _timeMachine;
-    final completedSteps = _completedStepsFor(widget.cubit.state);
-    final timeMachineFlow = _flowFromState(widget.cubit.state) ?? widget.flow;
+    final focusMode = _inspecting || _a11yXray;
 
     return Stack(
       fit: StackFit.expand,
@@ -398,28 +371,13 @@ class _UiFlowHudState extends State<UiFlowHud> {
             padding: padding,
             panelBottomInset: _chipSize.height + 12,
           ),
-        if (_timeMachine)
-          UiFlowTimeMachineOverlay(
-            flow: timeMachineFlow,
-            completedSteps: completedSteps,
-            selectedIndex: _timeMachineIndex.clamp(
-              0,
-              completedSteps.isEmpty ? 0 : completedSteps.length - 1,
+        if (_toolsOpen)
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _setToolsOpen(false),
+              child: const ColoredBox(color: Color(0x00000000)),
             ),
-            frameKind: _timeMachineFrame,
-            onSelectStep: (index) {
-              setState(() {
-                _timeMachineIndex = index;
-                _timeMachineFrame = TimeMachineFrameKind.after;
-              });
-            },
-            onFrameKindChanged: (kind) {
-              setState(() => _timeMachineFrame = kind);
-            },
-            onExit: () => _setTimeMachine(false),
-            stage: stage,
-            padding: padding,
-            panelBottomInset: _chipSize.height + 12,
           ),
         Positioned(
           left: origin.dx,
@@ -480,14 +438,13 @@ class _UiFlowHudState extends State<UiFlowHud> {
                                 onDragDelta: _onDragDelta,
                                 inspecting: _inspecting,
                                 a11yXray: _a11yXray,
-                                timeMachine: _timeMachine,
+                                toolsOpen: _toolsOpen,
                                 focusMode: focusMode,
+                                onToolsOpenChanged: _setToolsOpen,
                                 onToggleInspect: () =>
                                     _setInspecting(!_inspecting),
                                 onToggleA11yXray: () =>
                                     _setA11yXray(!_a11yXray),
-                                onToggleTimeMachine: () =>
-                                    _setTimeMachine(!_timeMachine),
                               ),
                             );
                           },
@@ -544,11 +501,11 @@ class _HudChip extends StatefulWidget {
     required this.onDragDelta,
     required this.inspecting,
     required this.a11yXray,
-    required this.timeMachine,
+    required this.toolsOpen,
     required this.focusMode,
+    required this.onToolsOpenChanged,
     required this.onToggleInspect,
     required this.onToggleA11yXray,
-    required this.onToggleTimeMachine,
     this.onRerun,
     this.onSessionFlowChanged,
     this.batchIndex,
@@ -577,11 +534,11 @@ class _HudChip extends StatefulWidget {
   final ValueChanged<Offset> onDragDelta;
   final bool inspecting;
   final bool a11yXray;
-  final bool timeMachine;
+  final bool toolsOpen;
   final bool focusMode;
+  final ValueChanged<bool> onToolsOpenChanged;
   final VoidCallback onToggleInspect;
   final VoidCallback onToggleA11yXray;
-  final VoidCallback onToggleTimeMachine;
 
   @override
   State<_HudChip> createState() => _HudChipState();
@@ -618,8 +575,28 @@ class _HudChipState extends State<_HudChip> {
     setState(() {
       _expanded = !_expanded;
       // Manual expand while paused owns the panel.
-      if (_expanded) _collapsedByPause = false;
+      if (_expanded) {
+        _collapsedByPause = false;
+        if (widget.toolsOpen) widget.onToolsOpenChanged(false);
+      }
     });
+  }
+
+  void _toggleTools({required bool muted}) {
+    if (muted) return;
+    final next = !widget.toolsOpen;
+    if (next) {
+      setState(() {
+        _expanded = false;
+        _collapsedByPause = false;
+      });
+    }
+    widget.onToolsOpenChanged(next);
+  }
+
+  void _chooseMode(VoidCallback toggle) {
+    widget.onToolsOpenChanged(false);
+    toggle();
   }
 
   Future<void> _handleRerun() async {
@@ -706,6 +683,19 @@ class _HudChipState extends State<_HudChip> {
                     ),
                     const SizedBox(height: 6),
                   ],
+                  if (widget.toolsOpen) ...[
+                    _ToolsPanel(
+                      width: width,
+                      surfaceAlpha: widget.surfaceAlpha,
+                      inspecting: widget.inspecting,
+                      a11yXray: widget.a11yXray,
+                      onToggleInspect: () =>
+                          _chooseMode(widget.onToggleInspect),
+                      onToggleA11yXray: () =>
+                          _chooseMode(widget.onToggleA11yXray),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: surface,
@@ -774,10 +764,10 @@ class _HudChipState extends State<_HudChip> {
                             },
                             inspecting: widget.inspecting,
                             a11yXray: widget.a11yXray,
-                            timeMachine: widget.timeMachine,
+                            toolsOpen: widget.toolsOpen,
+                            onToggleTools: _toggleTools,
                             onToggleInspect: widget.onToggleInspect,
                             onToggleA11yXray: widget.onToggleA11yXray,
-                            onToggleTimeMachine: widget.onToggleTimeMachine,
                           ),
                           if (liveCaption != null && !widget.focusMode)
                             _HudLiveCaption(
@@ -968,10 +958,10 @@ class _HudBar extends StatelessWidget {
     required this.onCopyFailure,
     required this.inspecting,
     required this.a11yXray,
-    required this.timeMachine,
+    required this.toolsOpen,
+    required this.onToggleTools,
     required this.onToggleInspect,
     required this.onToggleA11yXray,
-    required this.onToggleTimeMachine,
   });
 
   static const _railWidth = 28.0;
@@ -1005,10 +995,10 @@ class _HudBar extends StatelessWidget {
   final VoidCallback onCopyFailure;
   final bool inspecting;
   final bool a11yXray;
-  final bool timeMachine;
+  final bool toolsOpen;
+  final void Function({required bool muted}) onToggleTools;
   final VoidCallback onToggleInspect;
   final VoidCallback onToggleA11yXray;
-  final VoidCallback onToggleTimeMachine;
 
   String get _progressText {
     if (stepProgress == null) return '';
@@ -1079,10 +1069,10 @@ class _HudBar extends StatelessWidget {
             onCopyFailure: onCopyFailure,
             inspecting: inspecting,
             a11yXray: a11yXray,
-            timeMachine: timeMachine,
+            toolsOpen: toolsOpen,
+            onToggleTools: onToggleTools,
             onToggleInspect: onToggleInspect,
             onToggleA11yXray: onToggleA11yXray,
-            onToggleTimeMachine: onToggleTimeMachine,
           ),
           const SizedBox(width: 4),
         ],
@@ -1491,10 +1481,10 @@ class _HudActions extends StatelessWidget {
     required this.onCopyFailure,
     required this.inspecting,
     required this.a11yXray,
-    required this.timeMachine,
+    required this.toolsOpen,
+    required this.onToggleTools,
     required this.onToggleInspect,
     required this.onToggleA11yXray,
-    required this.onToggleTimeMachine,
     this.onRerun,
   });
 
@@ -1515,10 +1505,10 @@ class _HudActions extends StatelessWidget {
   final VoidCallback onCopyFailure;
   final bool inspecting;
   final bool a11yXray;
-  final bool timeMachine;
+  final bool toolsOpen;
+  final void Function({required bool muted}) onToggleTools;
   final VoidCallback onToggleInspect;
   final VoidCallback onToggleA11yXray;
-  final VoidCallback onToggleTimeMachine;
 
   /// Lean action row: at most 3–4 controls, no silent overflow scroll.
   Widget _row(List<Widget> buttons) {
@@ -1529,112 +1519,32 @@ class _HudActions extends StatelessWidget {
     );
   }
 
-  bool get _showTimeMachine => isFinished || timeMachine;
-
-  Widget _toolsMenu({bool muted = false}) {
-    return SizedBox(
-      width: hitSize,
-      height: hitSize,
-      child: PopupMenuButton<_HudToolAction>(
-        key: UiFlowHud.toolsMenuKey,
-        tooltip: 'Tools',
-        enabled: !muted,
-        padding: EdgeInsets.zero,
-        offset: const Offset(0, 36),
-        onSelected: (action) {
-          switch (action) {
-            case _HudToolAction.inspect:
-              onToggleInspect();
-            case _HudToolAction.a11yXray:
-              onToggleA11yXray();
-            case _HudToolAction.timeMachine:
-              onToggleTimeMachine();
-            case _HudToolAction.togglePace:
-              final isFast = UiFlowConfig.pace.value == UiFlowPace.fast;
-              UiFlowConfig.pace.value =
-                  isFast ? UiFlowPace.follow : UiFlowPace.fast;
-            case _HudToolAction.toggleGhost:
-              UiFlowConfig.showGhostFinger.value =
-                  !UiFlowConfig.showGhostFinger.value;
-          }
-        },
-        itemBuilder: (context) {
-          final isFast = UiFlowConfig.pace.value == UiFlowPace.fast;
-          final ghostOn = UiFlowConfig.showGhostFinger.value;
-          return [
-            PopupMenuItem(
-              key: UiFlowHud.inspectToggleKey,
-              value: _HudToolAction.inspect,
-              child: Text(
-                inspecting ? 'Exit Inspect' : 'Inspect finders',
-              ),
-            ),
-            PopupMenuItem(
-              key: UiFlowHud.a11yXrayToggleKey,
-              value: _HudToolAction.a11yXray,
-              child: Text(
-                a11yXray ? 'Exit A11y X-Ray' : 'Accessibility X-Ray',
-              ),
-            ),
-            if (_showTimeMachine)
-              PopupMenuItem(
-                key: UiFlowHud.timeMachineToggleKey,
-                value: _HudToolAction.timeMachine,
-                child: Text(
-                  timeMachine ? 'Exit Time Machine' : 'Time Machine',
-                ),
-              ),
-            const PopupMenuDivider(),
-            PopupMenuItem(
-              value: _HudToolAction.togglePace,
-              child: Text(isFast ? 'Pace: Fast' : 'Pace: Follow'),
-            ),
-            PopupMenuItem(
-              value: _HudToolAction.toggleGhost,
-              enabled: !isFast,
-              child: Text(
-                isFast
-                    ? 'Ghost finger (Follow only)'
-                    : ghostOn
-                        ? 'Ghost finger: On'
-                        : 'Ghost finger: Off',
-              ),
-            ),
-          ];
-        },
-        child: Builder(
-          builder: (context) {
-            final fg = FannyPalette.of(context).overlayForeground;
-            return Icon(
-              Icons.tune,
-              color: muted ? fg.withValues(alpha: 0.5) : fg,
-              size: 16,
-            );
-          },
-        ),
-      ),
+  Widget _toolsButton({bool muted = false}) {
+    return _HudIconButton(
+      key: UiFlowHud.toolsMenuKey,
+      size: hitSize,
+      tooltip: 'Tools',
+      onPressed: muted ? null : () => onToggleTools(muted: muted),
+      icon: Icons.tune,
+      muted: muted,
+      active: toolsOpen,
     );
   }
 
   Widget _exitOverlayButton() {
-    final onExit = inspecting
-        ? onToggleInspect
-        : a11yXray
-            ? onToggleA11yXray
-            : onToggleTimeMachine;
     return _HudIconButton(
       size: hitSize,
       tooltip: 'Exit overlay',
-      onPressed: onExit,
+      onPressed: inspecting ? onToggleInspect : onToggleA11yXray,
       icon: Icons.close,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (inspecting || a11yXray || timeMachine) {
+    if (inspecting || a11yXray) {
       return _row([
-        _toolsMenu(),
+        _toolsButton(),
         _exitOverlayButton(),
       ]);
     }
@@ -1646,7 +1556,7 @@ class _HudActions extends StatelessWidget {
             valueListenable: UiDriver.isPaused,
             builder: (context, paused, _) {
               return _row([
-                _toolsMenu(muted: stopping),
+                _toolsButton(muted: stopping),
                 _HudIconButton(
                   size: hitSize,
                   tooltip: paused ? 'Resume' : 'Pause',
@@ -1673,7 +1583,7 @@ class _HudActions extends StatelessWidget {
     }
     if (isError) {
       return _row([
-        _toolsMenu(),
+        _toolsButton(),
         _HudIconButton(
           size: hitSize,
           tooltip: 'Retry step',
@@ -1697,7 +1607,7 @@ class _HudActions extends StatelessWidget {
     }
     if (isFinished) {
       return _row([
-        _toolsMenu(),
+        _toolsButton(),
         if (onRerun != null)
           _HudIconButton(
             size: hitSize,
@@ -1719,25 +1629,19 @@ class _HudActions extends StatelessWidget {
         ),
       ]);
     }
-    return _row([_toolsMenu()]);
+    return _row([_toolsButton()]);
   }
-}
-
-enum _HudToolAction {
-  inspect,
-  a11yXray,
-  timeMachine,
-  togglePace,
-  toggleGhost,
 }
 
 class _HudIconButton extends StatelessWidget {
   const _HudIconButton({
+    super.key,
     required this.size,
     required this.tooltip,
     required this.onPressed,
     required this.icon,
     this.muted = false,
+    this.active = false,
   });
 
   final double size;
@@ -1745,11 +1649,18 @@ class _HudIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData icon;
   final bool muted;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     final side = size < 1 ? 1.0 : size;
-    final fg = FannyPalette.of(context).overlayForeground;
+    final colors = FannyPalette.of(context);
+    final fg = colors.overlayForeground;
+    final color = muted
+        ? fg.withValues(alpha: 0.5)
+        : active
+            ? colors.highlight
+            : fg;
     return IconButton(
       tooltip: tooltip,
       padding: EdgeInsets.zero,
@@ -1761,9 +1672,12 @@ class _HudIconButton extends StatelessWidget {
         fixedSize: Size(side, side),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.compact,
+        backgroundColor: active
+            ? colors.highlight.withValues(alpha: 0.22)
+            : null,
       ),
       onPressed: onPressed,
-      icon: Icon(icon, color: muted ? fg.withValues(alpha: 0.5) : fg, size: 16),
+      icon: Icon(icon, color: color, size: 16),
     );
   }
 }
@@ -1901,6 +1815,309 @@ class _HudLiveCaption extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// In-card Tools panel: modes on top, pace / ghost preferences below.
+class _ToolsPanel extends StatelessWidget {
+  const _ToolsPanel({
+    required this.width,
+    required this.surfaceAlpha,
+    required this.inspecting,
+    required this.a11yXray,
+    required this.onToggleInspect,
+    required this.onToggleA11yXray,
+  });
+
+  final double width;
+  final double surfaceAlpha;
+  final bool inspecting;
+  final bool a11yXray;
+  final VoidCallback onToggleInspect;
+  final VoidCallback onToggleA11yXray;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = FannyPalette.of(context);
+    final surface = colors.overlaySurface.withValues(alpha: surfaceAlpha);
+    final fg = colors.overlayForeground;
+    const radius = FannyPalette.radius;
+    return SizedBox(
+      width: width,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: fg.withValues(alpha: 0.18)),
+          boxShadow: [
+            BoxShadow(
+              color: colors.ink.withValues(alpha: 0.16),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ToolsModeRow(
+                  key: UiFlowHud.inspectToggleKey,
+                  icon: Icons.search,
+                  label: inspecting ? 'Exit Inspect' : 'Inspect finders',
+                  active: inspecting,
+                  onTap: onToggleInspect,
+                ),
+                _ToolsModeRow(
+                  key: UiFlowHud.a11yXrayToggleKey,
+                  icon: Icons.accessibility_new,
+                  label: a11yXray
+                      ? 'Exit A11y X-Ray'
+                      : 'Accessibility X-Ray',
+                  active: a11yXray,
+                  onTap: onToggleA11yXray,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Divider(
+                    height: 1,
+                    color: fg.withValues(alpha: 0.16),
+                  ),
+                ),
+                _ToolsPaceRow(foreground: fg),
+                const SizedBox(height: 6),
+                _ToolsGhostRow(foreground: fg),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolsModeRow extends StatelessWidget {
+  const _ToolsModeRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = FannyPalette.of(context);
+    final fg = colors.overlayForeground;
+    final highlight = colors.highlight;
+    return Material(
+      color: active
+          ? highlight.withValues(alpha: 0.18)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(FannyPalette.radiusCompact),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(FannyPalette.radiusCompact),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: active ? highlight : fg.withValues(alpha: 0.9),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: FannyStyles.captionStrong.copyWith(
+                    color: fg,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+              if (active)
+                Icon(Icons.check, size: 16, color: highlight),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolsPaceRow extends StatelessWidget {
+  const _ToolsPaceRow({required this.foreground});
+
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = FannyPalette.of(context);
+    return ValueListenableBuilder<UiFlowPace>(
+      valueListenable: UiFlowConfig.pace,
+      builder: (context, pace, _) {
+        final isFast = pace == UiFlowPace.fast;
+        return Row(
+          children: [
+            Text(
+              'Pace',
+              style: FannyStyles.caption.copyWith(
+                color: foreground.withValues(alpha: 0.78),
+                decoration: TextDecoration.none,
+              ),
+            ),
+            const Spacer(),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: foreground.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(
+                  FannyPalette.radiusCompact,
+                ),
+                border: Border.all(
+                  color: foreground.withValues(alpha: 0.16),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _PaceSegment(
+                    key: UiFlowHud.paceFollowKey,
+                    label: 'Follow',
+                    selected: !isFast,
+                    foreground: foreground,
+                    highlight: colors.highlight,
+                    onTap: () =>
+                        UiFlowConfig.pace.value = UiFlowPace.follow,
+                  ),
+                  _PaceSegment(
+                    key: UiFlowHud.paceFastKey,
+                    label: 'Fast',
+                    selected: isFast,
+                    foreground: foreground,
+                    highlight: colors.highlight,
+                    onTap: () => UiFlowConfig.pace.value = UiFlowPace.fast,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PaceSegment extends StatelessWidget {
+  const _PaceSegment({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.foreground,
+    required this.highlight,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Color foreground;
+  final Color highlight;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected
+          ? highlight.withValues(alpha: 0.28)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(FannyPalette.radiusCompact - 1),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(FannyPalette.radiusCompact - 1),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Text(
+            label,
+            style: FannyStyles.captionStrong.copyWith(
+              color: selected ? foreground : foreground.withValues(alpha: 0.7),
+              decoration: TextDecoration.none,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolsGhostRow extends StatelessWidget {
+  const _ToolsGhostRow({required this.foreground});
+
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = FannyPalette.of(context);
+    return ValueListenableBuilder<UiFlowPace>(
+      valueListenable: UiFlowConfig.pace,
+      builder: (context, pace, _) {
+        final followOnly = pace == UiFlowPace.follow;
+        return ValueListenableBuilder<bool>(
+          valueListenable: UiFlowConfig.showGhostFinger,
+          builder: (context, ghostOn, _) {
+            return Row(
+              children: [
+                Icon(
+                  Icons.back_hand_outlined,
+                  size: 14,
+                  color: foreground.withValues(
+                    alpha: followOnly ? 0.9 : 0.45,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    followOnly ? 'Ghost finger' : 'Ghost finger (Follow)',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: FannyStyles.caption.copyWith(
+                      color: foreground.withValues(
+                        alpha: followOnly ? 0.9 : 0.55,
+                      ),
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 24,
+                  child: Switch.adaptive(
+                    key: UiFlowHud.ghostFingerKey,
+                    value: followOnly && ghostOn,
+                    onChanged: followOnly
+                        ? (value) =>
+                            UiFlowConfig.showGhostFinger.value = value
+                        : null,
+                    activeThumbColor: colors.highlight,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }
