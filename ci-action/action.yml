@@ -11,7 +11,7 @@ inputs:
     required: false
     default: .
   flows-dir:
-    description: Flow catalog directory relative to working-directory (used by fanny_lint and for PR file/line annotations). Empty resolves from pubspec.yaml `fanny: flows:` or assets/dev_flows.
+    description: 'Flow catalog directory relative to working-directory (used by fanny_lint and for PR file/line annotations). Empty resolves from pubspec.yaml `fanny: flows:` or assets/dev_flows.'
     required: false
     default: ''
   served-dirs:
