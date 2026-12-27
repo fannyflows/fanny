@@ -235,10 +235,13 @@ dart run fanny:fanny_ci --vm-service-uri http://127.0.0.1:PORT/TOKEN= \
 
 `--vm-service-uri-file` reads the URI from a file (first non-empty line).
 `--only=id,id` narrows the set, `--timeout=180` is the per-flow budget, and
-`--report-dir` writes each run's JSON report. With `--junit` and `--cucumber`
-it also writes per-flow JUnit XML, a batch `cucumber.ndjson`, and extracts
-before/after PNGs plus `requests.sh` under `evidence/`. Exit code 0 means
-every flow passed; 1 means a failure; 2 means a usage error.
+`--report-dir` writes each run's JSON report. With `--junit` it writes a
+consolidated `junit.xml` (flaky steps include `<property name="flaky" value="true"/>`
+and `<flakyFailure>`). With `--cucumber` it writes `cucumber.ndjson` and
+extracts before/after PNGs plus `requests.sh` under `evidence/`. Pass
+`--fail-on-flaky` (or `FANNY_GATE_FAIL_ON_FLAKY=1` in the widget-test gate)
+to fail when any step passed only after retry. Exit code 0 means every flow
+passed; 1 means a failure; 2 means a usage error.
 
 ```
 → 18 of 23 flows are in Run All

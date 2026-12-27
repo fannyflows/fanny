@@ -573,6 +573,7 @@ abstract final class FannyService {
         entry.key,
         entry.value,
       ),
+      'junit' => FlowJunitReport.forBatch(runs),
       'failure' when entry != null => FlowFailureReport.forRun(
         entry.key,
         entry.value,
@@ -581,7 +582,7 @@ abstract final class FannyService {
         runs,
         elapsed: FlowRunArchive.batchElapsed,
       ),
-      'json' || 'junit' || 'failure' => null,
+      'json' || 'failure' => null,
       _ => throw ArgumentError(
         'Unknown format "$format". Use json, junit, failure, cucumber or '
         'batch.',
@@ -592,7 +593,8 @@ abstract final class FannyService {
       if (entry == null) {
         return _fail(
           'The archive holds ${runs.length} runs. Pass a flowId, or ask for '
-          'format=batch or format=cucumber, which cover the batch.',
+          'format=batch, format=junit or format=cucumber, which cover the '
+          'batch.',
         );
       }
       return _fail('That run has no $format report.');
