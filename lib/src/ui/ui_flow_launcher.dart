@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:fanny/src/cubit/flow_runner_cubit.dart';
 import 'package:fanny/src/cubit/flow_runner_state.dart';
+import 'package:fanny/src/engine/fanny_named_screenshots.dart';
 import 'package:fanny/src/engine/flow_recorder.dart';
 import 'package:fanny/src/engine/ui_driver.dart';
 import 'package:fanny/src/engine/ui_flow_config.dart';
@@ -188,6 +189,7 @@ class UiFlowLauncher {
     _returnedToFanny = false;
     _clearBatch();
     FlowRunArchive.clear();
+    FannyNamedScreenshots.beginSession(retainAcrossFlows: false);
     final cubit = FlowRunnerCubit();
     _cubit = cubit;
     final watch = Stopwatch();
@@ -286,6 +288,7 @@ class UiFlowLauncher {
     _isBatchActive = true;
     _batchFlows = List.unmodifiable(flows);
     FlowRunArchive.clear();
+    FannyNamedScreenshots.beginSession(retainAcrossFlows: true);
     final cubit = FlowRunnerCubit();
     _cubit = cubit;
 
@@ -366,6 +369,7 @@ class UiFlowLauncher {
     } finally {
       watch.stop();
       _isBatchActive = false;
+      FannyNamedScreenshots.retainAcrossFlows = false;
       UiDriver.onHighlight = null;
       UiDriver.onHighlightDone = null;
       UiDriver.onGhostCue = null;

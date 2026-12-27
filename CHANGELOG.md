@@ -1,8 +1,19 @@
 ## Unreleased
 
+<<<<<<< HEAD
 ### Docs
 
 - README: production access gating, and one-set-of-flows four uses.
+=======
+### Added
+
+- `ui.screenshot` captures a high-resolution named PNG during a flow for
+  demos and manuals (optional caption, widget `key`, and `pixelRatio`).
+- Run-scoped `FannyNamedScreenshots` store with read/clear API for hosts and
+  tests; View results → Export → Screenshots writes PNGs plus a manifest
+  through `UiFlowConfig.exportRunFile`. Not attached to Time Machine,
+  Cucumber, JSON, or JUnit.
+>>>>>>> 90a6a66 (Add ui.screenshot for high-resolution named flow captures)
 
 ## 1.7.0
 

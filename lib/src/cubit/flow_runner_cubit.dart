@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:fanny/src/cubit/flow_runner_state.dart';
 import 'package:fanny/src/engine/fanny_actions.dart';
+import 'package:fanny/src/engine/fanny_named_screenshots.dart';
 import 'package:fanny/src/engine/flow_traffic.dart';
 import 'package:fanny/src/engine/flow_execution_context.dart';
 import 'package:fanny/src/engine/flow_handler_registry.dart';
@@ -71,6 +72,7 @@ class FlowRunnerCubit extends ChangeNotifier {
     // Not in rerunFrom or continueAfterFailure: those continue this run, and
     // the field someone just typed into is part of its state.
     UiDriver.resetRunState();
+    FannyNamedScreenshots.clearForNewFlow();
     final context = FlowExecutionContext();
     final FlowDefinition expanded;
     try {
