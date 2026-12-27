@@ -1,4 +1,5 @@
 import 'package:fanny/src/engine/fanny_actions.dart';
+import 'package:fanny/src/engine/fanny_flow_format.dart';
 import 'package:fanny/src/engine/flow_token_resolver.dart';
 
 // Static checks for Fanny flow catalogs.
@@ -83,6 +84,9 @@ abstract final class FlowCatalogLint {
     'flow-shape': FlowLintSeverity.error,
     'step-shape': FlowLintSeverity.error,
     'invalid-tags': FlowLintSeverity.error,
+    // Format version.
+    'unsupported-format': FlowLintSeverity.error,
+    'newer-format': FlowLintSeverity.warning,
     // Identity.
     'duplicate-flow-id': FlowLintSeverity.error,
     'duplicate-step-id': FlowLintSeverity.error,
@@ -203,6 +207,21 @@ abstract final class FlowCatalogLint {
     if (raw is! Map) {
       err('catalog-shape', 'Catalog must be an object with a flows array.');
       return;
+    }
+    final format = FannyFlowFormat.of(raw);
+    if (format.error case final problem?) {
+      err('unsupported-format', problem);
+      return;
+    }
+    if (format.warning case final warning?) {
+      issues.add(
+        FlowLintIssue(
+          rule: 'newer-format',
+          severity: FlowLintSeverity.warning,
+          message: warning,
+          path: path,
+        ),
+      );
     }
     final rawFlows = raw['flows'];
     if (rawFlows is! List) {

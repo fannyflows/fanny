@@ -207,7 +207,7 @@ bundling](host-hooks.md#flows-from-a-url): they are linted in the same run, so
 a served flow may `ui.runFlow` a bundled one, and they are not expected under
 `flutter: assets:`.
 
-Twenty-one rules come from the linter itself
+Twenty-three rules come from the linter itself
 ([`FlowCatalogLint.rules`](../lib/src/engine/flow_catalog_lint.dart)):
 
 | Rule | | What it catches |
@@ -215,6 +215,8 @@ Twenty-one rules come from the linter itself
 | `catalog-shape` | error | The file is not an object, or has no `flows` array |
 | `flow-shape` | error | A flow is not an object, or has no `id`, `name` or `steps` array |
 | `invalid-tags` | error | A flow's `tags` is not a list of non-empty strings |
+| `unsupported-format` | error | A top-level `fannyFlow` that is malformed or names a major version this Fanny cannot read |
+| `newer-format` | warning | A top-level `fannyFlow` with a newer minor version than this Fanny knows |
 | `step-shape` | error | A step is not an object, or has no `id`, `name` or `action` |
 | `duplicate-flow-id` | error | The same flow `id` in two catalogs — `FlowCatalog.byId` resolves one of them, so `ui.runFlow` and **Run All** may pick the wrong one |
 | `duplicate-step-id` | error | The same step `id` twice in one flow |
