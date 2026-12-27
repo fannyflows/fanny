@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fanny/fanny.dart';
 import 'package:flutter/material.dart';
@@ -219,6 +220,11 @@ void main() {
     // that broke. The finder, the candidates and the screen outline still
     // come back.
     UiFlowConfig.captureFailureScreenshots = false;
+    // `ui.screenshot` always captures; stub the frame so named shots do not
+    // wedge the gate the way failure PNGs would.
+    UiDriver.capturePngOverride =
+        ({required double pixelRatio}) async =>
+            Uint8List.fromList(List<int>.generate(32, (i) => i));
     exampleHttp = RecordingClient(
       capture: exampleCurlCapture,
       inner: _jsonPlaceholder(),

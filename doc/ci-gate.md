@@ -209,8 +209,9 @@ it to a comma-separated list of ids while you debug one flow.
 
 A widget test's clock is fake, which is what buys the ten seconds — and what
 it costs is every behaviour that needs a frame the engine actually painted:
-the filmstrip captured before a tap, the screenshot attached to a failure, a
-drag whose twelve pointer moves a `DragTarget` only sees frame by frame.
+the filmstrip captured before a tap, the screenshot attached to a failure,
+a `ui.screenshot` step (stub with `UiDriver.capturePngOverride` in the gate),
+a drag whose twelve pointer moves a `DragTarget` only sees frame by frame.
 
 **`integration_test` plus `flutter drive` is not the answer, and it looks like
 it.** `IntegrationTestWidgetsFlutterBinding` is a live binding with a real

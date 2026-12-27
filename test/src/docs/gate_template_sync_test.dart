@@ -71,6 +71,8 @@ void main() {
             'under a fake clock',
         'UiFlowConfig.captureFailureScreenshots = false':
             'otherwise the failing step hangs instead of naming itself',
+        'UiDriver.capturePngOverride':
+            'ui.screenshot always captures and would hang under a fake clock',
         'FlowCatalogLoader.load()':
             'the catalog has to be read, and only outside testWidgets',
         'setUpAll': 'asset I/O never completes inside a test body',
