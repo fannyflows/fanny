@@ -13,9 +13,9 @@ install it, and a first flow in five steps. Everything else lives here.
 | [Write a flow with an AI model](ai-flow-prompt.md) | The prompt to paste into any chat, how to fill its blanks with `fanny_context`, and what to check before you save |
 | [Worked examples](ai-flow-examples.md) | Four journeys end to end, including a step that misses and gets fixed |
 | [Record a flow](recording.md) | Tapping through the app instead of describing it, and handing the recording to a model |
-| [Finder inspector](finder-inspector.md) | Loupe in the HUD: tap a widget, read ranked finders, copy `ui.tap` / `ui.waitFor` / `ui.readText` |
-| [Accessibility X-Ray](accessibility-xray.md) | `ui.auditA11y` and the HUD overlay for touch targets, labels, and contrast |
-| [Execution Time Machine](time-machine.md) | Scrub a finished run’s step frames in the HUD (release-safe capture) |
+| [Finder inspector](finder-inspector.md) | Tools → Inspect finders: tap a widget, read ranked finders, copy step JSON |
+| [Accessibility X-Ray](accessibility-xray.md) | `ui.auditA11y` and Tools → Accessibility X-Ray overlay |
+| [Execution Time Machine](time-machine.md) | Tools → Time Machine after a finished run (release-safe capture) |
 
 ## Writing and running steps
 

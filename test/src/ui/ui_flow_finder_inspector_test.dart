@@ -113,12 +113,15 @@ void main() {
       );
       addTearDown(cubit.close);
 
-      expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
+      expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
       expect(
         find.byKey(UiFlowFinderInspectorOverlay.panelKey),
         findsNothing,
       );
 
+      await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
       await tester.tap(find.byKey(UiFlowHud.inspectToggleKey));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
@@ -166,14 +169,16 @@ void main() {
         find.byKey(UiFlowFinderInspectorOverlay.panelKey),
         findsNothing,
       );
-      expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
+      expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
 
       hold.complete(const <String, dynamic>{});
       await tester.pump();
     },
   );
 
-  testWidgets('Inspect toggle fits on a narrow 360px header', (tester) async {
+  testWidgets('Inspect from Tools fits on a narrow 360px header', (
+    tester,
+  ) async {
     var targetTaps = 0;
     final cubit = await mountHud(
       tester,
@@ -182,6 +187,9 @@ void main() {
     );
     addTearDown(cubit.close);
 
+    expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
+    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+    await tester.pumpAndSettle();
     expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
     await tester.tap(find.byKey(UiFlowHud.inspectToggleKey));
     await tester.pump();

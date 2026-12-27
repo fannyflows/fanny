@@ -9,12 +9,13 @@ so you can scrub the run without replaying it.
 ## Open it
 
 1. Run a UI flow from Fanny until the HUD shows a finished or failed state.
-2. Tap the **Time Machine** (history) control in the HUD action row.
+2. Open **Tools** (tune icon) and choose **Time Machine** (only listed after
+   a run finishes with steps to scrub).
 3. Scrub the horizontal timeline, or use **Prev** / **Next**.
 
 Time Machine is mutually exclusive with **Inspect** and **Accessibility
-X-Ray**: turning one on exits the others. All three toggles stay reachable so
-you can switch without hunting through menus.
+X-Ray**: turning one on exits the others. Switch between them from **Tools**,
+or tap the HUD **Exit** control to leave the active overlay.
 
 ## What you see
 

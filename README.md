@@ -105,7 +105,8 @@ run the catalog on the build they already have, from a menu inside the app.
 **This page** — [Why Fanny](#why-fanny) · [Install](#install) ·
 [Quick start](#quick-start) · [**Write a flow with AI**](#write-a-flow-with-ai) ·
 [**AI agent over MCP**](#drive-the-app-from-an-ai-agent-mcp) ·
-[In your pipeline](#in-your-pipeline) · [Documentation](#documentation) ·
+[In your pipeline](#in-your-pipeline) · [**HUD controls**](#hud-controls-and-icons) ·
+[Documentation](#documentation) ·
 [What it does not do](#what-it-does-not-do) ·
 [Example](#example) · [Versioning and support](#versioning-and-support)
 
@@ -511,6 +512,62 @@ and exits non-zero with the failed step named. This repo runs that nightly in
 a real browser. What neither route gives you is platform channels: see
 [what it does not do](#what-it-does-not-do).
 
+## HUD controls and icons
+
+The live HUD is a compact bar over the app. The primary action row stays lean
+(about **3–4 buttons** per state, including at a 280 px-wide card). Secondary
+tools live under **Tools**.
+
+### Primary bar by state
+
+| Control | Icon | What it does |
+| --- | --- | --- |
+| Drag handle | `⋮⋮` rail | Repositions the HUD card |
+| Status / name | status glyph + chevron | Expands or collapses the step list |
+| **Tools** | tune (`Icons.tune`) | Opens the Tools menu (below) |
+| Pause / Resume | pause / play | Pauses or resumes the running flow |
+| Stop | stop | Stops the current run |
+| Retry step | refresh | Retries the failed step (error state) |
+| View results | assessment | Opens the Fanny flow / results panel |
+| Rerun | replay | Reruns the flow from Home (when wired) |
+| Close | close | Dismisses the HUD |
+| More actions | `⋯` | Error overflow: Continue, Rerun, Copy failure report, Close |
+| Exit overlay | close | Leaves the active Inspect / X-Ray / Time Machine mode |
+
+**Buttons shown**
+
+| State | Primary actions |
+| --- | --- |
+| Running | Tools · Pause/Resume · Stop |
+| Error | Tools · Retry step · View results · More actions |
+| Finished (passed) | Tools · Rerun* · View results · Close |
+| Active overlay | Tools · Exit (current mode) |
+
+\*Rerun appears only when the host provides `onRerun`.
+
+### Tools menu
+
+| Item | Activates |
+| --- | --- |
+| **Inspect finders** | [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) — tap a widget, pick a finder, copy `ui.tap` / `ui.waitFor` / `ui.readText` |
+| **Accessibility X-Ray** | [Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md) — paints touch-target, label, and contrast issues |
+| **Time Machine** | [Execution Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) — scrub step frames after a finished run (listed only then) |
+| **Pace: Follow / Fast** | Toggles `UiFlowConfig.pace` |
+| **Ghost finger: On / Off** | Toggles `UiFlowConfig.showGhostFinger` (Follow pace only) |
+
+Inspect, X-Ray, and Time Machine are mutually exclusive; switch them from
+**Tools** without leaving first.
+
+### Contextual views
+
+- **Live captions & progress** — Follow pace shows the current step line and a
+  thin progress bar under the header ([Field desk demo](https://github.com/lovemydocs/fanny/blob/main/doc/field-desk-demo.md#ghost-finger-and-live-hud-captions)).
+- **Step list & step detail** — expand the status row for the checklist; tap a
+  step for detail, evidence, and curls.
+- **Selector Repair** — on a failed finder step, the detail sheet can offer
+  **Apply & rerun** / **Apply only** for a session-only patch
+  ([Selector repair](https://github.com/lovemydocs/fanny/blob/main/doc/selector-repair.md)).
+
 ## Documentation
 
 [`doc/`](https://github.com/lovemydocs/fanny/tree/main/doc) has the long form of everything above.
@@ -523,9 +580,9 @@ a real browser. What neither route gives you is platform channels: see
 | [Write a flow with an AI model](https://github.com/lovemydocs/fanny/blob/main/doc/ai-flow-prompt.md) | The prompt, filling its blanks, what to check before you save |
 | [Worked examples](https://github.com/lovemydocs/fanny/blob/main/doc/ai-flow-examples.md) | Four journeys end to end |
 | [Record a flow](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md) | Tap through the app instead of describing it, then hand it to a model |
-| [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) | HUD loupe: tap a widget, read finders, copy `ui.tap` / `ui.waitFor` / `ui.readText` |
-| [Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md) | `ui.auditA11y` and the HUD overlay for touch targets, labels, and contrast |
-| [Execution Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) | Scrub a finished run’s step frames in the HUD (release-safe capture) |
+| [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) | Tools → Inspect: tap a widget, read finders, copy step JSON |
+| [Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md) | `ui.auditA11y` and Tools → Accessibility X-Ray overlay |
+| [Execution Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) | Tools → Time Machine after a finished run (release-safe capture) |
 | [Flow reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) | Every `ui.*` action, finders, `require` / `expect`, evidence, `$` interpolation, and the 21 lint rules |
 | [Host hooks](https://github.com/lovemydocs/fanny/blob/main/doc/host-hooks.md) | Your design system: widget types, dialogs, loaders, translations, a host catalog, the HTTP interceptor |
 | [Cucumber reports](https://github.com/lovemydocs/fanny/blob/main/doc/reports.md) | Export a run with failure screenshots and the calls each step made, and read it as HTML |
