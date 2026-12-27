@@ -220,8 +220,8 @@ class _TargetFallback extends StatelessWidget {
                     ),
                     child: Text(
                       step == null
-                          ? 'No frame for this step'
-                          : '${step!.action} · no pixel frame',
+                          ? 'No screenshot for this step'
+                          : '${step!.action} · no screenshot',
                       style: FannyStyles.bodySmall.copyWith(
                         color: colors.overlayForeground,
                         fontWeight: FontWeight.w600,
@@ -659,13 +659,13 @@ class _StepChip extends StatelessWidget {
                           ),
                         )
                       : ColoredBox(
-                          color: status.withValues(alpha: 0.22),
+                          color: colors.ink.withValues(alpha: 0.45),
                           child: Center(
                             child: Icon(
-                              Icons.crop_free,
-                              size: 14,
+                              Icons.image_not_supported_outlined,
+                              size: 16,
                               color: colors.overlayForeground.withValues(
-                                alpha: 0.7,
+                                alpha: 0.55,
                               ),
                             ),
                           ),

@@ -52,8 +52,8 @@ void main() {
         greaterThan(const Duration(milliseconds: 200)),
       );
       expect(UiFlowConfig.ghostFingerActive, isTrue);
-      // Filmstrip before/after PNGs are Follow-only; Demo skips them so a
-      // wedged web toImage cannot freeze the tap cue mid-screen.
+      // Demo skips success filmstrip frames so a wedged web toImage cannot
+      // freeze the tap cue mid-screen.
       expect(UiFlowConfig.captureSuccessScreenshots, isFalse);
     });
 
@@ -124,10 +124,12 @@ void main() {
       expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
     });
 
-    test('Follow still captures success filmstrip frames', () {
+    test('Follow and Fast capture success frames; Demo skips them', () {
       UiFlowConfig.pace.value = UiFlowPace.follow;
       expect(UiFlowConfig.captureSuccessScreenshots, isTrue);
       UiFlowConfig.pace.value = UiFlowPace.fast;
+      expect(UiFlowConfig.captureSuccessScreenshots, isTrue);
+      UiFlowConfig.pace.value = UiFlowPace.demo;
       expect(UiFlowConfig.captureSuccessScreenshots, isFalse);
     });
 

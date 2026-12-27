@@ -50,7 +50,7 @@ void main() {
     expect(snapshot.screenshot, same(fake));
   });
 
-  test('captureStepSnapshot keeps before frame for Time Machine', () async {
+  test('captureStepSnapshot is after-only (no before pair)', () async {
     final before = Uint8List.fromList([9, 9, 9]);
     final after = Uint8List.fromList([8, 8, 8]);
     UiDriver.debugPlantBeforeScreenshot(before);
@@ -59,16 +59,25 @@ void main() {
 
     final snapshot = await UiDriver.captureStepSnapshot();
     expect(snapshot.screenshot, same(after));
-    expect(snapshot.beforeScreenshot, same(before));
+    expect(snapshot.beforeScreenshot, isNull);
   });
 
-  test('Fast pace skips success frames but still returns targetRect', () async {
+  test('Fast pace still captures a success frame for Time Machine', () async {
     UiFlowConfig.pace.value = UiFlowPace.fast;
+    final fake = Uint8List.fromList([1, 2, 3]);
+    UiDriver.capturePngOverride =
+        ({required double pixelRatio}) async => fake;
+    final snapshot = await UiDriver.captureStepSnapshot();
+    expect(snapshot.screenshot, same(fake));
+    expect(snapshot.beforeScreenshot, isNull);
+  });
+
+  test('Demo pace skips success frames', () async {
+    UiFlowConfig.pace.value = UiFlowPace.demo;
     UiDriver.capturePngOverride =
         ({required double pixelRatio}) async => Uint8List.fromList([1]);
     final snapshot = await UiDriver.captureStepSnapshot();
     expect(snapshot.screenshot, isNull);
-    expect(snapshot.beforeScreenshot, isNull);
   });
 
   testWidgets('nested FannyCaptureHost prefers the topmost boundary', (
