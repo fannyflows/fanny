@@ -557,7 +557,7 @@ close it.
 | Modes | **Inspect finders** | [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) |
 | Modes | **Accessibility X-Ray** | [Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md) |
 | Preferences | **Follow / Fast** | Segmented control for `UiFlowConfig.pace` |
-| Preferences | **Ghost finger** | Switch for `UiFlowConfig.showGhostFinger` (Follow only) |
+| Preferences | **Off / On** | Segmented control for `UiFlowConfig.showGhostFinger` (Follow only) |
 
 Inspect and X-Ray are mutually exclusive; switch them from **Tools**.
 [Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md)
