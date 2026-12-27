@@ -31,13 +31,21 @@ Future<void> openFlowRunner() async {
 
 void openJobDetail(Job job) {
   appNavigatorKey.currentState?.push(
-    MaterialPageRoute<void>(builder: (_) => JobDetailPage(job: job)),
+    MaterialPageRoute<void>(
+      builder: (_) => FannyCaptureHost(
+        child: JobDetailPage(job: job),
+      ),
+    ),
   );
 }
 
 void openSitePage() {
   appNavigatorKey.currentState?.push(
-    MaterialPageRoute<void>(builder: (_) => const SitePage()),
+    MaterialPageRoute<void>(
+      builder: (_) => const FannyCaptureHost(
+        child: SitePage(),
+      ),
+    ),
   );
 }
 
