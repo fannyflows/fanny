@@ -191,3 +191,12 @@ const fannyHumanGatedActions = <String>{'ui.confirm', 'ui.ask'};
 
 /// Maximum `ui.runFlow` nesting, shared with `FlowStepExpander.maxDepth`.
 const fannyMaxRunFlowDepth = 5;
+
+/// Written instead of typed text when recording into `obscureText: true`.
+///
+/// Replay reads `password` from flow vars. The host seeds it (extract from
+/// `ui.ask` / an `app.*` handler, or CI env) — see doc/recording.md.
+const fannyPasswordVar = r'$vars.password';
+
+/// `$vars` names the linter treats as host-seeded, not extracted earlier.
+const fannyHostSeededVars = <String>{'password'};

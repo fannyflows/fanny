@@ -413,6 +413,16 @@ void main() {
       expect(issues.single.message, contains('title'));
     });
 
+    test(r'$vars.password is host-seeded and not unknown-var', () {
+      final issues = _lint(
+        _flow(
+          'ui.enterText',
+          params: const {'key': 'passwordField', 'text': r'$vars.password'},
+        ),
+      );
+      expect(_rules(issues), isEmpty);
+    });
+
     test(r'a $vars inside a longer string', () {
       // The runtime resolves a token in the middle of a sentence, so the
       // lint has to read it there too or it blesses a broken flow.

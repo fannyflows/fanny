@@ -15,6 +15,9 @@ shown while the runner is idle.
   `right`. A short drag that moves a list is a swipe too.
 - Typing becomes one `ui.enterText` when you leave the field or tap
   **Stop**. If the text did not change, that step is skipped.
+- A field with `obscureText: true` (password fields) records
+  `"$vars.password"` instead of the typed characters. Seed `password`
+  before that step runs — see [Password fields](#password-fields) below.
 - The step names the control by its `ValueKey`, otherwise by the visible
   text, otherwise by the semantics label or tooltip. If that name
   matches more than one widget on screen, the step includes `index`.
@@ -33,6 +36,37 @@ so the editor autocompletes the pasted file:
   "$schema": "https://raw.githubusercontent.com/lovemydocs/fanny/main/schema/fanny-flow.schema.json"
 }
 ```
+
+## Password fields
+
+Recording never stores the characters typed into an `obscureText` field.
+The step looks like:
+
+```json
+{
+  "action": "ui.enterText",
+  "params": { "key": "passwordField", "text": "$vars.password" }
+}
+```
+
+Provide `password` in flow vars before that step:
+
+- Ask once and extract it:
+
+```json
+{
+  "id": "ask_password",
+  "action": "ui.ask",
+  "params": { "message": "Password?" },
+  "extract": { "password": "value" }
+}
+```
+
+- Or register a host handler that reads CI / local secrets and extract
+  from its result (`"extract": { "password": "password" }`).
+
+`$vars.password` is treated as host-seeded by the linter, so a recording
+that only references it stays lint-clean until you wire the seed step.
 
 ## Hand a recording to a model
 
