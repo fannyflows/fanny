@@ -42,13 +42,16 @@ class UiFlowHud extends StatefulWidget {
   /// Finder key for the collapsed Follow-pace live step caption.
   static const liveCaptionKey = ValueKey<String>('uiFlowHudLiveCaption');
 
-  /// Finder key for the Inspect mode toggle in the HUD header.
+  /// Finder key for the Tools menu in the HUD action bar.
+  static const toolsMenuKey = ValueKey<String>('uiFlowHudToolsMenu');
+
+  /// Finder key for Inspect inside the Tools menu.
   static const inspectToggleKey = ValueKey<String>('uiFlowHudInspectToggle');
 
-  /// Finder key for the Accessibility X-Ray toggle in the HUD header.
+  /// Finder key for Accessibility X-Ray inside the Tools menu.
   static const a11yXrayToggleKey = ValueKey<String>('uiFlowHudA11yXrayToggle');
 
-  /// Finder key for the Execution Time Machine toggle in the HUD header.
+  /// Finder key for Time Machine inside the Tools menu.
   static const timeMachineToggleKey = ValueKey<String>(
     'uiFlowHudTimeMachineToggle',
   );
@@ -351,7 +354,6 @@ class _UiFlowHudState extends State<UiFlowHud> {
     final origin = _topLeft ?? _defaultOrigin(stage, padding, width);
     final bottom = stage.height - origin.dy - _chipSize.height;
     final maxHud = _maxHudHeight(stage, padding, origin);
-    final narrow = stage.width < 480;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -480,7 +482,6 @@ class _UiFlowHudState extends State<UiFlowHud> {
                                 a11yXray: _a11yXray,
                                 timeMachine: _timeMachine,
                                 focusMode: focusMode,
-                                narrowHeader: narrow,
                                 onToggleInspect: () =>
                                     _setInspecting(!_inspecting),
                                 onToggleA11yXray: () =>
@@ -545,7 +546,6 @@ class _HudChip extends StatefulWidget {
     required this.a11yXray,
     required this.timeMachine,
     required this.focusMode,
-    required this.narrowHeader,
     required this.onToggleInspect,
     required this.onToggleA11yXray,
     required this.onToggleTimeMachine,
@@ -579,7 +579,6 @@ class _HudChip extends StatefulWidget {
   final bool a11yXray;
   final bool timeMachine;
   final bool focusMode;
-  final bool narrowHeader;
   final VoidCallback onToggleInspect;
   final VoidCallback onToggleA11yXray;
   final VoidCallback onToggleTimeMachine;
@@ -776,7 +775,6 @@ class _HudChipState extends State<_HudChip> {
                             inspecting: widget.inspecting,
                             a11yXray: widget.a11yXray,
                             timeMachine: widget.timeMachine,
-                            narrowHeader: widget.narrowHeader,
                             onToggleInspect: widget.onToggleInspect,
                             onToggleA11yXray: widget.onToggleA11yXray,
                             onToggleTimeMachine: widget.onToggleTimeMachine,
@@ -971,7 +969,6 @@ class _HudBar extends StatelessWidget {
     required this.inspecting,
     required this.a11yXray,
     required this.timeMachine,
-    required this.narrowHeader,
     required this.onToggleInspect,
     required this.onToggleA11yXray,
     required this.onToggleTimeMachine,
@@ -1009,7 +1006,6 @@ class _HudBar extends StatelessWidget {
   final bool inspecting;
   final bool a11yXray;
   final bool timeMachine;
-  final bool narrowHeader;
   final VoidCallback onToggleInspect;
   final VoidCallback onToggleA11yXray;
   final VoidCallback onToggleTimeMachine;
@@ -1084,7 +1080,6 @@ class _HudBar extends StatelessWidget {
             inspecting: inspecting,
             a11yXray: a11yXray,
             timeMachine: timeMachine,
-            narrowHeader: narrowHeader,
             onToggleInspect: onToggleInspect,
             onToggleA11yXray: onToggleA11yXray,
             onToggleTimeMachine: onToggleTimeMachine,
@@ -1497,7 +1492,6 @@ class _HudActions extends StatelessWidget {
     required this.inspecting,
     required this.a11yXray,
     required this.timeMachine,
-    required this.narrowHeader,
     required this.onToggleInspect,
     required this.onToggleA11yXray,
     required this.onToggleTimeMachine,
@@ -1522,70 +1516,126 @@ class _HudActions extends StatelessWidget {
   final bool inspecting;
   final bool a11yXray;
   final bool timeMachine;
-  final bool narrowHeader;
   final VoidCallback onToggleInspect;
   final VoidCallback onToggleA11yXray;
   final VoidCallback onToggleTimeMachine;
 
-  Widget _wrap(List<Widget> buttons) {
+  /// Lean action row: at most 3–4 controls, no silent overflow scroll.
+  Widget _row(List<Widget> buttons) {
     if (buttons.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       height: hitSize,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        reverse: true,
-        physics: const ClampingScrollPhysics(),
-        child: Row(mainAxisSize: MainAxisSize.min, children: buttons),
+      child: Row(mainAxisSize: MainAxisSize.min, children: buttons),
+    );
+  }
+
+  bool get _showTimeMachine => isFinished || timeMachine;
+
+  Widget _toolsMenu({bool muted = false}) {
+    return SizedBox(
+      width: hitSize,
+      height: hitSize,
+      child: PopupMenuButton<_HudToolAction>(
+        key: UiFlowHud.toolsMenuKey,
+        tooltip: 'Tools',
+        enabled: !muted,
+        padding: EdgeInsets.zero,
+        offset: const Offset(0, 36),
+        onSelected: (action) {
+          switch (action) {
+            case _HudToolAction.inspect:
+              onToggleInspect();
+            case _HudToolAction.a11yXray:
+              onToggleA11yXray();
+            case _HudToolAction.timeMachine:
+              onToggleTimeMachine();
+            case _HudToolAction.togglePace:
+              final isFast = UiFlowConfig.pace.value == UiFlowPace.fast;
+              UiFlowConfig.pace.value =
+                  isFast ? UiFlowPace.follow : UiFlowPace.fast;
+            case _HudToolAction.toggleGhost:
+              UiFlowConfig.showGhostFinger.value =
+                  !UiFlowConfig.showGhostFinger.value;
+          }
+        },
+        itemBuilder: (context) {
+          final isFast = UiFlowConfig.pace.value == UiFlowPace.fast;
+          final ghostOn = UiFlowConfig.showGhostFinger.value;
+          return [
+            PopupMenuItem(
+              key: UiFlowHud.inspectToggleKey,
+              value: _HudToolAction.inspect,
+              child: Text(
+                inspecting ? 'Exit Inspect' : 'Inspect finders',
+              ),
+            ),
+            PopupMenuItem(
+              key: UiFlowHud.a11yXrayToggleKey,
+              value: _HudToolAction.a11yXray,
+              child: Text(
+                a11yXray ? 'Exit A11y X-Ray' : 'Accessibility X-Ray',
+              ),
+            ),
+            if (_showTimeMachine)
+              PopupMenuItem(
+                key: UiFlowHud.timeMachineToggleKey,
+                value: _HudToolAction.timeMachine,
+                child: Text(
+                  timeMachine ? 'Exit Time Machine' : 'Time Machine',
+                ),
+              ),
+            const PopupMenuDivider(),
+            PopupMenuItem(
+              value: _HudToolAction.togglePace,
+              child: Text(isFast ? 'Pace: Fast' : 'Pace: Follow'),
+            ),
+            PopupMenuItem(
+              value: _HudToolAction.toggleGhost,
+              enabled: !isFast,
+              child: Text(
+                isFast
+                    ? 'Ghost finger (Follow only)'
+                    : ghostOn
+                        ? 'Ghost finger: On'
+                        : 'Ghost finger: Off',
+              ),
+            ),
+          ];
+        },
+        child: Builder(
+          builder: (context) {
+            final fg = FannyPalette.of(context).overlayForeground;
+            return Icon(
+              Icons.tune,
+              color: muted ? fg.withValues(alpha: 0.5) : fg,
+              size: 16,
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _inspectButton({bool muted = false}) {
+  Widget _exitOverlayButton() {
+    final onExit = inspecting
+        ? onToggleInspect
+        : a11yXray
+            ? onToggleA11yXray
+            : onToggleTimeMachine;
     return _HudIconButton(
-      key: UiFlowHud.inspectToggleKey,
       size: hitSize,
-      tooltip: inspecting ? 'Exit Inspect' : 'Inspect finders',
-      onPressed: onToggleInspect,
-      icon: inspecting
-          ? Icons.filter_center_focus
-          : Icons.filter_center_focus_outlined,
-      muted: muted,
-    );
-  }
-
-  Widget _a11yButton({bool muted = false}) {
-    return _HudIconButton(
-      key: UiFlowHud.a11yXrayToggleKey,
-      size: hitSize,
-      tooltip: a11yXray ? 'Exit A11y X-Ray' : 'Accessibility X-Ray',
-      onPressed: onToggleA11yXray,
-      icon: a11yXray
-          ? Icons.accessibility_new
-          : Icons.accessibility_new_outlined,
-      muted: muted,
-    );
-  }
-
-  Widget _timeMachineButton({bool muted = false}) {
-    return _HudIconButton(
-      key: UiFlowHud.timeMachineToggleKey,
-      size: hitSize,
-      tooltip: timeMachine ? 'Exit Time Machine' : 'Time Machine',
-      onPressed: onToggleTimeMachine,
-      icon: timeMachine ? Icons.history_toggle_off : Icons.history,
-      muted: muted,
+      tooltip: 'Exit overlay',
+      onPressed: onExit,
+      icon: Icons.close,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     if (inspecting || a11yXray || timeMachine) {
-      // Keep focus toggles so QA can switch without exiting first.
-      // Time Machine only applies after a run; still show it while active.
-      return _wrap([
-        _inspectButton(),
-        _a11yButton(),
-        if (isFinished || timeMachine) _timeMachineButton(),
+      return _row([
+        _toolsMenu(),
+        _exitOverlayButton(),
       ]);
     }
     if (isRunning) {
@@ -1595,100 +1645,41 @@ class _HudActions extends StatelessWidget {
           return ValueListenableBuilder<bool>(
             valueListenable: UiDriver.isPaused,
             builder: (context, paused, _) {
-              return ValueListenableBuilder<UiFlowPace>(
-                valueListenable: UiFlowConfig.pace,
-                builder: (context, pace, _) {
-                  final isFast = pace == UiFlowPace.fast;
-                  return ValueListenableBuilder<bool>(
-                    valueListenable: UiFlowConfig.showGhostFinger,
-                    builder: (context, ghostOn, _) {
-                      // Narrow phones: Inspect + X-Ray stay in the
-                      // scroll row; pace/ghost hide until there is room.
-                      return _wrap([
-                        _inspectButton(muted: stopping),
-                        _a11yButton(muted: stopping),
-                        if (!narrowHeader || paused) ...[
-                          _HudIconButton(
-                            size: hitSize,
-                            tooltip: isFast
-                                ? 'Pace: Fast (tap for Follow)'
-                                : 'Pace: Follow (tap for Fast)',
-                            onPressed: stopping
-                                ? null
-                                : () {
-                                    UiFlowConfig.pace.value = isFast
-                                        ? UiFlowPace.follow
-                                        : UiFlowPace.fast;
-                                  },
-                            icon: isFast
-                                ? Icons.speed
-                                : Icons.directions_walk,
-                            muted: stopping,
-                          ),
-                          if (!isFast)
-                            _HudIconButton(
-                              size: hitSize,
-                              tooltip: ghostOn
-                                  ? 'Ghost finger on (tap to hide)'
-                                  : 'Ghost finger off (tap to show)',
-                              onPressed: stopping
-                                  ? null
-                                  : () {
-                                      UiFlowConfig.showGhostFinger.value =
-                                          !ghostOn;
-                                    },
-                              icon: ghostOn
-                                  ? Icons.back_hand_outlined
-                                  : Icons.do_not_touch_outlined,
-                              muted: stopping,
-                            ),
-                        ],
-                        _HudIconButton(
-                          size: hitSize,
-                          tooltip: paused ? 'Resume' : 'Pause',
-                          onPressed: stopping
-                              ? null
-                              : (paused ? onResume : onPause),
-                          icon: paused
-                              ? Icons.play_arrow_rounded
-                              : Icons.pause_rounded,
-                          muted: stopping,
-                        ),
-                        _HudIconButton(
-                          size: hitSize,
-                          tooltip: 'Stop',
-                          onPressed: stopping ? null : onStop,
-                          icon: Icons.stop_circle_outlined,
-                          muted: stopping,
-                        ),
-                      ]);
-                    },
-                  );
-                },
-              );
+              return _row([
+                _toolsMenu(muted: stopping),
+                _HudIconButton(
+                  size: hitSize,
+                  tooltip: paused ? 'Resume' : 'Pause',
+                  onPressed: stopping
+                      ? null
+                      : (paused ? onResume : onPause),
+                  icon: paused
+                      ? Icons.play_arrow_rounded
+                      : Icons.pause_rounded,
+                  muted: stopping,
+                ),
+                _HudIconButton(
+                  size: hitSize,
+                  tooltip: 'Stop',
+                  onPressed: stopping ? null : onStop,
+                  icon: Icons.stop_circle_outlined,
+                  muted: stopping,
+                ),
+              ]);
             },
           );
         },
       );
     }
     if (isError) {
-      return _wrap([
-        _inspectButton(),
-        _a11yButton(),
-        _timeMachineButton(),
+      return _row([
+        _toolsMenu(),
         _HudIconButton(
           size: hitSize,
           tooltip: 'Retry step',
           onPressed: onRetryStep,
           icon: Icons.refresh,
         ),
-        if (canCopyFailure)
-          _HudIconButton(
-            size: hitSize,
-            tooltip: 'Copy failure report',
-            onPressed: onCopyFailure,
-            icon: Icons.copy,
-          ),
         _HudIconButton(
           size: hitSize,
           tooltip: 'View results',
@@ -1699,28 +1690,20 @@ class _HudActions extends StatelessWidget {
           size: hitSize,
           onContinue: onContinue,
           onRerun: onRerun,
+          onCopyFailure: canCopyFailure ? onCopyFailure : null,
           onClose: onClose,
         ),
       ]);
     }
     if (isFinished) {
-      return _wrap([
-        _inspectButton(),
-        _a11yButton(),
-        _timeMachineButton(),
+      return _row([
+        _toolsMenu(),
         if (onRerun != null)
           _HudIconButton(
             size: hitSize,
             tooltip: 'Rerun flow from Home',
             onPressed: onRerun,
             icon: Icons.replay,
-          ),
-        if (canCopyFailure)
-          _HudIconButton(
-            size: hitSize,
-            tooltip: 'Copy failure report',
-            onPressed: onCopyFailure,
-            icon: Icons.copy,
           ),
         _HudIconButton(
           size: hitSize,
@@ -1736,13 +1719,20 @@ class _HudActions extends StatelessWidget {
         ),
       ]);
     }
-    return _wrap([_inspectButton(), _a11yButton()]);
+    return _row([_toolsMenu()]);
   }
+}
+
+enum _HudToolAction {
+  inspect,
+  a11yXray,
+  timeMachine,
+  togglePace,
+  toggleGhost,
 }
 
 class _HudIconButton extends StatelessWidget {
   const _HudIconButton({
-    super.key,
     required this.size,
     required this.tooltip,
     required this.onPressed,
@@ -1778,7 +1768,7 @@ class _HudIconButton extends StatelessWidget {
   }
 }
 
-enum _HudMoreAction { continueFrom, rerun, close }
+enum _HudMoreAction { continueFrom, rerun, copyFailure, close }
 
 class _HudMoreMenu extends StatelessWidget {
   const _HudMoreMenu({
@@ -1786,11 +1776,13 @@ class _HudMoreMenu extends StatelessWidget {
     required this.onContinue,
     required this.onClose,
     this.onRerun,
+    this.onCopyFailure,
   });
 
   final double size;
   final VoidCallback onContinue;
   final VoidCallback? onRerun;
+  final VoidCallback? onCopyFailure;
   final VoidCallback onClose;
 
   @override
@@ -1809,6 +1801,8 @@ class _HudMoreMenu extends StatelessWidget {
               onContinue();
             case _HudMoreAction.rerun:
               onRerun?.call();
+            case _HudMoreAction.copyFailure:
+              onCopyFailure?.call();
             case _HudMoreAction.close:
               onClose();
           }
@@ -1821,7 +1815,12 @@ class _HudMoreMenu extends StatelessWidget {
           if (onRerun != null)
             const PopupMenuItem(
               value: _HudMoreAction.rerun,
-              child: Text('Rerun'),
+              child: Text('Rerun flow from Home'),
+            ),
+          if (onCopyFailure != null)
+            const PopupMenuItem(
+              value: _HudMoreAction.copyFailure,
+              child: Text('Copy failure report'),
             ),
           const PopupMenuItem(
             value: _HudMoreAction.close,
