@@ -22,6 +22,22 @@ const _captureKey = ValueKey<String>('demoGifCaptureBoundary');
 const _logical = Size(390, 844);
 const _pixelRatio = 1.0;
 
+/// Roboto faces under the Flutter SDK material_fonts cache.
+const _robotoFiles = <String>[
+  'Roboto-Thin.ttf',
+  'Roboto-Light.ttf',
+  'Roboto-Regular.ttf',
+  'Roboto-Medium.ttf',
+  'Roboto-Bold.ttf',
+  'Roboto-Black.ttf',
+  'Roboto-ThinItalic.ttf',
+  'Roboto-LightItalic.ttf',
+  'Roboto-Italic.ttf',
+  'Roboto-MediumItalic.ttf',
+  'Roboto-BoldItalic.ttf',
+  'Roboto-BlackItalic.ttf',
+];
+
 String _flutterRoot() {
   final fromEnv = Platform.environment['FLUTTER_ROOT'];
   if (fromEnv != null && fromEnv.isNotEmpty) return fromEnv;
@@ -33,19 +49,34 @@ String _flutterRoot() {
   return File(bin).parent.parent.path;
 }
 
+/// Loads Roboto (all weights), MaterialIcons, and `monospace` via FontLoader.
+///
+/// Field desk themes default to Roboto and use `monospace` for labels; without
+/// these registrations widget tests paint Ahem blocks. Paths come from
+/// `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts` (local + CI).
 Future<void> _loadFonts() async {
   final fonts = '${_flutterRoot()}/bin/cache/artifacts/material_fonts';
-  Future<void> load(String family, String file) async {
-    final bytes = await File('$fonts/$file').readAsBytes();
-    final loader = FontLoader(family)
-      ..addFont(Future.value(ByteData.sublistView(bytes)));
+
+  Future<ByteData> fontBytes(String file) async {
+    final path = '$fonts/$file';
+    final raw = await File(path).readAsBytes();
+    if (raw.isEmpty) {
+      throw StateError('Font file is empty: $path');
+    }
+    return ByteData.sublistView(raw);
+  }
+
+  Future<void> loadFamily(String family, List<String> files) async {
+    final loader = FontLoader(family);
+    for (final file in files) {
+      loader.addFont(fontBytes(file));
+    }
     await loader.load();
   }
 
-  await load('Roboto', 'Roboto-Regular.ttf');
-  await load('Roboto', 'Roboto-Medium.ttf');
-  await load('Roboto', 'Roboto-Bold.ttf');
-  await load('MaterialIcons', 'MaterialIcons-Regular.otf');
+  await loadFamily('Roboto', _robotoFiles);
+  await loadFamily('monospace', _robotoFiles);
+  await loadFamily('MaterialIcons', ['MaterialIcons-Regular.otf']);
 }
 
 Directory _repoRoot() => Directory.current.parent;
@@ -144,8 +175,8 @@ void main() {
         gif = _encodeGif(frames, targetWidth: 400, delayCs: 20);
         expect(
           gif.length,
-          lessThan(3 * 1024 * 1024),
-          reason: 'demo GIF should stay under ~3 MB',
+          lessThan(600 * 1024),
+          reason: 'demo GIF should stay under ~600 KB',
         );
         final out = File('${_repoRoot().path}/doc/fanny_demo.gif');
         await out.writeAsBytes(gif, flush: true);

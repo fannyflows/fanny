@@ -25,20 +25,53 @@ String flutterSdkRoot() {
   return File(bin).parent.parent.path;
 }
 
-/// Loads Roboto + MaterialIcons so text and icons are not tofu boxes.
+/// Roboto faces shipped under the Flutter SDK material_fonts cache.
+const screenshotRobotoFiles = <String>[
+  'Roboto-Thin.ttf',
+  'Roboto-Light.ttf',
+  'Roboto-Regular.ttf',
+  'Roboto-Medium.ttf',
+  'Roboto-Bold.ttf',
+  'Roboto-Black.ttf',
+  'Roboto-ThinItalic.ttf',
+  'Roboto-LightItalic.ttf',
+  'Roboto-Italic.ttf',
+  'Roboto-MediumItalic.ttf',
+  'Roboto-BoldItalic.ttf',
+  'Roboto-BlackItalic.ttf',
+];
+
+/// Loads Roboto (all weights), MaterialIcons, and a `monospace` family so
+/// widget-test captures are not Ahem tofu. Uses one [FontLoader] per family.
+///
+/// Resolves fonts from `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts`
+/// (works locally and under `subosito/flutter-action` in CI).
 Future<void> loadScreenshotFonts() async {
-  final root = flutterSdkRoot();
-  final fonts = '$root/bin/cache/artifacts/material_fonts';
-  Future<void> load(String family, String file) async {
-    final bytes = await File('$fonts/$file').readAsBytes();
-    final loader = FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)));
+  final fonts =
+      '${flutterSdkRoot()}/bin/cache/artifacts/material_fonts';
+
+  Future<ByteData> fontBytes(String file) async {
+    final path = '$fonts/$file';
+    final raw = await File(path).readAsBytes();
+    if (raw.isEmpty) {
+      throw StateError('Font file is empty: $path');
+    }
+    return ByteData.sublistView(raw);
+  }
+
+  Future<void> loadFamily(String family, List<String> files) async {
+    final loader = FontLoader(family);
+    for (final file in files) {
+      loader.addFont(fontBytes(file));
+    }
     await loader.load();
   }
 
-  await load('Roboto', 'Roboto-Regular.ttf');
-  await load('Roboto', 'Roboto-Medium.ttf');
-  await load('Roboto', 'Roboto-Bold.ttf');
-  await load('MaterialIcons', 'MaterialIcons-Regular.otf');
+  await loadFamily('Roboto', screenshotRobotoFiles);
+  // Field desk + Fanny chrome use fontFamily: 'monospace' for labels/code.
+  // Reuse Roboto faces under that family name so CI stays self-contained.
+  await loadFamily('monospace', screenshotRobotoFiles);
+  await loadFamily('MaterialIcons', ['MaterialIcons-Regular.otf']);
 }
 
 /// Package root when running `flutter test` from the fanny package.
