@@ -237,23 +237,32 @@ void main() {
     await tester.pump();
 
     expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
-    expect(find.byKey(UiFlowHud.timeMachineToggleKey), findsOneWidget);
+    expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
 
+    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+    await tester.pumpAndSettle();
+    expect(find.byKey(UiFlowHud.timeMachineToggleKey), findsOneWidget);
     await tester.tap(find.byKey(UiFlowHud.timeMachineToggleKey));
     await tester.pump();
     expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsOneWidget);
 
+    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(UiFlowHud.inspectToggleKey));
     await tester.pump();
     expect(find.byKey(UiFlowTimeMachineOverlay.panelKey), findsNothing);
     expect(find.byKey(UiFlowFinderInspectorOverlay.panelKey), findsOneWidget);
 
+    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(UiFlowHud.a11yXrayToggleKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(UiFlowFinderInspectorOverlay.panelKey), findsNothing);
     expect(find.byKey(UiFlowA11yXrayOverlay.panelKey), findsOneWidget);
 
+    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(UiFlowHud.timeMachineToggleKey));
     await tester.pump();
     expect(find.byKey(UiFlowA11yXrayOverlay.panelKey), findsNothing);

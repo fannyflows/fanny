@@ -107,12 +107,15 @@ void main() {
       final cubit = await mountHud(tester);
       addTearDown(cubit.close);
 
-      expect(find.byKey(UiFlowHud.a11yXrayToggleKey), findsOneWidget);
+      expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
       expect(
         find.byKey(UiFlowA11yXrayOverlay.panelKey),
         findsNothing,
       );
 
+      await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(UiFlowHud.a11yXrayToggleKey), findsOneWidget);
       await tester.tap(find.byKey(UiFlowHud.a11yXrayToggleKey));
       await tester.pump();
       await tester.pump();
@@ -151,12 +154,17 @@ void main() {
     final cubit = await mountHud(tester);
     addTearDown(cubit.close);
 
+    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(UiFlowHud.a11yXrayToggleKey));
     await tester.pump();
     await tester.pump();
     expect(find.byKey(UiFlowA11yXrayOverlay.panelKey), findsOneWidget);
-    expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
+    expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
 
+    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+    await tester.pumpAndSettle();
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
     await tester.tap(find.byKey(UiFlowHud.inspectToggleKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));

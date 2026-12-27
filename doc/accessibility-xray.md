@@ -90,8 +90,9 @@ release), Fanny sets `contrastChecked: false`, fills
 
 ## HUD Accessibility X-Ray
 
-With a flow HUD on screen, tap the accessibility icon next to Inspect.
-Fanny scans the live app and paints color-coded boxes:
+With a flow HUD on screen, open **Tools** (tune icon) and choose
+**Accessibility X-Ray**. Fanny scans the live app and paints color-coded
+boxes:
 
 | Color role | Kind |
 | --- | --- |
@@ -102,8 +103,4 @@ Fanny scans the live app and paints color-coded boxes:
 The summary panel shows counts by category (tap a chip to hide/show that
 kind), a scrollable issue list, **Rescan**, and **Close**. Selecting an
 issue emphasizes its box. Inspect, X-Ray, and Time Machine are mutually
-exclusive.
-
-On narrow phones (`< 480` wide) the control stays in the scrolling action
-row with Inspect so the header does not crowd; pace and ghost controls
-still hide until there is room.
+exclusive; switch between them from **Tools**.
