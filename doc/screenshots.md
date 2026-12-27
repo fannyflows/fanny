@@ -38,6 +38,10 @@ and `.github/workflows/ci.yml`), so CI stays fast.
 | `doc/images/finder-inspector.png` | Finder inspector |
 | `doc/images/time-machine.png` | View results → Time Machine |
 | `doc/images/time-machine-before.png` | Time Machine Before frame |
+| `doc/images/view-results-steps.png` | View results step list (statuses) |
+| `doc/images/cucumber-export.png` | View results → Export / Copy (Cucumber) |
+| `doc/images/selector-repair.png` | Failed step detail + Suggested repair |
+| `doc/images/flow-catalog.png` | FlowRunnerPage catalog / launcher |
 | `doc/fanny_demo.gif` | Short Follow-pace smoke run (also listed in `pubspec.yaml` `screenshots:`) |
 
 ## CI

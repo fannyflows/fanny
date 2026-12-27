@@ -25,20 +25,53 @@ String flutterSdkRoot() {
   return File(bin).parent.parent.path;
 }
 
-/// Loads Roboto + MaterialIcons so text and icons are not tofu boxes.
+/// Roboto faces shipped under the Flutter SDK material_fonts cache.
+const screenshotRobotoFiles = <String>[
+  'Roboto-Thin.ttf',
+  'Roboto-Light.ttf',
+  'Roboto-Regular.ttf',
+  'Roboto-Medium.ttf',
+  'Roboto-Bold.ttf',
+  'Roboto-Black.ttf',
+  'Roboto-ThinItalic.ttf',
+  'Roboto-LightItalic.ttf',
+  'Roboto-Italic.ttf',
+  'Roboto-MediumItalic.ttf',
+  'Roboto-BoldItalic.ttf',
+  'Roboto-BlackItalic.ttf',
+];
+
+/// Loads Roboto (all weights), MaterialIcons, and a `monospace` family so
+/// widget-test captures are not Ahem tofu. Uses one [FontLoader] per family.
+///
+/// Resolves fonts from `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts`
+/// (works locally and under `subosito/flutter-action` in CI).
 Future<void> loadScreenshotFonts() async {
-  final root = flutterSdkRoot();
-  final fonts = '$root/bin/cache/artifacts/material_fonts';
-  Future<void> load(String family, String file) async {
-    final bytes = await File('$fonts/$file').readAsBytes();
-    final loader = FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)));
+  final fonts =
+      '${flutterSdkRoot()}/bin/cache/artifacts/material_fonts';
+
+  Future<ByteData> fontBytes(String file) async {
+    final path = '$fonts/$file';
+    final raw = await File(path).readAsBytes();
+    if (raw.isEmpty) {
+      throw StateError('Font file is empty: $path');
+    }
+    return ByteData.sublistView(raw);
+  }
+
+  Future<void> loadFamily(String family, List<String> files) async {
+    final loader = FontLoader(family);
+    for (final file in files) {
+      loader.addFont(fontBytes(file));
+    }
     await loader.load();
   }
 
-  await load('Roboto', 'Roboto-Regular.ttf');
-  await load('Roboto', 'Roboto-Medium.ttf');
-  await load('Roboto', 'Roboto-Bold.ttf');
-  await load('MaterialIcons', 'MaterialIcons-Regular.otf');
+  await loadFamily('Roboto', screenshotRobotoFiles);
+  // Field desk + Fanny chrome use fontFamily: 'monospace' for labels/code.
+  // Reuse Roboto faces under that family name so CI stays self-contained.
+  await loadFamily('monospace', screenshotRobotoFiles);
+  await loadFamily('MaterialIcons', ['MaterialIcons-Regular.otf']);
 }
 
 /// Package root when running `flutter test` from the fanny package.
@@ -256,20 +289,96 @@ Uint8List solidPng(
   return Uint8List.fromList(img.encodePng(image));
 }
 
+/// Fractional crop of a full-frame capture (0–1, inclusive of [left]/[top]).
+class ShotCrop {
+  const ShotCrop({
+    this.left = 0,
+    this.top = 0,
+    this.right = 1,
+    this.bottom = 1,
+  });
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+
+  /// Live HUD chrome near the bottom of the phone frame.
+  static const hudBar = ShotCrop(top: 0.78);
+
+  /// HUD with the in-card Tools panel open.
+  static const hudTools = ShotCrop(top: 0.52);
+
+  /// HUD with the More-actions menu open.
+  static const hudMore = ShotCrop(top: 0.58);
+
+  /// Accessibility X-Ray overlay panel.
+  static const a11yXray = ShotCrop(top: 0.38);
+
+  /// Finder inspector panel + target control.
+  static const finder = ShotCrop(top: 0.28);
+
+  /// Time Machine overlay.
+  static const timeMachine = ShotCrop(top: 0.42);
+
+  /// View results header + step list (drop empty mid-frame).
+  static const viewResults = ShotCrop(bottom: 0.42);
+
+  /// Export / Copy popup on View results.
+  static const cucumberExport = ShotCrop(bottom: 0.36);
+
+  /// Selector-repair detail (content is top-weighted).
+  static const selectorRepair = ShotCrop(bottom: 0.58);
+
+  /// Flow catalog fills the frame; mild bottom trim only.
+  static const flowCatalog = ShotCrop(bottom: 0.96);
+}
+
 /// Writes [pngBytes] to `doc/images/[name].png`.
 ///
-/// Disk I/O must run inside [WidgetTester.runAsync] — the test binding's fake
-/// async clock never completes real `File` futures.
+/// Optionally crops to [crop], then downscales to [maxWidth] and PNG-compresses
+/// so README stills stay small. Disk I/O and `package:image` work must run
+/// inside [WidgetTester.runAsync].
 Future<File> writePng(
   WidgetTester tester,
   String name,
-  Uint8List pngBytes,
-) async {
+  Uint8List pngBytes, {
+  ShotCrop? crop,
+  int maxWidth = 360,
+}) async {
   if (pngBytes.isEmpty) {
     throw StateError('Refusing to write empty PNG for $name');
   }
   final file = File('${imagesDir().path}/$name.png');
-  await tester.runAsync(() => file.writeAsBytes(pngBytes, flush: true));
+  await tester.runAsync(() async {
+    var image = img.decodePng(pngBytes);
+    if (image == null) {
+      throw StateError('Failed to decode PNG for $name');
+    }
+    if (crop != null) {
+      final x = (crop.left * image.width).round().clamp(0, image.width - 1);
+      final y = (crop.top * image.height).round().clamp(0, image.height - 1);
+      final x2 = (crop.right * image.width).round().clamp(x + 1, image.width);
+      final y2 =
+          (crop.bottom * image.height).round().clamp(y + 1, image.height);
+      image = img.copyCrop(
+        image,
+        x: x,
+        y: y,
+        width: x2 - x,
+        height: y2 - y,
+      );
+    }
+    if (image.width > maxWidth) {
+      image = img.copyResize(
+        image,
+        width: maxWidth,
+        interpolation: img.Interpolation.average,
+      );
+    }
+    final out = img.encodePng(image, level: 9);
+    await file.writeAsBytes(out, flush: true);
+  });
   return file;
 }
 

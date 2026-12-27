@@ -4,6 +4,10 @@ When a literal `ui.tap`, `ui.readText`, or `ui.waitFor` finder times out with
 no matches, Fanny may attach a deterministic `selectorRepair` suggestion to the
 failed step (see [Flow reference · Evidence](reference.md#evidence)).
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/selector-repair.png?v=1.6.0" alt="Selector repair on a failed step" width="280" />
+</p>
+
 The step detail view (both in the live HUD step sheet and in **View results**)
 surfaces that suggestion in plain language (for example
 `Use doneButton instead of doneBtn`) and offers **Apply & rerun** (primary),
