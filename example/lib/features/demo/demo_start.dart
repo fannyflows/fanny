@@ -41,12 +41,14 @@ class DemoStartBanner extends StatelessWidget {
   const DemoStartBanner({super.key});
 
   static const watchKey = ValueKey<String>('demoStartWatch');
+  static const allFlowsKey = ValueKey<String>('demoStartAllFlows');
   static const breakKey = ValueKey<String>('demoStartBreak');
   static const dismissKey = ValueKey<String>('demoStartDismiss');
   static const cardKey = ValueKey<String>('demoStartCard');
 
   /// Space the login form leaves clear so fields can scroll above the card.
-  static const clearance = 168.0;
+  /// Sized for primary + secondary action rows on a narrow phone.
+  static const clearance = 200.0;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +85,12 @@ class _DemoStartCardState extends State<_DemoStartCard> {
     setState(() => _launching = true);
     await launchWatchFannyWork();
     if (mounted) setState(() => _launching = false);
+  }
+
+  void _onAllFlows() {
+    if (_launching) return;
+    DemoStartSession.consume();
+    openFlowRunner();
   }
 
   void _onBreak() {
@@ -165,17 +173,31 @@ class _DemoStartCardState extends State<_DemoStartCard> {
                       ],
                     ),
                     const SizedBox(height: 10),
+                    // Primary stays alone on the first row so Start demo keeps
+                    // visual weight. Secondary actions share a second row —
+                    // stacks on very narrow widths so an iPhone is still
+                    // comfortable.
+                    AppButton(
+                      key: DemoStartBanner.watchKey,
+                      label: t('demo.watchAction'),
+                      iconName: 'flows',
+                      expand: true,
+                      compact: true,
+                      loading: _launching,
+                      onPressed: _launching ? null : _onWatch,
+                    ),
+                    const SizedBox(height: 8),
                     LayoutBuilder(
                       builder: (context, constraints) {
                         final stackActions = constraints.maxWidth < 300;
-                        final watchButton = AppButton(
-                          key: DemoStartBanner.watchKey,
-                          label: t('demo.watchAction'),
+                        final allFlowsButton = AppButton(
+                          key: DemoStartBanner.allFlowsKey,
+                          label: t('demo.allFlows'),
                           iconName: 'flows',
+                          variant: AppButtonVariant.secondary,
                           expand: true,
                           compact: true,
-                          loading: _launching,
-                          onPressed: _launching ? null : _onWatch,
+                          onPressed: _launching ? null : _onAllFlows,
                         );
                         final breakButton = AppButton(
                           key: DemoStartBanner.breakKey,
@@ -190,7 +212,7 @@ class _DemoStartCardState extends State<_DemoStartCard> {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              watchButton,
+                              allFlowsButton,
                               const SizedBox(height: 8),
                               breakButton,
                             ],
@@ -198,7 +220,7 @@ class _DemoStartCardState extends State<_DemoStartCard> {
                         }
                         return Row(
                           children: [
-                            Expanded(child: watchButton),
+                            Expanded(child: allFlowsButton),
                             const SizedBox(width: 8),
                             Expanded(child: breakButton),
                           ],
