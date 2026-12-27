@@ -77,6 +77,7 @@ jobs:
           working-directory: example
           flows-dir: assets/dev_flows
           lint: 'false'
+          fail-on-flaky: 'true'
           vm-service-uri: ${{ env.VM_URI }}
           report-dir: build/device-reports
           artifact-name: device-reports
