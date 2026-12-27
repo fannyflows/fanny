@@ -345,6 +345,12 @@ steps, and uploads the report directory as a workflow artifact.
 
 `report-dir`, `html-report`, `junit-report`, `passed`, `failed`, and `flaky`.
 
+## Other CI providers
+
+Drop-in gate recipes with JUnit publishing, optional tags, and sharding for
+GitLab CI, Azure DevOps, Codemagic, and Bitrise are in
+[CI recipes](ci-recipes.md).
+
 ## What this does not cover
 
 - **A real device.** No platform channels, no real network, no renderer, and a

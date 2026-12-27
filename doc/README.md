@@ -29,6 +29,7 @@ install it, and a first flow in five steps. Everything else lives here.
 | [Cucumber reports](reports.md) | Exporting a run with step results, failure screenshots and the calls each step made, and reading it as HTML |
 | [Let a tool drive the build](service-extensions.md) | The `ext.fanny.*` service extensions an agent drives: outline, step, run, report, recording |
 | [Run your flows in CI](ci-gate.md) | Driving the catalog from `flutter test`: the five things a host wires, the gotchas, and what a gate does not cover |
+| [CI recipes](ci-recipes.md) | Drop-in gate snippets with JUnit publishing for GitLab CI, Azure DevOps, Codemagic, and Bitrise |
 
 ## Elsewhere in the repo
 
