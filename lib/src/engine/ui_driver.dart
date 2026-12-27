@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:fanny/src/engine/a11y_auditor.dart';
+import 'package:fanny/src/engine/fanny_named_screenshots.dart';
 import 'package:fanny/src/engine/flow_token_resolver.dart';
 import 'package:fanny/src/engine/selector_repair.dart';
 import 'package:fanny/src/engine/ui_flow_config.dart';
@@ -1415,6 +1416,74 @@ class UiDriver {
     return {'status': 'ok', 'action': 'back'};
   }
 
+  /// High-resolution PNG for demos and manuals (`ui.screenshot`).
+  ///
+  /// Always captures, including Fast pace. Stores the result in
+  /// [FannyNamedScreenshots] and never puts those bytes on [StepResult].
+  /// Optional [params] `key` limits the frame to that widget; optional
+  /// `pixelRatio` overrides the device pixel ratio; optional `caption`
+  /// is kept with the shot for export.
+  static Future<Map<String, dynamic>> screenshot(
+    Map<String, dynamic> params,
+  ) async {
+    return _withFrameworkErrorCapture(() async {
+      params = UiTextResolver.resolveParams(params);
+      await _awaitIfPaused();
+      final rawName = params['name'];
+      if (rawName is! String || rawName.trim().isEmpty) {
+        throw ArgumentError('name is required for ui.screenshot');
+      }
+      final name = rawName.trim();
+      FannyNamedScreenshot.slugifyName(name);
+      final caption = params['caption'] is String
+          ? (params['caption'] as String).trim()
+          : null;
+      final pixelRatio = _pixelRatioFrom(params);
+      final key = params['key'] is String ? params['key'] as String : null;
+
+      Uint8List? png;
+      if (key != null && key.isNotEmpty) {
+        final wait = await _waitForElement(
+          {'key': key},
+          requireVisible: true,
+          diagnoseMissing: true,
+        );
+        png = await _capturePngForElement(
+          wait.element,
+          pixelRatio: pixelRatio,
+        );
+      } else {
+        png = await _capturePng(pixelRatio: pixelRatio);
+      }
+
+      if (png == null || png.isEmpty) {
+        throw StateError(
+          'ui.screenshot could not capture a frame'
+          '${key == null ? '' : ' for key=$key'}. '
+          'Wrap app content in FannyCaptureHost for release builds.',
+        );
+      }
+
+      FannyNamedScreenshots.put(
+        FannyNamedScreenshot(
+          name: name,
+          bytes: png,
+          caption: caption == null || caption.isEmpty ? null : caption,
+        ),
+      );
+
+      return {
+        'status': 'ok',
+        'action': 'screenshot',
+        'name': name,
+        if (caption != null && caption.isNotEmpty) 'caption': caption,
+        'bytes': png.length,
+        'pixelRatio': pixelRatio,
+        if (key != null && key.isNotEmpty) 'key': key,
+      };
+    });
+  }
+
   /// Report layout overflows on the current screen. Does not crawl or tap.
   ///
   /// Settles a frame while capturing [FlutterError] dumps that mention a
@@ -2367,6 +2436,15 @@ class UiDriver {
     return _globalRectOf(anchors.first);
   }
 
+  static double _pixelRatioFrom(Map<String, dynamic> params) {
+    final raw = params['pixelRatio'];
+    if (raw is num && raw > 0) return raw.toDouble();
+    final views = WidgetsBinding.instance.platformDispatcher.views;
+    if (views.isEmpty) return 2.0;
+    final dpr = views.first.devicePixelRatio;
+    return dpr > 0 ? dpr : 2.0;
+  }
+
   static Future<Uint8List?> _capturePng({double pixelRatio = 1.0}) async {
     try {
       final override = capturePngOverride;
@@ -2381,6 +2459,74 @@ class UiDriver {
     } catch (_) {
       return null;
     }
+  }
+
+  /// PNG of [element]'s paint bounds inside the nearest repaint boundary.
+  ///
+  /// Uses [RenderObject.debugLayer] to clip when present (debug / profile).
+  /// In release, falls back to the nearest [RenderRepaintBoundary.toImage]
+  /// or a full-frame capture — still high resolution, possibly wider than
+  /// the widget when no layer is retained.
+  static Future<Uint8List?> _capturePngForElement(
+    Element element, {
+    required double pixelRatio,
+  }) async {
+    try {
+      final override = capturePngOverride;
+      if (override != null) {
+        return await override(pixelRatio: pixelRatio);
+      }
+      final box = element.renderObject;
+      if (box is! RenderBox || !box.hasSize) return null;
+
+      RenderObject boundary = box;
+      while (!boundary.isRepaintBoundary) {
+        final parent = boundary.parent;
+        if (parent == null) break;
+        boundary = parent;
+      }
+
+      final reference = _offsetLayerOf(boundary) != null
+          ? boundary
+          : _activeCaptureBoundary();
+      final layer = _offsetLayerOf(reference);
+      if (layer != null && reference is RenderBox) {
+        final transform = box.getTransformTo(reference);
+        final bounds = MatrixUtils.transformRect(
+          transform,
+          Offset.zero & box.size,
+        );
+        if (!bounds.isEmpty) {
+          final image = await layer.toImage(
+            bounds,
+            pixelRatio: pixelRatio,
+          );
+          final bytes = await image.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          image.dispose();
+          return bytes?.buffer.asUint8List();
+        }
+      }
+
+      if (boundary is RenderRepaintBoundary) {
+        final image = await boundary.toImage(pixelRatio: pixelRatio);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        return bytes?.buffer.asUint8List();
+      }
+
+      return await _capturePng(pixelRatio: pixelRatio);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static OffsetLayer? _offsetLayerOf(RenderObject? object) {
+    if (object == null) return null;
+    final debug = object.debugLayer;
+    if (debug is OffsetLayer) return debug;
+    return null;
   }
 
   /// Raw RGBA capture for a11y contrast.

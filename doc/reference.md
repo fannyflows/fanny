@@ -35,6 +35,7 @@ autocompletes all of them as you type.
 | `ui.auditA11y` | Accessibility X-Ray: small touch targets, missing labels, optional WCAG AA contrast. Touch/label work in release; contrast skips cleanly when no pixel capture. See [Accessibility X-Ray](accessibility-xray.md) |
 | `ui.hideKeyboard` | Unfocus the keyboard |
 | `ui.back` | Pop the current route |
+| `ui.screenshot` | High-resolution named PNG for demos/manuals (`name` required; optional `caption`, `key`, `pixelRatio`). Stored for the run only — not in Time Machine or test reports. See [Named screenshots](named-screenshots.md) |
 | `ui.runFlow` | Run another catalog flow by `flowId`; pass values with `$params` |
 
 ## Find widgets

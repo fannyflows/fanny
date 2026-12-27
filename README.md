@@ -624,6 +624,7 @@ and
 | [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) | Tools → Inspect finders: tap a widget, read finders, copy step JSON |
 | [Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md) | `ui.auditA11y` and Tools → Accessibility X-Ray overlay |
 | [Execution Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) | View results → Time Machine (header or step row) |
+| [Named screenshots](https://github.com/lovemydocs/fanny/blob/main/doc/named-screenshots.md) | `ui.screenshot` for demo/manual PNGs; Export → Screenshots |
 | [Selector repair](https://github.com/lovemydocs/fanny/blob/main/doc/selector-repair.md) | One-tap apply of a `selectorRepair` suggestion to a session flow copy |
 | [Flow reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) | Every `ui.*` action, finders, `require` / `expect`, evidence, `$` interpolation, and the 21 lint rules |
 | [Host hooks](https://github.com/lovemydocs/fanny/blob/main/doc/host-hooks.md) | Your design system: widget types, dialogs, loaders, translations, a host catalog, the HTTP interceptor |

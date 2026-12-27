@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:fanny/src/engine/fanny_named_screenshots.dart';
 import 'package:fanny/src/engine/ui_flow_config.dart';
 import 'package:fanny/src/ui/fanny_palette.dart';
 import 'package:fanny/src/cubit/flow_runner_state.dart';
@@ -962,15 +963,22 @@ class FlowCopyLink extends StatelessWidget {
 Future<void> exportRunFileToHost(
   BuildContext context, {
   required String fileName,
-  required String contents,
+  String? contents,
+  Uint8List? bytes,
   String successMessage = 'Cucumber report exported',
   String failureMessage = 'Cucumber export failed',
 }) async {
+  assert(
+    contents != null || bytes != null,
+    'exportRunFileToHost needs contents or bytes',
+  );
   final export = UiFlowConfig.exportRunFile;
   if (export == null) return;
+  final payload =
+      bytes ?? Uint8List.fromList(utf8.encode(contents ?? ''));
   var failed = false;
   try {
-    await export(fileName, Uint8List.fromList(utf8.encode(contents)));
+    await export(fileName, payload);
   } catch (_) {
     failed = true;
   }
@@ -978,6 +986,44 @@ Future<void> exportRunFileToHost(
   showFannyNotice(
     context,
     title: failed ? failureMessage : successMessage,
+    duration: Duration(seconds: failed ? 3 : 2),
+  );
+}
+
+/// Writes each named screenshot (and a small manifest) through the host hook.
+///
+/// One [UiFlowConfig.exportRunFile] call per PNG, plus `fanny-screenshots.json`
+/// listing name, caption, and file name. No zip dependency in core.
+Future<void> exportNamedScreenshotsToHost(BuildContext context) async {
+  final export = UiFlowConfig.exportRunFile;
+  final shots = FannyNamedScreenshots.items;
+  if (export == null || shots.isEmpty) return;
+  var failed = false;
+  try {
+    final manifest = jsonEncode([
+      for (final shot in shots)
+        {
+          'name': shot.name,
+          if (shot.caption != null) 'caption': shot.caption,
+          'fileName': shot.fileName,
+        },
+    ]);
+    await export(
+      'fanny-screenshots.json',
+      Uint8List.fromList(utf8.encode(manifest)),
+    );
+    for (final shot in shots) {
+      await export(shot.fileName, shot.bytes);
+    }
+  } catch (_) {
+    failed = true;
+  }
+  if (!context.mounted) return;
+  showFannyNotice(
+    context,
+    title: failed
+        ? 'Screenshot export failed'
+        : 'Screenshots exported (${shots.length})',
     duration: Duration(seconds: failed ? 3 : 2),
   );
 }

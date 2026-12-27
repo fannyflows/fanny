@@ -198,6 +198,20 @@
                 "enum": ["touchTarget", "missingLabel", "lowContrast"]
               },
               "description": "ui.auditA11y: optional allow-list of checks to run."
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "ui.screenshot: file stem / identifier for the named PNG."
+            },
+            "caption": {
+              "type": "string",
+              "description": "ui.screenshot: optional label kept with the shot for export."
+            },
+            "pixelRatio": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "ui.screenshot: capture scale (default: device pixel ratio)."
             }
           }
         },

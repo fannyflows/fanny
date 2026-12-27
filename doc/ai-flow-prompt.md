@@ -83,14 +83,15 @@ Rules:
    ui.enterText, ui.waitFor, ui.waitUntilGone, ui.readText,
    ui.selectOption, ui.confirmDialog, ui.confirm, ui.ask,
    ui.scrollUntilVisible, ui.drag, ui.swipe, ui.auditScreen,
-   ui.auditA11y, ui.assertAbove, ui.hideKeyboard, ui.back, ui.runFlow, plus any
-   app.* listed below. Nothing else.
+   ui.auditA11y, ui.assertAbove, ui.hideKeyboard, ui.back,
+   ui.screenshot, ui.runFlow, plus any app.* listed below. Nothing else.
 4. After ui.enterText, do not ui.tap the same text: that tap skips the
    field.
 5. ui.drag needs fromKey and toKey. ui.swipe needs direction (up, down,
    left, right). ui.confirmDialog needs dialogType and primaryType.
    ui.confirm / ui.ask need message; store ui.ask with extract on value.
-   ui.assertAbove needs key and thanKey.
+   ui.assertAbove needs key and thanKey. ui.screenshot needs name
+   (optional caption, key, pixelRatio).
 6. Dates: $today, $today+2d, $today-1d.day. A value from an earlier
    step: extract then $vars.name, which also works inside a longer
    string ("Note for $vars.name") and reads into it ($vars.user.name).
@@ -217,14 +218,15 @@ Rules:
    ui.enterText, ui.waitFor, ui.waitUntilGone, ui.readText,
    ui.selectOption, ui.confirmDialog, ui.confirm, ui.ask,
    ui.scrollUntilVisible, ui.drag, ui.swipe, ui.auditScreen,
-   ui.auditA11y, ui.assertAbove, ui.hideKeyboard, ui.back, ui.runFlow, plus any
-   app.* listed below. Nothing else.
+   ui.auditA11y, ui.assertAbove, ui.hideKeyboard, ui.back,
+   ui.screenshot, ui.runFlow, plus any app.* listed below. Nothing else.
 4. After ui.enterText, do not ui.tap the same text: that tap skips the
    field.
 5. ui.drag needs fromKey and toKey. ui.swipe needs direction (up, down,
    left, right). ui.confirmDialog needs dialogType and primaryType.
    ui.confirm / ui.ask need message; store ui.ask with extract on value.
-   ui.assertAbove needs key and thanKey.
+   ui.assertAbove needs key and thanKey. ui.screenshot needs name
+   (optional caption, key, pixelRatio).
 6. Dates: $today, $today+2d, $today-1d.day. A value from an earlier
    step: extract then $vars.name, which also works inside a longer
    string ("Note for $vars.name") and reads into it ($vars.user.name).
