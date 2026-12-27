@@ -2440,10 +2440,14 @@ class UiFlowHighlightOverlay extends StatefulWidget {
 
 class _UiFlowHighlightOverlayState extends State<UiFlowHighlightOverlay>
     with SingleTickerProviderStateMixin {
+  /// Bounded target tracking — never schedule post-frame work forever.
+  static const _trackWindow = Duration(milliseconds: 900);
+
   late final AnimationController _controller;
   late final Animation<double> _opacity;
   late final Animation<double> _scale;
   var _followScheduled = false;
+  DateTime _trackUntil = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   void initState() {
@@ -2456,6 +2460,7 @@ class _UiFlowHighlightOverlayState extends State<UiFlowHighlightOverlay>
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
     _controller.forward();
     widget.dismissing.addListener(_onDismissingChanged);
+    _trackUntil = DateTime.now().add(_trackWindow);
     _scheduleFollow();
   }
 
@@ -2480,6 +2485,8 @@ class _UiFlowHighlightOverlayState extends State<UiFlowHighlightOverlay>
     if (!widget.dismissing.value || !mounted) return;
     _controller.duration = widget.fadeOut;
     _controller.reverse();
+    _trackUntil = DateTime.now().add(_trackWindow);
+    _scheduleFollow();
   }
 
   void _scheduleFollow() {
@@ -2493,12 +2500,18 @@ class _UiFlowHighlightOverlayState extends State<UiFlowHighlightOverlay>
       _followScheduled = false;
       return;
     }
+    // Refresh the ring against a moving target; paint is driven by the
+    // controller via AnimatedBuilder, so this loop must stop.
     setState(() {});
     if (widget.dismissing.value && _controller.isDismissed) {
       _followScheduled = false;
       return;
     }
-    WidgetsBinding.instance.addPostFrameCallback(_onFollowFrame);
+    if (_controller.isAnimating || DateTime.now().isBefore(_trackUntil)) {
+      WidgetsBinding.instance.addPostFrameCallback(_onFollowFrame);
+      return;
+    }
+    _followScheduled = false;
   }
 
   Rect? _localRect() {
@@ -2514,11 +2527,11 @@ class _UiFlowHighlightOverlayState extends State<UiFlowHighlightOverlay>
   @override
   Widget build(BuildContext context) {
     final colors = FannyPalette.of(context);
-    final rect = _localRect();
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
+          final rect = _localRect();
           if (rect == null) return const SizedBox.shrink();
           return Stack(
             children: [

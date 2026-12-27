@@ -2,10 +2,11 @@
 
 ### Fixed
 
-- Demo pace no longer freezes on web (Mobile Safari) with the tap cue stuck
-  mid-screen: success filmstrip captures are Follow-only, frame capture is
-  time-capped, and Demo stop no longer uses Focus autofocus (long-press the
-  top strip or Escape).
+- Demo pace no longer freezes on Mobile Safari: ghost/highlight overlays no
+  longer schedule frames forever, frame waits have a timer escape, Demo steps
+  have a 45s ceiling, success filmstrip captures stay Follow-only, and the
+  Pages deploy builds with `--pwa-strategy=none` plus an unregister shim so
+  Safari drops stale service-worker caches.
 
 ### Added
 

@@ -27,7 +27,9 @@ jobs:
         working-directory: example
         run: |
           flutter pub get
-          flutter build web --release --base-href /fanny/
+          # No PWA service worker: Safari was apt to keep a stale main.dart.js
+          # after deploys, and Demo hang fixes never reached the phone.
+          flutter build web --release --base-href /fanny/ --pwa-strategy=none
       - uses: actions/upload-pages-artifact@v5
         with:
           path: example/build/web
