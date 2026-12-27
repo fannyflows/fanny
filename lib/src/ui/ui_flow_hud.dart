@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:fanny/src/ui/fanny_palette.dart';
 import 'package:fanny/src/cubit/flow_runner_cubit.dart';
 import 'package:fanny/src/cubit/flow_runner_state.dart';
@@ -18,6 +19,7 @@ import 'package:fanny/src/ui/selector_repair_session.dart';
 import 'package:fanny/src/ui/step_presentation.dart';
 import 'package:fanny/src/ui/ui_batch_issue.dart';
 import 'package:fanny/src/ui/ui_flow_a11y_xray.dart';
+import 'package:fanny/src/ui/ui_flow_demo_narration.dart';
 import 'package:fanny/src/ui/ui_flow_finder_inspector.dart';
 
 class UiFlowHud extends StatefulWidget {
@@ -61,6 +63,9 @@ class UiFlowHud extends StatefulWidget {
 
   /// Finder key for Fast pace inside the Tools panel.
   static const paceFastKey = ValueKey<String>('uiFlowHudPaceFast');
+
+  /// Finder key for Demo pace inside the Tools panel.
+  static const paceDemoKey = ValueKey<String>('uiFlowHudPaceDemo');
 
   /// Finder key for the Ghost finger Off/On control inside the Tools panel.
   static const ghostFingerKey = ValueKey<String>('uiFlowHudGhostFinger');
@@ -343,121 +348,162 @@ class _UiFlowHudState extends State<UiFlowHud> {
     // the window, so a scaled portal and the host app share one limit.
     final focusMode = _inspecting || _a11yXray;
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (_inspecting)
-          UiFlowFinderInspectorOverlay(
-            inspection: _inspection,
-            onInspectAt: _onInspectAt,
-            onSelectCandidate: _onSelectCandidate,
-            onExit: () => _setInspecting(false),
-            stage: stage,
-            padding: padding,
-            panelBottomInset: _chipSize.height + 12,
-          ),
-        if (_a11yXray)
-          UiFlowA11yXrayOverlay(
-            report: _a11yReport,
-            visibleKinds: _a11yVisibleKinds,
-            selectedIndex: _a11ySelectedIndex,
-            onSelectFinding: (index) {
-              setState(() => _a11ySelectedIndex = index);
-            },
-            onToggleKind: _onToggleA11yKind,
-            onRescan: () => _runA11yScan(),
-            onExit: () => _setA11yXray(false),
-            stage: stage,
-            padding: padding,
-            panelBottomInset: _chipSize.height + 12,
-          ),
-        if (_toolsOpen)
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _setToolsOpen(false),
-              child: const ColoredBox(color: Color(0x00000000)),
-            ),
-          ),
-        Positioned(
-          left: origin.dx,
-          bottom: bottom,
-          // Localizations inserts Semantics. Keep it under Positioned.
-          child: _HudLocalizations(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: maxHud > 0 ? maxHud : double.infinity,
-              ),
-              child: NotificationListener<SizeChangedLayoutNotification>(
-                onNotification: (_) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!mounted) return;
-                    _syncChipLayout(stage, padding);
-                  });
-                  return true;
-                },
-                child: SizeChangedLayoutNotifier(
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable: UiDriver.passPointersThroughHud,
-                    builder: (context, passThrough, child) {
-                      return IgnorePointer(ignoring: passThrough, child: child);
-                    },
+    return ListenableBuilder(
+      listenable: widget.cubit,
+      builder: (context, _) {
+        return ValueListenableBuilder<UiFlowPace>(
+          valueListenable: UiFlowConfig.pace,
+          builder: (context, pace, _) {
+            final state = widget.cubit.state;
+            final demoChromeHidden =
+                pace == UiFlowPace.demo && state is FlowRunnerStateRunning;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                if (demoChromeHidden) ...[
+                  const UiFlowDemoNarration(),
+                  // Invisible stop: long-press the top safe strip, or Escape.
+                  // A full-screen long-press would collide with ui.longPress.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: padding.top + 28,
                     child: MetaData(
                       metaData: UiFlowConfig.hudHitTestToken,
-                      behavior: HitTestBehavior.deferToChild,
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: ListenableBuilder(
-                          listenable: widget.cubit,
-                          builder: (context, _) {
-                            return KeyedSubtree(
-                              key: _chipKey,
-                              child: _HudChip(
-                                cubit: widget.cubit,
-                                flow: widget.flow,
-                                state: widget.cubit.state,
-                                stopSignal: widget.cubit.stopSignal,
-                                onStop: widget.onStop,
-                                onClose: widget.onClose,
-                                onOpenFannyFlow: widget.onOpenFannyFlow,
-                                onRerun: widget.onRerun,
-                                onSessionFlowChanged:
-                                    widget.onSessionFlowChanged,
-                                batchIndex: widget.batchIndex,
-                                batchTotal: widget.batchTotal,
-                                batchPassed: widget.batchPassed,
-                                batchIssues: widget.batchIssues,
-                                cardWidth: width,
-                                panelMaxHeight: _panelMaxHeight(
-                                  stage,
-                                  padding,
-                                  origin,
-                                ),
-                                surfaceAlpha: UiFlowConfig.hudOpacity,
-                                startExpanded: !compact,
-                                onDragDelta: _onDragDelta,
-                                inspecting: _inspecting,
-                                a11yXray: _a11yXray,
-                                toolsOpen: _toolsOpen,
-                                focusMode: focusMode,
-                                onToolsOpenChanged: _setToolsOpen,
-                                onToggleInspect: () =>
-                                    _setInspecting(!_inspecting),
-                                onToggleA11yXray: () =>
-                                    _setA11yXray(!_a11yXray),
-                              ),
-                            );
-                          },
+                      behavior: HitTestBehavior.opaque,
+                      child: CallbackShortcuts(
+                        bindings: {
+                          const SingleActivator(LogicalKeyboardKey.escape):
+                              widget.onStop,
+                        },
+                        child: Focus(
+                          autofocus: true,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onLongPress: widget.onStop,
+                            child: const ColoredBox(color: Color(0x00000000)),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+                ],
+                if (_inspecting)
+                  UiFlowFinderInspectorOverlay(
+                    inspection: _inspection,
+                    onInspectAt: _onInspectAt,
+                    onSelectCandidate: _onSelectCandidate,
+                    onExit: () => _setInspecting(false),
+                    stage: stage,
+                    padding: padding,
+                    panelBottomInset: _chipSize.height + 12,
+                  ),
+                if (_a11yXray)
+                  UiFlowA11yXrayOverlay(
+                    report: _a11yReport,
+                    visibleKinds: _a11yVisibleKinds,
+                    selectedIndex: _a11ySelectedIndex,
+                    onSelectFinding: (index) {
+                      setState(() => _a11ySelectedIndex = index);
+                    },
+                    onToggleKind: _onToggleA11yKind,
+                    onRescan: () => _runA11yScan(),
+                    onExit: () => _setA11yXray(false),
+                    stage: stage,
+                    padding: padding,
+                    panelBottomInset: _chipSize.height + 12,
+                  ),
+                if (_toolsOpen && !demoChromeHidden)
+                  Positioned.fill(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _setToolsOpen(false),
+                      child: const ColoredBox(color: Color(0x00000000)),
+                    ),
+                  ),
+                if (!demoChromeHidden)
+                  Positioned(
+                    left: origin.dx,
+                    bottom: bottom,
+                    // Localizations inserts Semantics. Keep it under Positioned.
+                    child: _HudLocalizations(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: maxHud > 0 ? maxHud : double.infinity,
+                        ),
+                        child: NotificationListener<SizeChangedLayoutNotification>(
+                          onNotification: (_) {
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!mounted) return;
+                              _syncChipLayout(stage, padding);
+                            });
+                            return true;
+                          },
+                          child: SizeChangedLayoutNotifier(
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: UiDriver.passPointersThroughHud,
+                              builder: (context, passThrough, child) {
+                                return IgnorePointer(
+                                  ignoring: passThrough,
+                                  child: child,
+                                );
+                              },
+                              child: MetaData(
+                                metaData: UiFlowConfig.hudHitTestToken,
+                                behavior: HitTestBehavior.deferToChild,
+                                child: Material(
+                                  type: MaterialType.transparency,
+                                  child: KeyedSubtree(
+                                    key: _chipKey,
+                                    child: _HudChip(
+                                      cubit: widget.cubit,
+                                      flow: widget.flow,
+                                      state: state,
+                                      stopSignal: widget.cubit.stopSignal,
+                                      onStop: widget.onStop,
+                                      onClose: widget.onClose,
+                                      onOpenFannyFlow: widget.onOpenFannyFlow,
+                                      onRerun: widget.onRerun,
+                                      onSessionFlowChanged:
+                                          widget.onSessionFlowChanged,
+                                      batchIndex: widget.batchIndex,
+                                      batchTotal: widget.batchTotal,
+                                      batchPassed: widget.batchPassed,
+                                      batchIssues: widget.batchIssues,
+                                      cardWidth: width,
+                                      panelMaxHeight: _panelMaxHeight(
+                                        stage,
+                                        padding,
+                                        origin,
+                                      ),
+                                      surfaceAlpha: UiFlowConfig.hudOpacity,
+                                      startExpanded: !compact,
+                                      onDragDelta: _onDragDelta,
+                                      inspecting: _inspecting,
+                                      a11yXray: _a11yXray,
+                                      toolsOpen: _toolsOpen,
+                                      focusMode: focusMode,
+                                      onToolsOpenChanged: _setToolsOpen,
+                                      onToggleInspect: () =>
+                                          _setInspecting(!_inspecting),
+                                      onToggleA11yXray: () =>
+                                          _setA11yXray(!_a11yXray),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -2022,7 +2068,6 @@ class _ToolsPaceRow extends StatelessWidget {
     return ValueListenableBuilder<UiFlowPace>(
       valueListenable: UiFlowConfig.pace,
       builder: (context, pace, _) {
-        final isFast = pace == UiFlowPace.fast;
         return _ToolsPrefRow(
           icon: Icons.speed,
           label: 'Pace',
@@ -2030,18 +2075,26 @@ class _ToolsPaceRow extends StatelessWidget {
           control: _ToolsSegmented(
             foreground: foreground,
             highlight: colors.highlight,
-            left: _ToolsSegmentSpec(
-              key: UiFlowHud.paceFollowKey,
-              label: 'Follow',
-              selected: !isFast,
-              onTap: () => UiFlowConfig.pace.value = UiFlowPace.follow,
-            ),
-            right: _ToolsSegmentSpec(
-              key: UiFlowHud.paceFastKey,
-              label: 'Fast',
-              selected: isFast,
-              onTap: () => UiFlowConfig.pace.value = UiFlowPace.fast,
-            ),
+            segments: [
+              _ToolsSegmentSpec(
+                key: UiFlowHud.paceFollowKey,
+                label: 'Follow',
+                selected: pace == UiFlowPace.follow,
+                onTap: () => UiFlowConfig.pace.value = UiFlowPace.follow,
+              ),
+              _ToolsSegmentSpec(
+                key: UiFlowHud.paceFastKey,
+                label: 'Fast',
+                selected: pace == UiFlowPace.fast,
+                onTap: () => UiFlowConfig.pace.value = UiFlowPace.fast,
+              ),
+              _ToolsSegmentSpec(
+                key: UiFlowHud.paceDemoKey,
+                label: 'Demo',
+                selected: pace == UiFlowPace.demo,
+                onTap: () => UiFlowConfig.pace.value = UiFlowPace.demo,
+              ),
+            ],
           ),
         );
       },
@@ -2061,13 +2114,19 @@ class _ToolsGhostRow extends StatelessWidget {
       valueListenable: UiFlowConfig.pace,
       builder: (context, pace, _) {
         final followOnly = pace == UiFlowPace.follow;
+        final demoFixed = pace == UiFlowPace.demo;
         return ValueListenableBuilder<bool>(
           valueListenable: UiFlowConfig.showGhostFinger,
           builder: (context, ghostOn, _) {
-            final on = followOnly && ghostOn;
+            final on = demoFixed || (followOnly && ghostOn);
+            final label = demoFixed
+                ? 'Ghost finger (Demo)'
+                : followOnly
+                ? 'Ghost finger'
+                : 'Ghost finger (Follow)';
             return _ToolsPrefRow(
               icon: Icons.back_hand_outlined,
-              label: followOnly ? 'Ghost finger' : 'Ghost finger (Follow)',
+              label: label,
               foreground: foreground,
               muted: !followOnly,
               control: KeyedSubtree(
@@ -2076,20 +2135,22 @@ class _ToolsGhostRow extends StatelessWidget {
                   foreground: foreground,
                   highlight: colors.highlight,
                   enabled: followOnly,
-                  left: _ToolsSegmentSpec(
-                    label: 'Off',
-                    selected: !on,
-                    onTap: followOnly
-                        ? () => UiFlowConfig.showGhostFinger.value = false
-                        : null,
-                  ),
-                  right: _ToolsSegmentSpec(
-                    label: 'On',
-                    selected: on,
-                    onTap: followOnly
-                        ? () => UiFlowConfig.showGhostFinger.value = true
-                        : null,
-                  ),
+                  segments: [
+                    _ToolsSegmentSpec(
+                      label: 'Off',
+                      selected: !on,
+                      onTap: followOnly
+                          ? () => UiFlowConfig.showGhostFinger.value = false
+                          : null,
+                    ),
+                    _ToolsSegmentSpec(
+                      label: 'On',
+                      selected: on,
+                      onTap: followOnly
+                          ? () => UiFlowConfig.showGhostFinger.value = true
+                          : null,
+                    ),
+                  ],
                 ),
               ),
             );
@@ -2114,23 +2175,21 @@ class _ToolsSegmentSpec {
   final VoidCallback? onTap;
 }
 
-/// Equal-width two-segment control shared by Pace and Ghost finger.
+/// Equal-width segmented control shared by Pace and Ghost finger.
 class _ToolsSegmented extends StatelessWidget {
   const _ToolsSegmented({
     required this.foreground,
     required this.highlight,
-    required this.left,
-    required this.right,
+    required this.segments,
     this.enabled = true,
   });
 
-  /// Keeps Follow|Fast and Off|On the same overall width.
+  /// Keeps Follow|Fast|Demo and Off|On segments the same width.
   static const segmentWidth = 56.0;
 
   final Color foreground;
   final Color highlight;
-  final _ToolsSegmentSpec left;
-  final _ToolsSegmentSpec right;
+  final List<_ToolsSegmentSpec> segments;
   final bool enabled;
 
   @override
@@ -2146,22 +2205,15 @@ class _ToolsSegmented extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _ToolsSegment(
-              key: left.key,
-              label: left.label,
-              selected: left.selected,
-              foreground: foreground,
-              highlight: highlight,
-              onTap: enabled ? left.onTap : null,
-            ),
-            _ToolsSegment(
-              key: right.key,
-              label: right.label,
-              selected: right.selected,
-              foreground: foreground,
-              highlight: highlight,
-              onTap: enabled ? right.onTap : null,
-            ),
+            for (final segment in segments)
+              _ToolsSegment(
+                key: segment.key,
+                label: segment.label,
+                selected: segment.selected,
+                foreground: foreground,
+                highlight: highlight,
+                onTap: enabled ? segment.onTap : null,
+              ),
           ],
         ),
       ),

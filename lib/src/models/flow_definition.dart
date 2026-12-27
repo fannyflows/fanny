@@ -442,6 +442,10 @@ final class FlowStep {
     /// How long this step's handler may take before the step is failed.
     /// Overrides [UiFlowConfig.stepTimeout], which is null by default.
     this.timeoutSeconds,
+
+    /// Demo-only lower-third subtitle. Ignored in Follow and Fast.
+    /// When omitted, Demo narrates [name] instead.
+    this.caption,
   });
 
   final String id;
@@ -458,6 +462,7 @@ final class FlowStep {
   final FlowStepWhen? when;
   final FlowStepRepeat? repeat;
   final num? timeoutSeconds;
+  final String? caption;
 
   FlowStep copyWith({
     String? id,
@@ -474,6 +479,7 @@ final class FlowStep {
     Object? when = _unset,
     Object? repeat = _unset,
     Object? timeoutSeconds = _unset,
+    Object? caption = _unset,
   }) {
     return FlowStep(
       id: id ?? this.id,
@@ -494,6 +500,7 @@ final class FlowStep {
       timeoutSeconds: identical(timeoutSeconds, _unset)
           ? this.timeoutSeconds
           : timeoutSeconds as num?,
+      caption: identical(caption, _unset) ? this.caption : caption as String?,
     );
   }
 
@@ -514,7 +521,8 @@ final class FlowStep {
             other.group == group &&
             other.when == when &&
             other.repeat == repeat &&
-            other.timeoutSeconds == timeoutSeconds;
+            other.timeoutSeconds == timeoutSeconds &&
+            other.caption == caption;
   }
 
   @override
@@ -533,6 +541,7 @@ final class FlowStep {
     when,
     repeat,
     timeoutSeconds,
+    caption,
   );
 }
 
@@ -572,6 +581,7 @@ extension FlowStepJson on FlowStep {
           : null,
     ),
     timeoutSeconds: json['timeoutSeconds'] as num?,
+    caption: json['caption'] as String?,
   );
 }
 

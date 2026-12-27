@@ -53,6 +53,10 @@ void main() {
     UiFlowConfig.showGhostFinger.value = true;
     UiFlowConfig.pace.value = UiFlowPace.fast;
     expect(UiFlowConfig.ghostFingerActive, isFalse);
+
+    UiFlowConfig.pace.value = UiFlowPace.demo;
+    UiFlowConfig.showGhostFinger.value = false;
+    expect(UiFlowConfig.ghostFingerActive, isTrue);
   });
 
   testWidgets('Follow mode shows ghost finger without a caption pill', (

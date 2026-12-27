@@ -1115,6 +1115,7 @@ class UiFlowLauncher {
     UiDriver.resume();
     UiFlowConfig.resetPace();
     UiFlowConfig.resetGhostFinger();
+    UiFlowConfig.resetDemoRunOptions();
     _detachGhostConfigWatch();
     _removeHighlight();
     _removeGhost();

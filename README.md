@@ -69,9 +69,10 @@
 
 - **Test.** QA runs a flow from the in-app HUD, and the same flows gate CI
   under `flutter test`.
-- **Demo.** Play a flow with the
-  [ghost finger and live captions](https://github.com/lovemydocs/fanny/blob/main/doc/field-desk-demo.md#ghost-finger-and-live-hud-captions)
-  to walk someone through a feature, hands-free.
+- **Demo.** Play a flow as a polished live walkthrough with
+  [Demo mode](https://github.com/lovemydocs/fanny/blob/main/doc/demo-mode.md)
+  (or Follow with the
+  [ghost finger and live captions](https://github.com/lovemydocs/fanny/blob/main/doc/field-desk-demo.md#ghost-finger-and-live-hud-captions)).
 - **Onboard.** New developers and testers learn the app by watching its key
   journeys run step by step.
 - **Hand it to an AI agent.** With
