@@ -32,7 +32,7 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Run tests
-        run: flutter test
+        run: flutter test --exclude-tags screenshots
       - name: Check the prompt mirror is in sync
         run: dart run tool/sync_flow_prompt.dart --check
       - name: Check every file names the published version
@@ -44,7 +44,7 @@ jobs:
           dart run fanny:fanny_lint assets/dev_flows --served remote_flows
       - name: Run the example's flows as a gate
         working-directory: example
-        run: flutter test
+        run: flutter test --exclude-tags screenshots
 
       # The file `dart run fanny:fanny_gate --install` writes, run as a host
       # would run it. Narrowed on purpose: the step above already pays for the

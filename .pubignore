@@ -1,0 +1,6 @@
+# Static README / doc stills — GitHub renders them via raw.githubusercontent;
+# keep them out of the pub.dev tarball so the package stays small.
+doc/images/
+
+# Keep doc/fanny_demo.gif and doc/fanny-banner.jpg: pubspec.yaml screenshots:
+# must point at files that ship in the published package.

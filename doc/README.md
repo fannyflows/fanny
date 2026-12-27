@@ -16,6 +16,7 @@ install it, and a first flow in five steps. Everything else lives here.
 | [Finder inspector](finder-inspector.md) | Tools → Inspect finders: tap a widget, read ranked finders, copy step JSON |
 | [Accessibility X-Ray](accessibility-xray.md) | `ui.auditA11y` and Tools → Accessibility X-Ray overlay |
 | [Execution Time Machine](time-machine.md) | View results → Time Machine (header or step row; release-safe capture) |
+| [README screenshots](screenshots.md) | Regenerating `doc/images/` stills and `doc/fanny_demo.gif` |
 
 ## Writing and running steps
 
