@@ -56,8 +56,10 @@ UiFlowConfig.configure(
 );
 ```
 
-`FlowCucumberReport.forRun` and `.forBatch` are also public for hosts
-that want to generate the NDJSON programmatically.
+`FlowCucumberReport.forRun` and `.forBatch`, as well as
+`FlowJunitReport.forRun` and `.forBatch`, are public for hosts that want to
+generate NDJSON or consolidated JUnit XML programmatically. Flaky steps in
+JUnit XML carry `<property name="flaky" value="true"/>` and `<flakyFailure>`.
 
 ## Read the report in a browser
 

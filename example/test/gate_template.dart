@@ -119,7 +119,13 @@ Future<FlowRunnerState?> _runToEnd(
 }
 
 /// The failed steps in a terminal state, as lines a reader can act on.
-List<String> _failures(FlowRunnerState? state) => switch (state) {
+///
+/// When `FANNY_GATE_FAIL_ON_FLAKY=1` (or `true`), steps that passed only
+/// after a retry are included as failures.
+List<String> _failures(
+  FlowRunnerState? state, {
+  bool failOnFlaky = false,
+}) => switch (state) {
   null => ['did not reach a terminal state inside the budget'],
   FlowRunnerStateError(
     :final flow,
@@ -133,12 +139,18 @@ List<String> _failures(FlowRunnerState? state) => switch (state) {
   FlowRunnerStateFlowCompleted(:final flow, :final completedSteps) => [
     for (var i = 0; i < completedSteps.length; i++)
       if (completedSteps[i].outcome == StepOutcome.failed ||
-          completedSteps[i].outcome == StepOutcome.blocked)
+          completedSteps[i].outcome == StepOutcome.blocked ||
+          (failOnFlaky && completedSteps[i].outcome == StepOutcome.flaky))
         '${flow.id} step ${i + 1} (${completedSteps[i].outcome.name}): '
             '${completedSteps[i].errorMessage ?? 'no message'}',
   ],
   _ => ['did not reach a terminal state: ${state.runtimeType}'],
 };
+
+bool _envFlag(String name) {
+  final value = (Platform.environment[name] ?? '').trim().toLowerCase();
+  return value == '1' || value == 'true' || value == 'yes';
+}
 
 void main() {
   late List<FlowDefinition> flows;
@@ -173,6 +185,7 @@ void main() {
   });
 
   testWidgets('every Run All flow passes', (tester) async {
+    final failOnFlaky = _envFlag('FANNY_GATE_FAIL_ON_FLAKY');
     final broken = <String>[];
     for (final flow in _runnable(flows)) {
       await tester.pumpWidget(const FannyExampleApp());
@@ -181,7 +194,7 @@ void main() {
       final watch = Stopwatch()..start();
       final cubit = FlowRunnerCubit();
       final state = await _runToEnd(tester, cubit, flow);
-      final failures = _failures(state);
+      final failures = _failures(state, failOnFlaky: failOnFlaky);
       debugPrint(
         '${failures.isEmpty ? 'ok  ' : 'FAIL'} ${flow.id} '
         '(${flow.steps.length} steps, ${watch.elapsed.inSeconds}s)',
