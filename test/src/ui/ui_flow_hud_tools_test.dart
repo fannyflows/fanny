@@ -132,12 +132,16 @@ void main() {
     await tester.pump();
   }
 
+  Future<void> openTools(WidgetTester tester) async {
+    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+    await tester.pumpAndSettle();
+  }
+
   int primaryActionCount() {
-    // Tools + icon buttons + optional More menu in the HUD action row.
-    final tools = find.byKey(UiFlowHud.toolsMenuKey).evaluate().length;
+    // Icon buttons (including Tools) + optional More menu in the HUD row.
     final icons = find.byType(IconButton).evaluate().length;
     final more = find.byTooltip('More actions').evaluate().length;
-    return tools + icons + more;
+    return icons + more;
   }
 
   testWidgets('Running HUD shows Tools, Pause, Stop only', (tester) async {
@@ -154,16 +158,16 @@ void main() {
     expect(find.byTooltip('Close'), findsNothing);
     expect(primaryActionCount(), 3);
 
-    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
-    await tester.pumpAndSettle();
+    await openTools(tester);
     expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
     expect(find.byKey(UiFlowHud.a11yXrayToggleKey), findsOneWidget);
     expect(find.byKey(UiFlowHud.timeMachineToggleKey), findsNothing);
-    expect(find.text('Pace: Fast'), findsOneWidget);
-    expect(find.textContaining('Ghost finger'), findsOneWidget);
+    expect(find.byKey(UiFlowHud.paceFollowKey), findsOneWidget);
+    expect(find.byKey(UiFlowHud.paceFastKey), findsOneWidget);
+    expect(find.byKey(UiFlowHud.ghostFingerKey), findsOneWidget);
   });
 
-  testWidgets('Finished HUD shows Tools, Rerun, View results, Close', (
+  testWidgets('Finished HUD shows Tools without Time Machine', (
     tester,
   ) async {
     final cubit = await mountHud(
@@ -184,9 +188,10 @@ void main() {
     expect(find.byTooltip('Pause'), findsNothing);
     expect(primaryActionCount(), 4);
 
-    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
-    await tester.pumpAndSettle();
-    expect(find.byKey(UiFlowHud.timeMachineToggleKey), findsOneWidget);
+    await openTools(tester);
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
+    expect(find.byKey(UiFlowHud.a11yXrayToggleKey), findsOneWidget);
+    expect(find.byKey(UiFlowHud.timeMachineToggleKey), findsNothing);
   });
 
   testWidgets('Error HUD shows Tools, Retry, View results, More', (
@@ -218,9 +223,9 @@ void main() {
     await tester.tapAt(const Offset(8, 8));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
-    await tester.pumpAndSettle();
-    expect(find.byKey(UiFlowHud.timeMachineToggleKey), findsOneWidget);
+    await openTools(tester);
+    expect(find.byKey(UiFlowHud.timeMachineToggleKey), findsNothing);
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
   });
 
   testWidgets('Compact 280px running HUD keeps all three actions visible', (
@@ -245,9 +250,64 @@ void main() {
     final stopBox = tester.getRect(find.byTooltip('Stop'));
     expect(toolsBox.left, greaterThanOrEqualTo(0));
     expect(stopBox.right, lessThanOrEqualTo(280));
+
+    await openTools(tester);
+    final inspectBox = tester.getRect(find.byKey(UiFlowHud.inspectToggleKey));
+    final ghostBox = tester.getRect(find.byKey(UiFlowHud.ghostFingerKey));
+    final hudBox = tester.getRect(find.byKey(UiFlowHud.toolsMenuKey));
+    // Panel sits inside the HUD card width and above the bar (not under it).
+    expect(inspectBox.width, lessThanOrEqualTo(280));
+    expect(inspectBox.bottom, lessThanOrEqualTo(hudBox.top + 1));
+    expect(ghostBox.bottom, lessThanOrEqualTo(hudBox.top + 1));
   });
 
-  testWidgets('Tools toggles pace and ghost finger', (tester) async {
+  testWidgets('Tools panel opens inside HUD and closes on outside tap', (
+    tester,
+  ) async {
+    final cubit = await mountHud(tester, flow: _holdFlow);
+    addTearDown(cubit.close);
+    unawaited(cubit.runFlow(_holdFlow));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsNothing);
+    await openTools(tester);
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
+
+    // Outside the HUD card.
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pumpAndSettle();
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsNothing);
+
+    await openTools(tester);
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
+    // Tools again collapses the panel.
+    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
+    await tester.pumpAndSettle();
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsNothing);
+  });
+
+  testWidgets('Opening Tools collapses the steps panel', (tester) async {
+    final cubit = await mountHud(
+      tester,
+      flow: _holdFlow,
+      screen: const Size(800, 900),
+    );
+    addTearDown(cubit.close);
+    unawaited(cubit.runFlow(_holdFlow));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    // Non-compact starts expanded; Hold step name is in the list.
+    expect(find.text('Hold'), findsWidgets);
+    expect(find.byIcon(Icons.expand_more), findsOneWidget);
+
+    await openTools(tester);
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
+    expect(find.byIcon(Icons.expand_less), findsOneWidget);
+  });
+
+  testWidgets('Tools toggles pace segment and ghost switch', (tester) async {
     final cubit = await mountHud(tester, flow: _holdFlow);
     addTearDown(cubit.close);
     unawaited(cubit.runFlow(_holdFlow));
@@ -256,33 +316,38 @@ void main() {
 
     expect(UiFlowConfig.pace.value, UiFlowPace.fast);
 
-    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Pace: Fast'));
+    await openTools(tester);
+    await tester.tap(find.byKey(UiFlowHud.paceFollowKey));
     await tester.pumpAndSettle();
     expect(UiFlowConfig.pace.value, UiFlowPace.follow);
 
-    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
-    await tester.pumpAndSettle();
-    expect(find.text('Ghost finger: On'), findsOneWidget);
-    await tester.tap(find.text('Ghost finger: On'));
+    expect(UiFlowConfig.showGhostFinger.value, isTrue);
+    await tester.tap(find.byKey(UiFlowHud.ghostFingerKey));
     await tester.pumpAndSettle();
     expect(UiFlowConfig.showGhostFinger.value, isFalse);
+
+    // Preferences stay open; modes remain hittable.
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
+    await tester.tap(find.byKey(UiFlowHud.paceFastKey));
+    await tester.pumpAndSettle();
+    expect(UiFlowConfig.pace.value, UiFlowPace.fast);
   });
 
-  testWidgets('Overlay mode keeps Tools and an Exit control', (tester) async {
+  testWidgets('Choosing a mode closes Tools and opens the overlay', (
+    tester,
+  ) async {
     final cubit = await mountHud(tester, flow: _holdFlow);
     addTearDown(cubit.close);
     unawaited(cubit.runFlow(_holdFlow));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
 
-    await tester.tap(find.byKey(UiFlowHud.toolsMenuKey));
-    await tester.pumpAndSettle();
+    await openTools(tester);
     await tester.tap(find.byKey(UiFlowHud.inspectToggleKey));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
 
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsNothing);
     expect(
       find.byKey(UiFlowFinderInspectorOverlay.panelKey),
       findsOneWidget,
@@ -298,5 +363,24 @@ void main() {
       find.byKey(UiFlowFinderInspectorOverlay.panelKey),
       findsNothing,
     );
+  });
+
+  testWidgets('Tools panel fits 360px viewport without overflow', (
+    tester,
+  ) async {
+    final cubit = await mountHud(
+      tester,
+      flow: _holdFlow,
+      screen: const Size(360, 640),
+    );
+    addTearDown(cubit.close);
+    unawaited(cubit.runFlow(_holdFlow));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    await openTools(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
+    expect(find.byKey(UiFlowHud.ghostFingerKey), findsOneWidget);
   });
 }

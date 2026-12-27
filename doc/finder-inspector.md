@@ -2,10 +2,11 @@
 
 # Finder inspector
 
-While a flow HUD is on screen, open **Tools** (tune icon) and choose
-**Inspect finders**. Fanny dims the app and waits for a tap. The next tap is
-absorbed by the inspect overlay — the control underneath does **not** run its
-own handler — and Fanny highlights that widget’s `RenderBox`.
+While a flow HUD is on screen, open **Tools** (tune icon) and tap
+**Inspect finders** in the in-card panel. Fanny dims the app and waits for a
+tap. The next tap is absorbed by the inspect overlay — the control underneath
+does **not** run its own handler — and Fanny highlights that widget’s
+`RenderBox`.
 
 ## Candidates and uniqueness
 
@@ -35,7 +36,7 @@ A brief **Copied** confirmation appears on the chip you pressed.
 
 ## Exit
 
-Tap **Exit Inspect** on the HUD (or choose **Exit Inspect** again from
-**Tools**), or the close control on the inspector card. The overlay clears and
-the normal HUD returns. Inspect, Accessibility X-Ray, and Time Machine are
-mutually exclusive; switch between them from **Tools** without leaving first.
+Tap **Exit Inspect** on the HUD (or **Exit Inspect** again from **Tools**), or
+the close control on the inspector card. The overlay clears and the normal HUD
+returns. Inspect and Accessibility X-Ray are mutually exclusive; switch between
+them from **Tools**. Time Machine opens from **View results**, not Tools.

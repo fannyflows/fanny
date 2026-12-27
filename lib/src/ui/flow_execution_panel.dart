@@ -13,6 +13,7 @@ import 'package:fanny/src/ui/flow_run_report.dart';
 import 'package:fanny/src/ui/flow_step_detail_panel.dart';
 import 'package:fanny/src/ui/flow_step_list.dart';
 import 'package:fanny/src/ui/step_presentation.dart';
+import 'package:fanny/src/ui/ui_flow_time_machine.dart';
 
 class FlowExecutionPanel extends StatefulWidget {
   final FlowDefinition flow;
@@ -32,6 +33,12 @@ class FlowExecutionPanel extends StatefulWidget {
   /// the host gave its own catalog. Shown under the name, because "can I fix
   /// this one without shipping a build?" is answered by the answer.
   final String? source;
+
+  /// Finder key for the Time Machine header control. Same string as
+  /// `UiFlowHud.timeMachineToggleKey` for a stable public finder API.
+  static const timeMachineButtonKey = ValueKey<String>(
+    'uiFlowHudTimeMachineToggle',
+  );
 
   const FlowExecutionPanel({
     super.key,
@@ -57,6 +64,9 @@ class FlowExecutionPanel extends StatefulWidget {
 class _FlowExecutionPanelState extends State<FlowExecutionPanel> {
   int? _selectedStepIndex;
   bool _detailSheetOpen = false;
+  bool _timeMachine = false;
+  int _timeMachineIndex = 0;
+  TimeMachineFrameKind _timeMachineFrame = TimeMachineFrameKind.after;
 
   @override
   void initState() {
@@ -65,7 +75,13 @@ class _FlowExecutionPanelState extends State<FlowExecutionPanel> {
     _selectedStepIndex = attention;
     if (widget.compact && attention != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _presentCompactDetailSheet(attention);
+        if (!mounted) return;
+        // Finished runs prefer Time Machine for the attention step.
+        if (_canOpenTimeMachine) {
+          _openTimeMachine(attention);
+          return;
+        }
+        _presentCompactDetailSheet(attention);
       });
     }
   }
@@ -91,13 +107,60 @@ class _FlowExecutionPanelState extends State<FlowExecutionPanel> {
       _selectedStepIndex = attention;
       if (widget.compact) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _presentCompactDetailSheet(attention);
+          if (!mounted) return;
+          if (_canOpenTimeMachine) {
+            _openTimeMachine(attention);
+            return;
+          }
+          _presentCompactDetailSheet(attention);
         });
       }
     }
   }
 
+  List<StepResult> get _completedSteps {
+    return switch (widget.state) {
+      FlowRunnerStateRunning(completedSteps: final s) => s,
+      FlowRunnerStateStepCompleted(completedSteps: final s) => s,
+      FlowRunnerStateFlowCompleted(completedSteps: final s) => s,
+      FlowRunnerStateError(completedSteps: final s) => s,
+      FlowRunnerStateIdle() => const <StepResult>[],
+    };
+  }
+
+  bool get _canOpenTimeMachine {
+    if (widget.isRunning) return false;
+    final finished = widget.state is FlowRunnerStateFlowCompleted ||
+        widget.state is FlowRunnerStateError;
+    return finished && _completedSteps.isNotEmpty;
+  }
+
+  void _openTimeMachine(int index) {
+    if (!_canOpenTimeMachine) return;
+    final last = _completedSteps.length - 1;
+    final clamped = index.clamp(0, last < 0 ? 0 : last);
+    if (_detailSheetOpen) {
+      Navigator.of(context).maybePop();
+    }
+    setState(() {
+      _selectedStepIndex = clamped;
+      _timeMachine = true;
+      _timeMachineIndex = clamped;
+      _timeMachineFrame = TimeMachineFrameKind.after;
+    });
+  }
+
+  void _closeTimeMachine() {
+    if (!_timeMachine) return;
+    setState(() => _timeMachine = false);
+  }
+
   void _onStepSelected(int index) {
+    if (_canOpenTimeMachine) {
+      _openTimeMachine(index);
+      return;
+    }
+
     if (!widget.compact) {
       setState(() {
         _selectedStepIndex = _selectedStepIndex == index ? null : index;
@@ -183,14 +246,7 @@ class _FlowExecutionPanelState extends State<FlowExecutionPanel> {
   }
 
   List<String> get _allCurlCommands {
-    final steps = switch (widget.state) {
-      FlowRunnerStateRunning(completedSteps: final s) => s,
-      FlowRunnerStateStepCompleted(completedSteps: final s) => s,
-      FlowRunnerStateFlowCompleted(completedSteps: final s) => s,
-      FlowRunnerStateError(completedSteps: final s) => s,
-      FlowRunnerStateIdle() => const <StepResult>[],
-    };
-    return [for (final step in steps) ...step.curlCommands];
+    return [for (final step in _completedSteps) ...step.curlCommands];
   }
 
   String? get _progressLabel {
@@ -215,83 +271,122 @@ class _FlowExecutionPanelState extends State<FlowExecutionPanel> {
     final selectedIndex = _selectedStepIndex;
     final showDetail =
         !widget.compact &&
+        !_timeMachine &&
         selectedIndex != null &&
         selectedIndex >= 0 &&
         selectedIndex < widget.flow.steps.length;
+    final completed = _completedSteps;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        _Header(
-          flow: widget.flow,
-          state: widget.state,
-          onRun: widget.onRun,
-          onStop: widget.onStop,
-          isRunning: widget.isRunning,
-          curlCommands: curls,
-          runAllTotal: widget.runAllTotal,
-          progressLabel: _progressLabel,
-          onBack: widget.compact ? widget.onBack : null,
-          source: widget.source,
-        ),
-        Divider(height: 1, color: colors.line),
-        Expanded(
-          child: widget.compact
-              ? FlowStepList(
-                  flow: widget.flow,
-                  state: widget.state,
-                  selectedStepIndex: selectedIndex,
-                  compact: true,
-                  onStepSelected: _onStepSelected,
-                )
-              : Row(
-                  children: [
-                    Expanded(
-                      flex: showDetail ? 58 : 100,
-                      child: FlowStepList(
-                        flow: widget.flow,
-                        state: widget.state,
-                        selectedStepIndex: selectedIndex,
-                        onStepSelected: _onStepSelected,
-                      ),
-                    ),
-                    if (showDetail) ...[
-                      VerticalDivider(
-                        width: 1,
-                        thickness: 1,
-                        color: colors.line,
-                      ),
-                      Expanded(
-                        flex: 42,
-                        child: FlowStepDetailPanel(
-                          step: widget.flow.steps[selectedIndex],
-                          stepIndex: selectedIndex,
-                          state: widget.state,
-                          onRerunFrom: widget.isRunning
-                              ? null
-                              : widget.onRerunFrom,
-                          onApplySelectorRepair: widget.isRunning
-                              ? null
-                              : widget.onApplySelectorRepair,
-                          onApplySelectorRepairAndRerun: widget.isRunning
-                              ? null
-                              : widget.onApplySelectorRepairAndRerun,
-                          onClose: () =>
-                              setState(() => _selectedStepIndex = null),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Header(
+              flow: widget.flow,
+              state: widget.state,
+              onRun: widget.onRun,
+              onStop: widget.onStop,
+              isRunning: widget.isRunning,
+              curlCommands: curls,
+              runAllTotal: widget.runAllTotal,
+              progressLabel: _progressLabel,
+              onBack: widget.compact ? widget.onBack : null,
+              source: widget.source,
+              showTimeMachine: _canOpenTimeMachine,
+              onOpenTimeMachine: () => _openTimeMachine(0),
+            ),
+            Divider(height: 1, color: colors.line),
+            Expanded(
+              child: widget.compact
+                  ? FlowStepList(
+                      flow: widget.flow,
+                      state: widget.state,
+                      selectedStepIndex: selectedIndex,
+                      compact: true,
+                      onStepSelected: _onStepSelected,
+                    )
+                  : Row(
+                      children: [
+                        Expanded(
+                          flex: showDetail ? 58 : 100,
+                          child: FlowStepList(
+                            flow: widget.flow,
+                            state: widget.state,
+                            selectedStepIndex: selectedIndex,
+                            onStepSelected: _onStepSelected,
+                          ),
                         ),
-                      ),
-                    ],
-                  ],
-                ),
+                        if (showDetail) ...[
+                          VerticalDivider(
+                            width: 1,
+                            thickness: 1,
+                            color: colors.line,
+                          ),
+                          Expanded(
+                            flex: 42,
+                            child: FlowStepDetailPanel(
+                              step: widget.flow.steps[selectedIndex],
+                              stepIndex: selectedIndex,
+                              state: widget.state,
+                              onRerunFrom: widget.isRunning
+                                  ? null
+                                  : widget.onRerunFrom,
+                              onApplySelectorRepair: widget.isRunning
+                                  ? null
+                                  : widget.onApplySelectorRepair,
+                              onApplySelectorRepairAndRerun: widget.isRunning
+                                  ? null
+                                  : widget.onApplySelectorRepairAndRerun,
+                              onClose: () =>
+                                  setState(() => _selectedStepIndex = null),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+            ),
+            Divider(height: 1, color: colors.line),
+            _Footer(
+              state: widget.state,
+              flowName: widget.flow.name,
+              stepCount: widget.flow.steps.length,
+              runAllCurrentIndex: widget.runAllCurrentIndex,
+              runAllTotal: widget.runAllTotal,
+            ),
+          ],
         ),
-        Divider(height: 1, color: colors.line),
-        _Footer(
-          state: widget.state,
-          flowName: widget.flow.name,
-          stepCount: widget.flow.steps.length,
-          runAllCurrentIndex: widget.runAllCurrentIndex,
-          runAllTotal: widget.runAllTotal,
-        ),
+        if (_timeMachine)
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final media = MediaQuery.of(context);
+                return UiFlowTimeMachineOverlay(
+                  flow: widget.flow,
+                  completedSteps: completed,
+                  selectedIndex: _timeMachineIndex.clamp(
+                    0,
+                    completed.isEmpty ? 0 : completed.length - 1,
+                  ),
+                  frameKind: _timeMachineFrame,
+                  onSelectStep: (index) {
+                    setState(() {
+                      _timeMachineIndex = index;
+                      _timeMachineFrame = TimeMachineFrameKind.after;
+                      _selectedStepIndex = index;
+                    });
+                  },
+                  onFrameKindChanged: (kind) {
+                    setState(() => _timeMachineFrame = kind);
+                  },
+                  onExit: _closeTimeMachine,
+                  stage: Size(constraints.maxWidth, constraints.maxHeight),
+                  padding: media.padding,
+                );
+              },
+            ),
+          ),
       ],
     );
   }
@@ -355,6 +450,8 @@ class _Header extends StatelessWidget {
   final String? progressLabel;
   final VoidCallback? onBack;
   final String? source;
+  final bool showTimeMachine;
+  final VoidCallback? onOpenTimeMachine;
 
   const _Header({
     required this.flow,
@@ -367,6 +464,8 @@ class _Header extends StatelessWidget {
     required this.progressLabel,
     this.onBack,
     this.source,
+    this.showTimeMachine = false,
+    this.onOpenTimeMachine,
   });
 
   bool get _hasJson => FlowRunReport.forRun(flow, state) != null;
@@ -463,6 +562,33 @@ class _Header extends StatelessWidget {
                 ],
                 if (compact) const SizedBox(width: 8),
               ],
+              if (showTimeMachine && onOpenTimeMachine != null) ...[
+                if (compact)
+                  IconButton(
+                    key: FlowExecutionPanel.timeMachineButtonKey,
+                    tooltip: 'Time Machine',
+                    onPressed: onOpenTimeMachine,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 32,
+                      height: 32,
+                    ),
+                    icon: Icon(
+                      Icons.history,
+                      size: 16,
+                      color: colors.blue,
+                    ),
+                  )
+                else
+                  FlowCopyLink(
+                    key: FlowExecutionPanel.timeMachineButtonKey,
+                    text: 'Time Machine',
+                    iconData: Icons.history,
+                    onTap: onOpenTimeMachine!,
+                  ),
+                const SizedBox(width: 8),
+              ],
               if (isRunning)
                 FannyAction(
                   text: runAllTotal != null ? 'Stop all' : 'Stop',
@@ -489,24 +615,28 @@ class _Header extends StatelessWidget {
       children: [
         Row(
           children: [
-            Flexible(
-              child: Text(
-                flow.name,
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: flow.name,
+                      style: FannyStyles.title.copyWith(color: colors.ink),
+                    ),
+                    if (progressLabel != null)
+                      TextSpan(
+                        text: '  $progressLabel',
+                        style: FannyStyles.caption.copyWith(
+                          color: colors.muted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                  ],
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: FannyStyles.title.copyWith(color: colors.ink),
               ),
             ),
-            if (progressLabel != null) ...[
-              const SizedBox(width: 8),
-              Text(
-                progressLabel!,
-                style: FannyStyles.caption.copyWith(
-                  color: colors.muted,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
             if (flow.mutates) ...[
               const SizedBox(width: 8),
               _HeaderWriteBadge(colors: colors),

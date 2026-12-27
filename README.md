@@ -516,7 +516,8 @@ a real browser. What neither route gives you is platform channels: see
 
 The live HUD is a compact bar over the app. The primary action row stays lean
 (about **3–4 buttons** per state, including at a 280 px-wide card). Secondary
-tools live under **Tools**.
+controls live in an in-card **Tools** panel (same dark translucent surface as
+the HUD — not a Material popup).
 
 ### Primary bar by state
 
@@ -524,7 +525,7 @@ tools live under **Tools**.
 | --- | --- | --- |
 | Drag handle | `⋮⋮` rail | Repositions the HUD card |
 | Status / name | status glyph + chevron | Expands or collapses the step list |
-| **Tools** | tune (`Icons.tune`) | Opens the Tools menu (below) |
+| **Tools** | tune (`Icons.tune`) | Expands the in-card Tools panel |
 | Pause / Resume | pause / play | Pauses or resumes the running flow |
 | Stop | stop | Stops the current run |
 | Retry step | refresh | Retries the failed step (error state) |
@@ -532,7 +533,7 @@ tools live under **Tools**.
 | Rerun | replay | Reruns the flow from Home (when wired) |
 | Close | close | Dismisses the HUD |
 | More actions | `⋯` | Error overflow: Continue, Rerun, Copy failure report, Close |
-| Exit overlay | close | Leaves the active Inspect / X-Ray / Time Machine mode |
+| Exit overlay | close | Leaves the active Inspect / X-Ray mode |
 
 **Buttons shown**
 
@@ -545,18 +546,22 @@ tools live under **Tools**.
 
 \*Rerun appears only when the host provides `onRerun`.
 
-### Tools menu
+### Tools panel
 
-| Item | Activates |
-| --- | --- |
-| **Inspect finders** | [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) — tap a widget, pick a finder, copy `ui.tap` / `ui.waitFor` / `ui.readText` |
-| **Accessibility X-Ray** | [Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md) — paints touch-target, label, and contrast issues |
-| **Time Machine** | [Execution Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) — scrub step frames after a finished run (listed only then) |
-| **Pace: Follow / Fast** | Toggles `UiFlowConfig.pace` |
-| **Ghost finger: On / Off** | Toggles `UiFlowConfig.showGhostFinger` (Follow pace only) |
+Tapping **Tools** expands a panel inside the HUD card (collapses the step list
+if it was open). Tap **Tools** again, tap outside the HUD, or choose a mode to
+close it.
 
-Inspect, X-Ray, and Time Machine are mutually exclusive; switch them from
-**Tools** without leaving first.
+| Section | Control | Activates |
+| --- | --- | --- |
+| Modes | **Inspect finders** | [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) |
+| Modes | **Accessibility X-Ray** | [Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md) |
+| Preferences | **Follow / Fast** | Segmented control for `UiFlowConfig.pace` |
+| Preferences | **Ghost finger** | Switch for `UiFlowConfig.showGhostFinger` (Follow only) |
+
+Inspect and X-Ray are mutually exclusive; switch them from **Tools**.
+[Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md)
+lives on **View results** (header button and step rows), not in Tools.
 
 ### Contextual views
 
@@ -582,7 +587,7 @@ Inspect, X-Ray, and Time Machine are mutually exclusive; switch them from
 | [Record a flow](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md) | Tap through the app instead of describing it, then hand it to a model |
 | [Finder inspector](https://github.com/lovemydocs/fanny/blob/main/doc/finder-inspector.md) | Tools → Inspect: tap a widget, read finders, copy step JSON |
 | [Accessibility X-Ray](https://github.com/lovemydocs/fanny/blob/main/doc/accessibility-xray.md) | `ui.auditA11y` and Tools → Accessibility X-Ray overlay |
-| [Execution Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) | Tools → Time Machine after a finished run (release-safe capture) |
+| [Execution Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) | View results → Time Machine (header or step row) |
 | [Flow reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) | Every `ui.*` action, finders, `require` / `expect`, evidence, `$` interpolation, and the 21 lint rules |
 | [Host hooks](https://github.com/lovemydocs/fanny/blob/main/doc/host-hooks.md) | Your design system: widget types, dialogs, loaders, translations, a host catalog, the HTTP interceptor |
 | [Cucumber reports](https://github.com/lovemydocs/fanny/blob/main/doc/reports.md) | Export a run with failure screenshots and the calls each step made, and read it as HTML |
