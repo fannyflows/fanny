@@ -72,8 +72,11 @@ jobs:
       # screen of its own accord, so there is nothing to sleep for here.
       - name: Run every Run All flow on the device
         run: |
-          dart run tool/device_gate.dart "$VM_URI" \
-            --report-dir=build/device-reports
+          dart run fanny:fanny_ci \
+            --vm-service-uri "$VM_URI" \
+            --report-dir=build/device-reports \
+            --junit \
+            --cucumber
 
       # The reports name the failed step and carry the calls each one made,
       # which is the whole reason to look at a nightly run that went red.

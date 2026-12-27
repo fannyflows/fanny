@@ -524,9 +524,8 @@ talks to.
 
 A widget test's clock is fake, which is what buys that speed. For the
 behaviours that need a frame the engine actually painted, run the same catalog
-on a real build: [`tool/device_gate.dart`](https://github.com/lovemydocs/fanny/blob/main/tool/device_gate.dart)
-drives it through the
-[service surface](https://github.com/lovemydocs/fanny/blob/main/doc/service-extensions.md)
+on a real build with
+[`dart run fanny:fanny_ci`](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md#on-a-real-device)
 against a running app — `flutter run`, no driver process, no test target —
 and exits non-zero with the failed step named. This repo runs that nightly in
 a real browser. What neither route gives you is platform channels: see

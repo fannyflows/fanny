@@ -220,7 +220,7 @@ paints. The example's `finish_job` failed there, deterministically and at two
 pump rates, while passing in the real app: the harness was wrong, not the
 product.
 
-So drive the app as an app. [`tool/device_gate.dart`](../tool/device_gate.dart)
+So drive the app as an app. [`dart run fanny:fanny_ci`](../bin/fanny_ci.dart)
 connects to a running build over the Dart VM Service and uses Fanny's own
 [service surface](service-extensions.md): `ext.fanny.catalog` to find the
 **Run All** flows, `ext.fanny.run` to start each one, `ext.fanny.report` to
@@ -229,9 +229,16 @@ Nothing is faked — not the clock, not the renderer, not the network.
 
 ```sh
 cd example && flutter run -d chrome          # note the VM Service URI
-dart run tool/device_gate.dart http://127.0.0.1:PORT/TOKEN= \
-  --report-dir=build/device-reports
+dart run fanny:fanny_ci --vm-service-uri http://127.0.0.1:PORT/TOKEN= \
+  --report-dir=build/device-reports --junit --cucumber
 ```
+
+`--vm-service-uri-file` reads the URI from a file (first non-empty line).
+`--only=id,id` narrows the set, `--timeout=180` is the per-flow budget, and
+`--report-dir` writes each run's JSON report. With `--junit` and `--cucumber`
+it also writes per-flow JUnit XML, a batch `cucumber.ndjson`, and extracts
+before/after PNGs plus `requests.sh` under `evidence/`. Exit code 0 means
+every flow passed; 1 means a failure; 2 means a usage error.
 
 ```
 → 18 of 23 flows are in Run All
@@ -246,13 +253,9 @@ FAIL find_job (8 steps, 25s) — error
 17/18 passed, failed: find_job
 ```
 
-`--only=id,id` narrows it, `--timeout=180` is the per-flow budget, and
-`--report-dir` writes each run's JSON report — the same one the HUD exports,
-calls and all. The exit code is 0 or 1, so it gates.
-
 [`.github/workflows/device.yml`](../.github/workflows/device.yml) runs it
 nightly on a runner: `xvfb-run flutter run -d chrome` in the background, grep
-the URI out of the log, run the gate, upload the reports. It is a separate
+the URI out of the log, run `fanny_ci`, upload the reports. It is a separate
 workflow on purpose — two minutes in a browser, with a real API behind it, is
 not something a one-line pull request should wait on.
 
