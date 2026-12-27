@@ -2,6 +2,9 @@
 
 ### Fixed
 
+- Switching pace mid-run (Tools → Pace → Fast or Follow) no longer freezes the
+  walkthrough: the ghost finger stops cleanly instead of leaving a stuck pulse
+  that halted the next step.
 - Time Machine records one after-step screenshot in Follow and Fast (including
   `app.*` host hooks), with a bounded capture timeout; Demo stays capture-free.
   Empty frames show a neutral “no screenshot” placeholder.

@@ -615,11 +615,15 @@ class UiFlowLauncher {
   }
 
   /// Clears a lingering finger when Follow / ghost finger turn off.
+  ///
+  /// Must dismiss (stop hold.repeat tickers), not only null the cue: a bare
+  /// cue clear left the ghost follow loop scheduling frames forever and froze
+  /// mid-run Tools → Pace → Fast / Follow switches on Mobile Safari.
   static void _attachGhostConfigWatch() {
     _detachGhostConfigWatch();
     void sync() {
       if (!UiFlowConfig.ghostFingerActive) {
-        _ghostCue?.value = null;
+        _dismissGhost();
       }
     }
 
