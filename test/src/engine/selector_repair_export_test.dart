@@ -59,9 +59,11 @@ void main() {
   "flows": [
     {
       "id": "checkout",
+      "name": "Checkout",
       "steps": [
         {
           "id": "pay",
+          "name": "Pay",
           "action": "ui.tap",
           "params": {
             "key": "payBtn",
@@ -70,6 +72,7 @@ void main() {
         },
         {
           "id": "done",
+          "name": "Done",
           "action": "ui.waitFor",
           "params": {
             "key": "doneBtn"
@@ -120,9 +123,11 @@ void main() {
   "flows": [
     {
       "id": "checkout",
+      "name": "Checkout",
       "steps": [
         {
           "id": "pay",
+          "name": "Pay",
           "action": "ui.tap",
           "params": {
             "key": "payBtn"
@@ -180,9 +185,11 @@ void main() {
   "flows": [
     {
       "id": "checkout",
+      "name": "Checkout",
       "steps": [
         {
           "id": "pay",
+          "name": "Pay",
           "action": "ui.tap",
           "params": {
             "key": "payBtn"
