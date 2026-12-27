@@ -130,7 +130,7 @@ class InboxPage extends StatelessWidget {
                                             'archiveRow_${message.id}',
                                           ),
                                           iconName: 'archive',
-                                          tooltip: 'Archive',
+                                          tooltip: t('action.archive'),
                                           semanticsLabel: 'archiveMessage',
                                           onPressed: () =>
                                               AppState.archiveMessage(
