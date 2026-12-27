@@ -2516,7 +2516,7 @@ class UiDriver {
         return bytes?.buffer.asUint8List();
       }
 
-      return _capturePng(pixelRatio: pixelRatio);
+      return await _capturePng(pixelRatio: pixelRatio);
     } catch (_) {
       return null;
     }
