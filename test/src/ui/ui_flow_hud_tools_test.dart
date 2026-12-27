@@ -307,7 +307,7 @@ void main() {
     expect(find.byIcon(Icons.expand_less), findsOneWidget);
   });
 
-  testWidgets('Tools toggles pace segment and ghost switch', (tester) async {
+  testWidgets('Tools toggles pace and ghost Off/On segments', (tester) async {
     final cubit = await mountHud(tester, flow: _holdFlow);
     addTearDown(cubit.close);
     unawaited(cubit.runFlow(_holdFlow));
@@ -321,16 +321,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(UiFlowConfig.pace.value, UiFlowPace.follow);
 
+    expect(find.byKey(UiFlowHud.ghostFingerKey), findsOneWidget);
     expect(UiFlowConfig.showGhostFinger.value, isTrue);
-    await tester.tap(find.byKey(UiFlowHud.ghostFingerKey));
+    await tester.tap(find.text('Off'));
     await tester.pumpAndSettle();
     expect(UiFlowConfig.showGhostFinger.value, isFalse);
+    await tester.tap(find.text('On'));
+    await tester.pumpAndSettle();
+    expect(UiFlowConfig.showGhostFinger.value, isTrue);
 
     // Preferences stay open; modes remain hittable.
     expect(find.byKey(UiFlowHud.inspectToggleKey), findsOneWidget);
     await tester.tap(find.byKey(UiFlowHud.paceFastKey));
     await tester.pumpAndSettle();
     expect(UiFlowConfig.pace.value, UiFlowPace.fast);
+  });
+
+  testWidgets('Preference rows share height and segment width', (tester) async {
+    final cubit = await mountHud(
+      tester,
+      flow: _holdFlow,
+      screen: const Size(280, 640),
+    );
+    addTearDown(cubit.close);
+    unawaited(cubit.runFlow(_holdFlow));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    await openTools(tester);
+    expect(tester.takeException(), isNull);
+
+    final followBox = tester.getRect(find.byKey(UiFlowHud.paceFollowKey));
+    final fastBox = tester.getRect(find.byKey(UiFlowHud.paceFastKey));
+    final ghostBox = tester.getRect(find.byKey(UiFlowHud.ghostFingerKey));
+    final offBox = tester.getRect(find.text('Off'));
+    final onBox = tester.getRect(find.text('On'));
+
+    expect(followBox.width, closeTo(fastBox.width, 0.5));
+    expect(offBox.width, closeTo(followBox.width, 0.5));
+    expect(onBox.width, closeTo(fastBox.width, 0.5));
+    expect(ghostBox.width, closeTo(followBox.width + fastBox.width, 2));
+    expect(ghostBox.height, closeTo(followBox.height, 1));
+    expect(ghostBox.right, closeTo(fastBox.right, 1));
   });
 
   testWidgets('Choosing a mode closes Tools and opens the overlay', (

@@ -62,7 +62,7 @@ class UiFlowHud extends StatefulWidget {
   /// Finder key for Fast pace inside the Tools panel.
   static const paceFastKey = ValueKey<String>('uiFlowHudPaceFast');
 
-  /// Finder key for the Ghost finger switch inside the Tools panel.
+  /// Finder key for the Ghost finger Off/On control inside the Tools panel.
   static const ghostFingerKey = ValueKey<String>('uiFlowHudGhostFinger');
 
   final FlowRunnerCubit cubit;
@@ -1890,7 +1890,7 @@ class _ToolsPanel extends StatelessWidget {
                   ),
                 ),
                 _ToolsPaceRow(foreground: fg),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 _ToolsGhostRow(foreground: fg),
               ],
             ),
@@ -1959,6 +1959,58 @@ class _ToolsModeRow extends StatelessWidget {
   }
 }
 
+/// Shared preference row: leading icon + label + right-aligned segments.
+class _ToolsPrefRow extends StatelessWidget {
+  const _ToolsPrefRow({
+    required this.icon,
+    required this.label,
+    required this.foreground,
+    required this.control,
+    this.muted = false,
+  });
+
+  static const rowHeight = 36.0;
+
+  final IconData icon;
+  final String label;
+  final Color foreground;
+  final Widget control;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final alpha = muted ? 0.45 : 0.9;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: SizedBox(
+        height: rowHeight,
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: foreground.withValues(alpha: alpha),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: FannyStyles.captionStrong.copyWith(
+                  color: foreground.withValues(alpha: muted ? 0.55 : 1),
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ),
+            control,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ToolsPaceRow extends StatelessWidget {
   const _ToolsPaceRow({required this.foreground});
 
@@ -1971,93 +2023,28 @@ class _ToolsPaceRow extends StatelessWidget {
       valueListenable: UiFlowConfig.pace,
       builder: (context, pace, _) {
         final isFast = pace == UiFlowPace.fast;
-        return Row(
-          children: [
-            Text(
-              'Pace',
-              style: FannyStyles.caption.copyWith(
-                color: foreground.withValues(alpha: 0.78),
-                decoration: TextDecoration.none,
-              ),
+        return _ToolsPrefRow(
+          icon: Icons.speed,
+          label: 'Pace',
+          foreground: foreground,
+          control: _ToolsSegmented(
+            foreground: foreground,
+            highlight: colors.highlight,
+            left: _ToolsSegmentSpec(
+              key: UiFlowHud.paceFollowKey,
+              label: 'Follow',
+              selected: !isFast,
+              onTap: () => UiFlowConfig.pace.value = UiFlowPace.follow,
             ),
-            const Spacer(),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: foreground.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(
-                  FannyPalette.radiusCompact,
-                ),
-                border: Border.all(
-                  color: foreground.withValues(alpha: 0.16),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _PaceSegment(
-                    key: UiFlowHud.paceFollowKey,
-                    label: 'Follow',
-                    selected: !isFast,
-                    foreground: foreground,
-                    highlight: colors.highlight,
-                    onTap: () =>
-                        UiFlowConfig.pace.value = UiFlowPace.follow,
-                  ),
-                  _PaceSegment(
-                    key: UiFlowHud.paceFastKey,
-                    label: 'Fast',
-                    selected: isFast,
-                    foreground: foreground,
-                    highlight: colors.highlight,
-                    onTap: () => UiFlowConfig.pace.value = UiFlowPace.fast,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _PaceSegment extends StatelessWidget {
-  const _PaceSegment({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.foreground,
-    required this.highlight,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final Color foreground;
-  final Color highlight;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? highlight.withValues(alpha: 0.28)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(FannyPalette.radiusCompact - 1),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(FannyPalette.radiusCompact - 1),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Text(
-            label,
-            style: FannyStyles.captionStrong.copyWith(
-              color: selected ? foreground : foreground.withValues(alpha: 0.7),
-              decoration: TextDecoration.none,
+            right: _ToolsSegmentSpec(
+              key: UiFlowHud.paceFastKey,
+              label: 'Fast',
+              selected: isFast,
+              onTap: () => UiFlowConfig.pace.value = UiFlowPace.fast,
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -2077,47 +2064,156 @@ class _ToolsGhostRow extends StatelessWidget {
         return ValueListenableBuilder<bool>(
           valueListenable: UiFlowConfig.showGhostFinger,
           builder: (context, ghostOn, _) {
-            return Row(
-              children: [
-                Icon(
-                  Icons.back_hand_outlined,
-                  size: 14,
-                  color: foreground.withValues(
-                    alpha: followOnly ? 0.9 : 0.45,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    followOnly ? 'Ghost finger' : 'Ghost finger (Follow)',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: FannyStyles.caption.copyWith(
-                      color: foreground.withValues(
-                        alpha: followOnly ? 0.9 : 0.55,
-                      ),
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  height: 24,
-                  child: Switch.adaptive(
-                    key: UiFlowHud.ghostFingerKey,
-                    value: followOnly && ghostOn,
-                    onChanged: followOnly
-                        ? (value) =>
-                            UiFlowConfig.showGhostFinger.value = value
+            final on = followOnly && ghostOn;
+            return _ToolsPrefRow(
+              icon: Icons.back_hand_outlined,
+              label: followOnly ? 'Ghost finger' : 'Ghost finger (Follow)',
+              foreground: foreground,
+              muted: !followOnly,
+              control: KeyedSubtree(
+                key: UiFlowHud.ghostFingerKey,
+                child: _ToolsSegmented(
+                  foreground: foreground,
+                  highlight: colors.highlight,
+                  enabled: followOnly,
+                  left: _ToolsSegmentSpec(
+                    label: 'Off',
+                    selected: !on,
+                    onTap: followOnly
+                        ? () => UiFlowConfig.showGhostFinger.value = false
                         : null,
-                    activeThumbColor: colors.highlight,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  right: _ToolsSegmentSpec(
+                    label: 'On',
+                    selected: on,
+                    onTap: followOnly
+                        ? () => UiFlowConfig.showGhostFinger.value = true
+                        : null,
                   ),
                 ),
-              ],
+              ),
             );
           },
         );
       },
+    );
+  }
+}
+
+class _ToolsSegmentSpec {
+  const _ToolsSegmentSpec({
+    this.key,
+    required this.label,
+    required this.selected,
+    this.onTap,
+  });
+
+  final Key? key;
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+}
+
+/// Equal-width two-segment control shared by Pace and Ghost finger.
+class _ToolsSegmented extends StatelessWidget {
+  const _ToolsSegmented({
+    required this.foreground,
+    required this.highlight,
+    required this.left,
+    required this.right,
+    this.enabled = true,
+  });
+
+  /// Keeps Follow|Fast and Off|On the same overall width.
+  static const segmentWidth = 56.0;
+
+  final Color foreground;
+  final Color highlight;
+  final _ToolsSegmentSpec left;
+  final _ToolsSegmentSpec right;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: enabled ? 1 : 0.55,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: foreground.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(FannyPalette.radiusCompact),
+          border: Border.all(color: foreground.withValues(alpha: 0.16)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _ToolsSegment(
+              key: left.key,
+              label: left.label,
+              selected: left.selected,
+              foreground: foreground,
+              highlight: highlight,
+              onTap: enabled ? left.onTap : null,
+            ),
+            _ToolsSegment(
+              key: right.key,
+              label: right.label,
+              selected: right.selected,
+              foreground: foreground,
+              highlight: highlight,
+              onTap: enabled ? right.onTap : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolsSegment extends StatelessWidget {
+  const _ToolsSegment({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.foreground,
+    required this.highlight,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Color foreground;
+  final Color highlight;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected
+          ? highlight.withValues(alpha: 0.28)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(FannyPalette.radiusCompact - 1),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(FannyPalette.radiusCompact - 1),
+        child: SizedBox(
+          width: _ToolsSegmented.segmentWidth,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: FannyStyles.captionStrong.copyWith(
+                color: selected
+                    ? foreground
+                    : foreground.withValues(alpha: 0.7),
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
