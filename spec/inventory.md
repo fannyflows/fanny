@@ -13,6 +13,7 @@ Every key a flow catalog accepts in format 1.0.
 | `$schema` | Portable | JSON Schema URL for editor validation and autocompletion. |
 | `fannyFlow` | Portable | Format version as `major.minor`; `1.0` when omitted. |
 | `flows` | Portable | The flows in the catalog. |
+| `extensions` | Portable | Platform namespaces; unknown ones are ignored. |
 
 ## Flow
 
@@ -28,6 +29,7 @@ Every key a flow catalog accepts in format 1.0.
 | `hidden` | Portable | Fragment only reachable through `ui.runFlow`. |
 | `tags` | Portable | Labels for filtering. |
 | `steps` | Portable | Ordered steps. |
+| `extensions` | Portable | Platform namespaces; unknown ones are ignored. |
 
 ## Step
 
@@ -48,6 +50,7 @@ Every key a flow catalog accepts in format 1.0.
 | `group` | Portable | Group name used by `when.skipGroup`. |
 | `when` | Portable | Condition for running the step. |
 | `repeat` | Portable | Run the action more than once. |
+| `extensions` | Portable | Platform namespaces; unknown ones are ignored. |
 
 ## Params and finders
 

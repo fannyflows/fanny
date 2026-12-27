@@ -33,6 +33,8 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Run tests
         run: flutter test --exclude-tags screenshots
+      - name: Run flow format 1.0 conformance
+        run: flutter test test/src/spec/flow_format_conformance_test.dart
       - name: Validate flows against the spec schema
         run: |
           python3 -m venv "$RUNNER_TEMP/jsonschema"

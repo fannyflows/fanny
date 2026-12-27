@@ -41,7 +41,8 @@ def is_catalog(value):
 
 def file_catalogs():
     for path in tracked("*.json"):
-        if path.startswith(("spec/schema/", "schema/")):
+        # Schema sources; conformance wrappers are handled separately.
+        if path.startswith(("spec/schema/", "schema/", "spec/conformance/")):
             continue
         try:
             value = json.loads((ROOT / path).read_text(encoding="utf-8"))
@@ -51,6 +52,25 @@ def file_catalogs():
             continue
         if is_catalog(value):
             yield path, value
+
+
+def conformance_catalogs():
+    """Embedded catalogs in spec/conformance/cases, skipping intentional rejects."""
+    root = ROOT / "spec" / "conformance" / "cases"
+    if not root.is_dir():
+        return
+    for path in sorted(root.glob("*.json")):
+        case = json.loads(path.read_text(encoding="utf-8"))
+        expect = case.get("expect") or {}
+        if expect.get("catalogError"):
+            continue
+        catalog = case.get("catalog")
+        if not is_catalog(catalog):
+            continue
+        # Conformance fixtures may use "__other__" for when.platform; rewrite
+        # to a real enum value before schema validation.
+        text = json.dumps(catalog).replace('"__other__"', '"ios"')
+        yield f"spec/conformance/cases/{path.name}", json.loads(text)
 
 
 TRIPLE = re.compile(r"(r?)'''(.*?)'''|(r?)\"\"\"(.*?)\"\"\"", re.S)
@@ -134,6 +154,7 @@ def main():
     for name, source in (
         ("files", file_catalogs()),
         ("inline tests", inline_test_catalogs()),
+        ("conformance", conformance_catalogs()),
     ):
         counts[name] = 0
         for where, catalog in source:
@@ -142,7 +163,11 @@ def main():
                 failures += 1
                 at = "/".join(str(p) for p in error.absolute_path)
                 print(f"{where}: /{at}: {error.message}")
-    if not counts["files"] or not counts["inline tests"]:
+    if (
+        not counts["files"]
+        or not counts["inline tests"]
+        or not counts["conformance"]
+    ):
         sys.exit(f"No catalogs found: {counts}")
     print(", ".join(f"{n} {k}" for k, n in counts.items()))
     if failures:

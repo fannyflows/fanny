@@ -157,9 +157,30 @@
               "l10n": "value"
             },
             "max": 2
+          },
+          "extensions": {
+            "flutter": {
+              "forcePointer": false
+            },
+            "web": {
+              "role": "button"
+            }
           }
         }
-      ]
+      ],
+      "extensions": {
+        "flutter": {
+          "layer": "widget"
+        }
+      }
     }
-  ]
+  ],
+  "extensions": {
+    "flutter": {
+      "fixture": true
+    },
+    "web": {
+      "ignored": true
+    }
+  }
 }

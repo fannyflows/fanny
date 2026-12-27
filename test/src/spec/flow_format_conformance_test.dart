@@ -1,0 +1,330 @@
+@TestOn('vm')
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:fanny/fanny.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Runs every case under `spec/conformance/cases/` against Fanny.
+///
+/// Cases are shared fixtures for other SDKs; this test is Fanny's proof that
+/// it still implements format 1.0.
+
+Map<String, dynamic> _readCase(File file) =>
+    jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+List<File> _caseFiles() {
+  final dir = Directory('spec/conformance/cases');
+  if (!dir.existsSync()) return const [];
+  return dir
+      .listSync()
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.json'))
+      .toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+}
+
+void _registerHandlers(Map<String, dynamic>? handlers) {
+  final registry = FlowHandlerRegistry.instance;
+  handlers?.forEach((action, raw) {
+    final spec = Map<String, dynamic>.from(raw as Map);
+    final failTimes = (spec['failTimes'] as num?)?.toInt() ?? 0;
+    var failuresLeft = failTimes;
+    registry.register(action, (params) async {
+      if (failuresLeft > 0) {
+        failuresLeft--;
+        throw Exception(spec['throws'] as String? ?? 'forced failure');
+      }
+      if (spec['throws'] is String && failTimes == 0) {
+        throw Exception(spec['throws'] as String);
+      }
+      if (spec['echoParams'] == true) {
+        return Map<String, dynamic>.from(params);
+      }
+      final result = spec['result'];
+      if (result is Map) return Map<String, dynamic>.from(result);
+      return <String, dynamic>{};
+    });
+  });
+}
+
+Map<String, dynamic> _prepareCatalog(Map<String, dynamic> catalog) {
+  final copy = jsonDecode(jsonEncode(catalog)) as Map<String, dynamic>;
+  final other = _otherPlatform();
+  void walk(Object? node) {
+    if (node is Map) {
+      final when = node['when'];
+      if (when is Map && when['platform'] == '__other__') {
+        when['platform'] = other;
+      }
+      for (final value in node.values) {
+        walk(value);
+      }
+    } else if (node is List) {
+      for (final value in node) {
+        walk(value);
+      }
+    }
+  }
+
+  walk(copy);
+  return copy;
+}
+
+String _otherPlatform() {
+  const all = ['ios', 'android', 'web', 'macos', 'windows', 'linux'];
+  final current = FlowStepWhen.currentPlatformId();
+  return all.firstWhere((p) => p != current, orElse: () => 'ios');
+}
+
+List<FlowDefinition> _flowsOf(Map<String, dynamic> catalog) {
+  final raw = catalog['flows'];
+  if (raw is! List) return const [];
+  return [
+    for (final entry in raw)
+      if (entry is Map)
+        FlowDefinitionJson.fromJson(Map<String, dynamic>.from(entry)),
+  ];
+}
+
+Future<void> _runAndAssert({
+  required Map<String, dynamic> caseJson,
+  required Map<String, dynamic> catalog,
+  WidgetTester? tester,
+}) async {
+  final expectMap = Map<String, dynamic>.from(caseJson['expect'] as Map);
+  final format = FannyFlowFormat.of(catalog);
+
+  if (expectMap['catalogError'] == true) {
+    expect(format.isSupported, isFalse, reason: caseJson['id'] as String);
+    return;
+  }
+  expect(format.isSupported, isTrue, reason: caseJson['id'] as String);
+  if (expectMap['catalogWarning'] == true) {
+    expect(format.warning, isNotNull, reason: caseJson['id'] as String);
+  }
+
+  final flows = _flowsOf(catalog);
+  final parsed = expectMap['parsedExtensions'];
+  if (parsed is Map) {
+    final flow = flows.single;
+    final flowNs = List<String>.from((parsed['flow'] as List?) ?? const []);
+    final stepNs = List<String>.from((parsed['step'] as List?) ?? const []);
+    flowNs.sort();
+    stepNs.sort();
+    expect(flow.extensions.keys.toList()..sort(), flowNs);
+    expect(flow.steps.single.extensions.keys.toList()..sort(), stepNs);
+  }
+
+  final runFlowId = caseJson['runFlowId'] as String?;
+  if (runFlowId == null) return;
+
+  FlowCatalog.replace(flows);
+  _registerHandlers(
+    caseJson['handlers'] == null
+        ? null
+        : Map<String, dynamic>.from(caseJson['handlers'] as Map),
+  );
+
+  final flow = FlowCatalog.byId(runFlowId);
+  expect(flow, isNotNull, reason: 'missing flow $runFlowId');
+
+  final cubit = FlowRunnerCubit();
+  Object? error;
+  if (tester != null) {
+    var done = false;
+    unawaited(
+      cubit.runFlow(flow!).then(
+        (_) => done = true,
+        onError: (Object e) {
+          error = e;
+          done = true;
+        },
+      ),
+    );
+    for (var i = 0; i < 800 && !done; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(done, isTrue, reason: '${caseJson['id']} did not finish');
+  } else {
+    try {
+      await cubit.runFlow(flow!);
+    } catch (e) {
+      error = e;
+    }
+  }
+  expect(error, isNull, reason: '${caseJson['id']}: $error');
+
+  final state = cubit.state;
+  final completed = switch (state) {
+    FlowRunnerStateFlowCompleted(:final completedSteps) => completedSteps,
+    FlowRunnerStateError(:final completedSteps) => completedSteps,
+    _ => <StepResult>[],
+  };
+
+  final expectedOutcomes = (expectMap['stepOutcomes'] as List?)
+      ?.map((e) => StepOutcome.values.byName('$e'))
+      .toList();
+  if (expectedOutcomes != null) {
+    expect(
+      completed.map((s) => s.outcome).toList(),
+      expectedOutcomes,
+      reason: caseJson['id'] as String,
+    );
+  }
+
+  final expectedFlow = expectMap['flow'] as String?;
+  if (expectedFlow == 'pass') {
+    expect(
+      state,
+      isA<FlowRunnerStateFlowCompleted>(),
+      reason: caseJson['id'] as String,
+    );
+  } else if (expectedFlow == 'fail') {
+    final failed = completed.any(
+      (s) =>
+          s.outcome == StepOutcome.failed || s.outcome == StepOutcome.blocked,
+    );
+    expect(
+      failed || state is FlowRunnerStateError,
+      isTrue,
+      reason: caseJson['id'] as String,
+    );
+  }
+
+  final errorContains = expectMap['errorContains'] as String?;
+  if (errorContains != null) {
+    final messages = <String>[
+      if (state is FlowRunnerStateError) state.errorMessage,
+      for (final step in completed)
+        if (step.errorMessage != null) step.errorMessage!,
+    ].join('\n');
+    expect(messages, contains(errorContains), reason: caseJson['id'] as String);
+  }
+
+  final vars = expectMap['vars'];
+  if (vars is Map) {
+    final merged = <String, dynamic>{};
+    for (final step in completed) {
+      merged.addAll(step.extracted);
+    }
+    vars.forEach((key, value) {
+      expect(merged[key], value, reason: '${caseJson['id']} vars.$key');
+    });
+  }
+
+  await cubit.close();
+}
+
+Widget _uiHarness(Map<String, dynamic> ui) {
+  final buttonText = ui['buttonText'] as String?;
+  final afterTapText = ui['afterTapText'] as String?;
+  final labelText = ui['labelText'] as String?;
+  return MaterialApp(
+    home: _ConformanceUi(
+      buttonText: buttonText,
+      afterTapText: afterTapText,
+      labelText: labelText,
+    ),
+  );
+}
+
+final class _ConformanceUi extends StatefulWidget {
+  const _ConformanceUi({
+    this.buttonText,
+    this.afterTapText,
+    this.labelText,
+  });
+
+  final String? buttonText;
+  final String? afterTapText;
+  final String? labelText;
+
+  @override
+  State<_ConformanceUi> createState() => _ConformanceUiState();
+}
+
+final class _ConformanceUiState extends State<_ConformanceUi> {
+  var _tapped = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.labelText != null) Text(widget.labelText!),
+            if (widget.buttonText != null)
+              ElevatedButton(
+                onPressed: () => setState(() => _tapped = true),
+                child: Text(widget.buttonText!),
+              ),
+            if (_tapped && widget.afterTapText != null)
+              Text(widget.afterTapText!),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    FlowHandlerRegistry.instance.clear();
+    FlowCatalog.replace(const []);
+    UiFlowConfig.pace.value = UiFlowPace.fast;
+  });
+
+  tearDown(() {
+    FlowHandlerRegistry.instance.clear();
+    FlowCatalog.replace(const []);
+    UiFlowConfig.pace.value = UiFlowPace.fast;
+  });
+
+  test('conformance fixtures are present', () {
+    expect(
+      _caseFiles(),
+      isNotEmpty,
+      reason: 'run from the package root; expected spec/conformance/cases',
+    );
+  });
+
+  for (final file in _caseFiles()) {
+    final caseJson = _readCase(file);
+    final id = caseJson['id'] as String;
+    final requires = ((caseJson['requires'] as List?) ?? const [])
+        .cast<String>();
+    final needsUi = requires.contains('ui');
+
+    if (needsUi) {
+      testWidgets('conformance: $id', (tester) async {
+        registerFannyUiHandlers(FlowHandlerRegistry.instance);
+        final catalog = _prepareCatalog(
+          Map<String, dynamic>.from(caseJson['catalog'] as Map),
+        );
+        final ui = Map<String, dynamic>.from(caseJson['ui'] as Map? ?? {});
+        await tester.pumpWidget(_uiHarness(ui));
+        await tester.pump();
+        await _runAndAssert(
+          caseJson: caseJson,
+          catalog: catalog,
+          tester: tester,
+        );
+      });
+    } else {
+      test('conformance: $id', () async {
+        final catalog = _prepareCatalog(
+          Map<String, dynamic>.from(caseJson['catalog'] as Map),
+        );
+        await _runAndAssert(caseJson: caseJson, catalog: catalog);
+      });
+    }
+  }
+}

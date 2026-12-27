@@ -135,10 +135,12 @@ not a stack trace.
 | [HUD controls](https://github.com/lovemydocs/fanny/blob/main/doc/hud.md) | Tools, pace, ghost finger, results |
 | [Flow folders](https://github.com/lovemydocs/fanny/blob/main/doc/flow-folders.md) | Where Fanny looks for catalogs |
 | [Host hooks](https://github.com/lovemydocs/fanny/blob/main/doc/host-hooks.md) | Your design system, dialogs, loaders, remote catalogs |
-| [Recording](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md) | Tap through the app; export a flow |
+| [Recording](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md) | Tap through the app; export a flow (`$vars.password` for obscure fields) |
+| [Secret masking](https://github.com/lovemydocs/fanny/blob/main/doc/secrets.md) | Keep passwords and tokens out of reports and exports |
 | [Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) | Before/after frames from View results |
 | [Named screenshots](https://github.com/lovemydocs/fanny/blob/main/doc/named-screenshots.md) | `ui.screenshot` for demo PNGs |
-| [Flow reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) | Every `ui.*` action, finders, lint rules |
+| [Flow format](https://github.com/lovemydocs/fanny/blob/main/spec/README.md) | Portable `1.0` JSON contract, schema, conformance |
+| [Flow reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) | Every `ui.*` action, finders, occluded-tap check, lint rules |
 | [Field desk](https://github.com/lovemydocs/fanny/blob/main/doc/field-desk-demo.md) | The example app and live demo entry points |
 | [All docs](https://github.com/lovemydocs/fanny/blob/main/doc/README.md) | Full documentation index |
 
@@ -154,8 +156,9 @@ not a stack trace.
 ## Versioning and support
 
 Fanny follows [semver](https://semver.org). From **1.0.0** the public API and
-flow JSON schema are stable. Each release is tested against Flutter stable
-(minimum `3.32.0`). See the
+flow JSON format (`fannyFlow: "1.0"`) are stable — see the
+[flow format spec](https://github.com/lovemydocs/fanny/blob/main/spec/README.md).
+Each release is tested against Flutter stable (minimum `3.32.0`). See the
 [changelog](https://github.com/lovemydocs/fanny/blob/main/CHANGELOG.md).
 
 Found a bug?
