@@ -12,6 +12,7 @@
 
 ### Changed
 
+- README / pub.dev demo GIF now shows a Demo-pace Guided tour (under 4 MB).
 - Watch Fanny work card: Start demo stays the primary full-width action;
   All flows is a secondary entry that opens the Fanny panel/HUD without
   launching Run all.

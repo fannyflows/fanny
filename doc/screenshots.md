@@ -21,7 +21,8 @@ flutter test test/screenshots --tags screenshots
 ```
 
 The first command writes PNGs into `doc/images/`. The second overwrites
-`doc/fanny_demo.gif` from a Follow-pace `smoke` run of Field desk.
+`doc/fanny_demo.gif` from a Demo-pace `guided_tour` run of Field desk
+(ghost finger + captions; kept under 4 MB).
 
 Regular `flutter test` excludes the `screenshots` tag (see `dart_test.yaml`
 and `.github/workflows/ci.yml`), so CI stays fast.
@@ -42,7 +43,7 @@ and `.github/workflows/ci.yml`), so CI stays fast.
 | `doc/images/cucumber-export.png` | View results → Export / Copy (Cucumber) |
 | `doc/images/selector-repair.png` | Failed step detail + Suggested repair |
 | `doc/images/flow-catalog.png` | FlowRunnerPage catalog / launcher |
-| `doc/fanny_demo.gif` | Short Follow-pace smoke run (also listed in `pubspec.yaml` `screenshots:`) |
+| `doc/fanny_demo.gif` | Demo-pace `guided_tour` run, under 4 MB (also listed in `pubspec.yaml` `screenshots:`) |
 
 ## CI
 
