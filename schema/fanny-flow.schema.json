@@ -176,7 +176,28 @@
             },
             "failOnError": {
               "type": "boolean",
-              "description": "ui.auditScreen: throw when an overflow is found (default true)."
+              "description": "ui.auditScreen / ui.auditA11y: throw when issues are found (default true). ui.auditA11y also accepts failOnIssues as an alias."
+            },
+            "failOnIssues": {
+              "type": "boolean",
+              "description": "ui.auditA11y: alias for failOnError (default true)."
+            },
+            "minTargetSize": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "ui.auditA11y: minimum interactive width/height in logical pixels (default 48)."
+            },
+            "checkContrast": {
+              "type": "boolean",
+              "description": "ui.auditA11y: sample text contrast when pixels are available (default true)."
+            },
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["touchTarget", "missingLabel", "lowContrast"]
+              },
+              "description": "ui.auditA11y: optional allow-list of checks to run."
             }
           }
         },

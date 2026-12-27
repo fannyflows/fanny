@@ -19,7 +19,7 @@ void main() {
       expect(template, isNotNull, reason: 'no begin/end template markers');
 
       final mentioned = RegExp(
-        r'ui\.[A-Za-z]+',
+        r'ui\.[A-Za-z][A-Za-z0-9]*',
       ).allMatches(template!).map((m) => m.group(0)!).toSet();
 
       expect(

@@ -83,7 +83,7 @@ Rules:
    ui.enterText, ui.waitFor, ui.waitUntilGone, ui.readText,
    ui.selectOption, ui.confirmDialog, ui.confirm, ui.ask,
    ui.scrollUntilVisible, ui.drag, ui.swipe, ui.auditScreen,
-   ui.assertAbove, ui.hideKeyboard, ui.back, ui.runFlow, plus any
+   ui.auditA11y, ui.assertAbove, ui.hideKeyboard, ui.back, ui.runFlow, plus any
    app.* listed below. Nothing else.
 4. After ui.enterText, do not ui.tap the same text: that tap skips the
    field.
@@ -217,7 +217,7 @@ Rules:
    ui.enterText, ui.waitFor, ui.waitUntilGone, ui.readText,
    ui.selectOption, ui.confirmDialog, ui.confirm, ui.ask,
    ui.scrollUntilVisible, ui.drag, ui.swipe, ui.auditScreen,
-   ui.assertAbove, ui.hideKeyboard, ui.back, ui.runFlow, plus any
+   ui.auditA11y, ui.assertAbove, ui.hideKeyboard, ui.back, ui.runFlow, plus any
    app.* listed below. Nothing else.
 4. After ui.enterText, do not ui.tap the same text: that tap skips the
    field.
