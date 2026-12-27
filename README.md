@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://github.com/lovemydocs/fanny">
-    <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/fanny-banner.jpg?v=1.6.0" alt="Fanny" />
+    <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/fanny-banner.jpg?v=1.7.0" alt="Fanny" />
   </a>
 </p>
 
@@ -50,7 +50,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/fanny_demo.gif?v=1.6.0" alt="Fanny demo" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/fanny_demo.gif?v=1.7.0" alt="Fanny demo" />
 </p>
 
 > [!TIP]
@@ -171,7 +171,7 @@ package is named after Fanny, our team's QA engineer.
 
 ```yaml
 dependencies:
-  fanny: ^1.6.0
+  fanny: ^1.7.0
 ```
 
 It belongs in `dependencies`, not `dev_dependencies`: the runner is a page
@@ -229,7 +229,7 @@ That is the whole integration. No wrapper around `MaterialApp`, no overlay to
 insert, nothing left running when the page is closed.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/flow-catalog.png?v=1.6.0" alt="Fanny flow catalog" width="280" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/flow-catalog.png?v=1.7.0" alt="Fanny flow catalog" width="280" />
 </p>
 
 **4. Key the widgets you want to drive.** A step finds a widget by key, text,
@@ -524,9 +524,9 @@ current state. Extra options — Inspect finders, Accessibility X-Ray, Pace, and
 Ghost finger — live under **Tools**.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-running.png?v=1.6.0" alt="HUD running" width="240" />
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-error-more.png?v=1.6.0" alt="HUD error with More menu" width="240" />
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-finished.png?v=1.6.0" alt="HUD finished" width="240" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-running.png?v=1.7.0" alt="HUD running" width="240" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-error-more.png?v=1.7.0" alt="HUD error with More menu" width="240" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-finished.png?v=1.7.0" alt="HUD finished" width="240" />
 </p>
 
 ### Primary bar by state
@@ -562,7 +562,7 @@ Tapping **Tools** expands a panel inside the HUD card. Tap **Tools** again, tap
 outside the HUD, or choose a mode to close it.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-tools.png?v=1.6.0" alt="HUD Tools panel" width="260" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-tools.png?v=1.7.0" alt="HUD Tools panel" width="260" />
 </p>
 
 | Section | Control | Activates |
@@ -582,7 +582,7 @@ and
 ### Contextual views
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/view-results-steps.png?v=1.6.0" alt="View results step list" width="280" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/view-results-steps.png?v=1.7.0" alt="View results step list" width="280" />
 </p>
 
 - **Live captions & progress** — Follow pace shows the current step line and a
