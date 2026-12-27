@@ -21,6 +21,9 @@
 
 ### Added
 
+- `fanny_ci` CLI to run the catalog against a live app over the VM Service
+  (`--vm-service-uri` / `--vm-service-uri-file`, `--only`, `--report-dir`,
+  `--junit`, `--cucumber` with evidence extraction).
 - Demo run pace: human typing, tap cues, dwell, lower-third narration,
   optional `caption`, `demoLoop`, and a clean screen while recording.
 - `ui.screenshot` captures a high-resolution named PNG during a flow for
