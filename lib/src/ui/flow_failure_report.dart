@@ -91,6 +91,18 @@ abstract final class FlowFailureReport {
           ..writeln('Error:')
           ..writeln(error);
       }
+      if (result.appErrors.isNotEmpty) {
+        buffer
+          ..writeln()
+          ..writeln('App errors (${result.appErrors.length}):')
+          ..writeln(result.appErrors.join('\n\n'));
+      }
+      if (result.appLogs.isNotEmpty) {
+        buffer
+          ..writeln()
+          ..writeln('App logs (${result.appLogs.length}):')
+          ..writeln(result.appLogs.join('\n'));
+      }
       if (result.resolvedParams.isNotEmpty) {
         buffer
           ..writeln()

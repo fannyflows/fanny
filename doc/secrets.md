@@ -4,8 +4,8 @@
 
 Reports and exports replace registered secret values with `***`. That covers
 JSON and JUnit clipboard reports, the failure report, Cucumber NDJSON (curl
-attachments and error messages), the batch status JSON, and host file
-exports. URL-encoded and base64 forms of the same value are replaced too.
+attachments, app logs, and error messages), the batch status JSON, and host
+file exports. URL-encoded and base64 forms of the same value are replaced too.
 
 ## Register a value
 

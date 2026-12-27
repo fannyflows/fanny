@@ -143,6 +143,14 @@ app content so frames are not empty. In Fanny flow, the execution header
 provides **Time Machine**, **JSON** (run summary, no screenshots), **JUnit**,
 and—when a host export hook is registered—**Cucumber**.
 
+Set `UiFlowConfig.captureAppLogs` to keep each step's `print` /
+`debugPrint` lines, `UiFlowConfig.recordAppLog` lines, and uncaught
+Flutter/Dart errors on that step's result. `UiFlowConfig.failOnAppError`
+fails the step when an uncaught error occurred. Registered secrets are
+masked. **View results** shows the lines on the step; JSON, JUnit,
+Cucumber, and the failure report include them too. See
+[Host hooks](host-hooks.md#app-logs-and-uncaught-errors).
+
 When a literal `ui.tap`, `ui.readText`, or `ui.waitFor` finder times out with
 no matches, the JSON report may include a deterministic `selectorRepair` based
 on visible, uniquely keyed widgets and similar key/text/label strings. Fanny

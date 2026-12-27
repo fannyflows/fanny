@@ -65,6 +65,10 @@ abstract final class FlowRunReport {
         'matchCandidates': result.matchCandidates,
       if (repair != null) 'selectorRepair': repair,
       if (result?.targetRect != null) 'targetRect': result!.targetRect,
+      if (result != null && result.appLogs.isNotEmpty)
+        'appLogs': result.appLogs,
+      if (result != null && result.appErrors.isNotEmpty)
+        'appErrors': result.appErrors,
       'hasScreenshot':
           result?.screenshot != null && result!.screenshot!.isNotEmpty,
     };

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:fanny/src/cubit/flow_runner_state.dart';
 import 'package:fanny/src/engine/fanny_actions.dart';
 import 'package:fanny/src/engine/fanny_named_screenshots.dart';
+import 'package:fanny/src/engine/fanny_step_capture.dart';
 import 'package:fanny/src/engine/flow_traffic.dart';
 import 'package:fanny/src/engine/flow_execution_context.dart';
 import 'package:fanny/src/engine/flow_handler_registry.dart';
@@ -362,6 +363,23 @@ class FlowRunnerCubit extends ChangeNotifier {
       return curl;
     }
 
+    FannyStepCaptureSession? appCapture;
+    var appCapturing = false;
+    var appSnap = const FannyStepCaptureSnapshot();
+    FannyStepCaptureSnapshot stopAppCapture() {
+      if (appCapturing) {
+        appCapturing = false;
+        appSnap = appCapture!.stop();
+      }
+      return appSnap;
+    }
+
+    StepResult withAppCapture(StepResult result) {
+      final snap = stopAppCapture();
+      if (snap.logs.isEmpty && snap.errors.isEmpty) return result;
+      return result.copyWith(appLogs: snap.logs, appErrors: snap.errors);
+    }
+
     try {
       final preconditionFailure = FlowPreconditionEvaluator.evaluate(
         step.require,
@@ -424,16 +442,21 @@ class FlowRunnerCubit extends ChangeNotifier {
       );
       FlowTraffic.capture.start();
       capturing = true;
+      appCapture = FannyStepCapture.start();
+      appCapturing = true;
       final rawResult = await _withDeadline(
         step,
-        () => _invokeWithRepeat(
-          step: step,
-          handler: handler,
-          resolvedParams: resolvedParams,
-          context: context,
+        () => appCapture!.run(
+          () => _invokeWithRepeat(
+            step: step,
+            handler: handler,
+            resolvedParams: resolvedParams,
+            context: context,
+          ),
         ),
       );
       final curlCommands = stopCapture();
+      final captured = stopAppCapture();
       final duration = DateTime.now().difference(startedAt);
       final extracted = FlowExecutionContext.extractFields(
         rawResult,
@@ -446,6 +469,42 @@ class FlowRunnerCubit extends ChangeNotifier {
         'curlCommands': curlCommands,
         'curl': curlCommands.join('\n\n'),
       };
+      if (UiFlowConfig.failOnAppError && captured.errors.isNotEmpty) {
+        final message =
+            'Uncaught app error: ${captured.errors.first.split('\n').first}';
+        final failContext = await _captureUiFailContext(step.action);
+        _storeResult(
+          context: context,
+          completed: completed,
+          replacePrevious: replacePrevious,
+          result: withAppCapture(
+            StepResult(
+              rawResult: rawResult,
+              extracted: extracted,
+              resolvedParams: resolvedParams,
+              curlCommands: curlCommands,
+              duration: duration,
+              errorMessage: message,
+              outcome: StepOutcome.failed,
+              screenshot: failContext.screenshot,
+              beforeScreenshot: failContext.beforeScreenshot,
+              targetRect: failContext.targetRect,
+              matchCandidates: failContext.matchCandidates,
+              visibleKeys: failContext.visibleKeys,
+              visibleTexts: failContext.visibleTexts,
+              screenLines: failContext.screenLines,
+            ),
+          ),
+        );
+        return _haltOrContinue(
+          step: step,
+          index: index,
+          flow: flow,
+          completed: completed,
+          message: message,
+        );
+      }
+
       final expectationFailure = FlowPreconditionEvaluator.evaluateOnResult(
         step.expect,
         expectPayload,
@@ -456,21 +515,23 @@ class FlowRunnerCubit extends ChangeNotifier {
           context: context,
           completed: completed,
           replacePrevious: replacePrevious,
-          result: StepResult(
-            rawResult: rawResult,
-            extracted: extracted,
-            resolvedParams: resolvedParams,
-            curlCommands: curlCommands,
-            duration: duration,
-            errorMessage: expectationFailure.message,
-            outcome: StepOutcome.failed,
-            screenshot: failContext.screenshot,
-            beforeScreenshot: failContext.beforeScreenshot,
-            targetRect: failContext.targetRect,
-            matchCandidates: failContext.matchCandidates,
-            visibleKeys: failContext.visibleKeys,
-            visibleTexts: failContext.visibleTexts,
-            screenLines: failContext.screenLines,
+          result: withAppCapture(
+            StepResult(
+              rawResult: rawResult,
+              extracted: extracted,
+              resolvedParams: resolvedParams,
+              curlCommands: curlCommands,
+              duration: duration,
+              errorMessage: expectationFailure.message,
+              outcome: StepOutcome.failed,
+              screenshot: failContext.screenshot,
+              beforeScreenshot: failContext.beforeScreenshot,
+              targetRect: failContext.targetRect,
+              matchCandidates: failContext.matchCandidates,
+              visibleKeys: failContext.visibleKeys,
+              visibleTexts: failContext.visibleTexts,
+              screenLines: failContext.screenLines,
+            ),
           ),
         );
         return _haltOrContinue(
@@ -487,23 +548,28 @@ class FlowRunnerCubit extends ChangeNotifier {
         context: context,
         completed: completed,
         replacePrevious: replacePrevious,
-        result: StepResult(
-          rawResult: rawResult,
-          extracted: extracted,
-          resolvedParams: resolvedParams,
-          curlCommands: curlCommands,
-          duration: duration,
-          outcome: markFlakyOnSuccess ? StepOutcome.flaky : StepOutcome.success,
-          screenshot: snapshot.screenshot,
-          beforeScreenshot: snapshot.beforeScreenshot,
-          targetRect: snapshot.targetRect,
-          matchCandidates: snapshot.matchCandidates,
+        result: withAppCapture(
+          StepResult(
+            rawResult: rawResult,
+            extracted: extracted,
+            resolvedParams: resolvedParams,
+            curlCommands: curlCommands,
+            duration: duration,
+            outcome: markFlakyOnSuccess
+                ? StepOutcome.flaky
+                : StepOutcome.success,
+            screenshot: snapshot.screenshot,
+            beforeScreenshot: snapshot.beforeScreenshot,
+            targetRect: snapshot.targetRect,
+            matchCandidates: snapshot.matchCandidates,
+          ),
         ),
       );
       _emitStepCompleted(flow, index, completed);
       return null;
     } catch (e) {
       final curlCommands = stopCapture();
+      stopAppCapture();
       final duration = DateTime.now().difference(startedAt);
       if (e is UiFlowStopped) {
         const message = 'Stopped by user';
@@ -511,14 +577,16 @@ class FlowRunnerCubit extends ChangeNotifier {
           context: context,
           completed: completed,
           replacePrevious: replacePrevious,
-          result: StepResult(
-            rawResult: {},
-            extracted: {},
-            resolvedParams: resolvedParams,
-            curlCommands: curlCommands,
-            duration: duration,
-            errorMessage: message,
-            outcome: StepOutcome.skipped,
+          result: withAppCapture(
+            StepResult(
+              rawResult: {},
+              extracted: {},
+              resolvedParams: resolvedParams,
+              curlCommands: curlCommands,
+              duration: duration,
+              errorMessage: message,
+              outcome: StepOutcome.skipped,
+            ),
           ),
         );
         return _Halt(
@@ -539,22 +607,24 @@ class FlowRunnerCubit extends ChangeNotifier {
         context: context,
         completed: completed,
         replacePrevious: replacePrevious,
-        result: StepResult(
-          rawResult: {},
-          extracted: {},
-          resolvedParams: resolvedParams,
-          curlCommands: curlCommands,
-          duration: duration,
-          errorMessage: errorMessage,
-          outcome: StepOutcome.failed,
-          screenshot: failContext.screenshot,
-          beforeScreenshot: failContext.beforeScreenshot,
-          targetRect: failContext.targetRect,
-          matchCandidates: failContext.matchCandidates,
-          visibleKeys: failContext.visibleKeys,
-          visibleTexts: failContext.visibleTexts,
-          screenLines: failContext.screenLines,
-          selectorRepair: failContext.selectorRepair,
+        result: withAppCapture(
+          StepResult(
+            rawResult: {},
+            extracted: {},
+            resolvedParams: resolvedParams,
+            curlCommands: curlCommands,
+            duration: duration,
+            errorMessage: errorMessage,
+            outcome: StepOutcome.failed,
+            screenshot: failContext.screenshot,
+            beforeScreenshot: failContext.beforeScreenshot,
+            targetRect: failContext.targetRect,
+            matchCandidates: failContext.matchCandidates,
+            visibleKeys: failContext.visibleKeys,
+            visibleTexts: failContext.visibleTexts,
+            screenLines: failContext.screenLines,
+            selectorRepair: failContext.selectorRepair,
+          ),
         ),
       );
       return _haltOrContinue(
