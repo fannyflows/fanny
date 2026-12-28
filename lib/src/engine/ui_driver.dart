@@ -2801,38 +2801,58 @@ class UiDriver {
     }
   }
 
-  /// Resolves the topmost mounted [RenderRepaintBoundary] from hosts.
+  /// Resolves the topmost usable [RenderRepaintBoundary] from hosts.
+  ///
+  /// Skips keys that are unmounted, detached, or have zero layout size so
+  /// capture can fall through to an older host or `debugLayer`.
   static RenderRepaintBoundary? _activeCaptureBoundary() {
     for (var i = _captureBoundaryKeys.length - 1; i >= 0; i--) {
       final context = _captureBoundaryKeys[i].currentContext;
-      final renderObject = context?.findRenderObject();
-      if (renderObject is RenderRepaintBoundary) {
-        return renderObject;
-      }
+      if (context == null || !context.mounted) continue;
+      final renderObject = context.findRenderObject();
+      if (renderObject is! RenderRepaintBoundary) continue;
+      if (!renderObject.attached) continue;
+      if (!_boundaryHasUsableSize(renderObject)) continue;
+      return renderObject;
     }
     return null;
+  }
+
+  static bool _boundaryHasUsableSize(RenderRepaintBoundary boundary) {
+    if (!boundary.hasSize) return false;
+    final size = boundary.size;
+    return size.width > 0 && size.height > 0;
   }
 
   /// Release-safe frame source: [FannyCaptureHost] boundary, then debugLayer.
   ///
   /// `RenderView.debugLayer` is null in Flutter `--release` (including the
   /// GitHub Pages web demo), so hosts wrap app content in [FannyCaptureHost].
+  /// Unmounted / zero-size boundaries and unsupported-renderer failures return
+  /// null instead of throwing.
   static Future<ui.Image?> _captureUiImage({
     double pixelRatio = 1.0,
   }) async {
     final boundary = _activeCaptureBoundary();
     if (boundary != null) {
-      return boundary.toImage(pixelRatio: pixelRatio);
+      try {
+        return await boundary.toImage(pixelRatio: pixelRatio);
+      } catch (_) {
+        // Not painted yet, or the renderer cannot snapshot this boundary.
+      }
     }
-    final views = RendererBinding.instance.renderViews;
-    if (views.isEmpty) return null;
-    final renderView = views.first;
-    final layer = renderView.debugLayer;
-    if (layer is! OffsetLayer) return null;
-    return layer.toImage(
-      renderView.paintBounds,
-      pixelRatio: pixelRatio,
-    );
+    try {
+      final views = RendererBinding.instance.renderViews;
+      if (views.isEmpty) return null;
+      final renderView = views.first;
+      final layer = renderView.debugLayer;
+      if (layer is! OffsetLayer) return null;
+      final bounds = renderView.paintBounds;
+      if (bounds.isEmpty) return null;
+      return await layer.toImage(bounds, pixelRatio: pixelRatio);
+    } catch (_) {
+      return null;
+    }
   }
 
   static List<String> _collectVisibleKeys() {

@@ -44,8 +44,11 @@ opens Time Machine directly on that step. Close with **Exit Time Machine**
 
 ## Release-safe frame capture
 
-Wrap your app in [`FannyCaptureHost`](../lib/src/ui/fanny_capture_host.dart)
-so frames are captured in release builds (including web):
+PNG frames for Time Machine, `ui.screenshot`, failure reports, and
+step-by-step guide export work in `--debug`, `--profile`, and `--release`
+(including Flutter Web CanvasKit / SkWasm) when app content sits under a
+[`FannyCaptureHost`](../lib/src/ui/fanny_capture_host.dart) — a
+`RepaintBoundary` below Fanny’s HUD overlay:
 
 ```dart
 MaterialApp(
@@ -55,8 +58,14 @@ MaterialApp(
 );
 ```
 
-Nested hosts are fine for pushed routes; the topmost mounted boundary wins.
-Capture order is:
+| Option | Default | |
+| --- | --- | --- |
+| `enabled` | `true` | Set `false` to skip the boundary (debug / profile still use `debugLayer` when available). |
+| `boundaryKey` | internal | Pass a host-owned `GlobalKey` when you already keep one for the boundary. |
+
+Nested hosts are fine for pushed routes; the topmost mounted, non-zero-size
+boundary wins. Unusable boundaries (unmounted or empty) are skipped without
+throwing. Capture order is:
 
 1. Optional `UiDriver.capturePngOverride` (host or test hook)
 2. The registered `RepaintBoundary` from `FannyCaptureHost`

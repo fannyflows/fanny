@@ -138,8 +138,8 @@ not a stack trace.
 | [Host hooks](https://github.com/lovemydocs/fanny/blob/main/doc/host-hooks.md) | Your design system, dialogs, loaders, remote catalogs |
 | [Recording](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md) | Tap through the app; export a flow (`$vars.password` for obscure fields) |
 | [Secret masking](https://github.com/lovemydocs/fanny/blob/main/doc/secrets.md) | Keep passwords and tokens out of reports and exports |
-| [Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) | Before/after frames from View results |
-| [Named screenshots](https://github.com/lovemydocs/fanny/blob/main/doc/named-screenshots.md) | `ui.screenshot` for demo PNGs |
+| [Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) | Before/after frames from View results; [release-safe PNGs](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md#release-safe-frame-capture) via `FannyCaptureHost` / `RepaintBoundary` |
+| [Named screenshots](https://github.com/lovemydocs/fanny/blob/main/doc/named-screenshots.md) | `ui.screenshot` for demo PNGs (same release-safe capture) |
 | [Flow format](https://github.com/lovemydocs/fanny/blob/main/spec/README.md) | Portable `1.0` JSON contract, schema, conformance |
 | [Flow reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) | Every `ui.*` action, finders (`identifier`, `label`, `textRegex`, `leftOf`, `checked`, …), `$random.*` values, occluded-tap check, lint rules |
 | [Field desk](https://github.com/lovemydocs/fanny/blob/main/doc/field-desk-demo.md) | The example app and live demo entry points |
