@@ -6,6 +6,7 @@
       "name": "Smoke",
       "layer": "ui",
       "domain": "general",
+      "tags": ["smoke", "p0"],
       "description": "Shortest end-to-end run: reset, sign in, open the Dashboard and read the open counter. The host catalog ships a flow with this same id, so turning Host catalog on replaces it and adds a Host badge.",
       "steps": [
         {

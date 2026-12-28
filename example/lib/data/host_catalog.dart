@@ -44,6 +44,7 @@ Future<String?> loadHostCatalog() async {
         'name': 'Smoke · host',
         'layer': 'ui',
         'domain': 'general',
+        'tags': ['smoke', 'p0'],
         'description':
             'Host copy of the asset smoke flow. Same id, so it replaces '
             'the bundled one and shows the Host badge.',
@@ -87,6 +88,7 @@ Future<String?> loadHostCatalog() async {
         'name': 'Host only smoke',
         'layer': 'ui',
         'domain': 'general',
+        'tags': ['smoke'],
         'description':
             'Only exists in the host catalog: counts jobs, then opens Inbox.',
         'steps': [

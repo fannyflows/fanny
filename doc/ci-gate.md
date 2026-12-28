@@ -210,6 +210,7 @@ it to a comma-separated list of ids while you debug one flow.
 | Variable | Effect |
 | --- | --- |
 | `FANNY_GATE_ONLY=a,b` | Run only the listed flow ids |
+| `FANNY_GATE_TAGS=smoke,p0` | Keep flows that carry every listed tag |
 | `FANNY_GATE_SHARD=i/n` | Run shard `i` of `n` (1-based, round-robin on the sorted runnable list) |
 | `FANNY_REPORT_DIR=path` | Write per-flow `<id>.json`, consolidated `junit.xml`, `cucumber.ndjson`, and `batch.json` |
 | `FANNY_GATE_QUARANTINE=a,b` | Run the listed flows and include them in reports without failing the build |
@@ -244,14 +245,15 @@ dart run fanny:fanny_ci --vm-service-uri http://127.0.0.1:PORT/TOKEN= \
 ```
 
 `--vm-service-uri-file` reads the URI from a file (first non-empty line).
-`--only=id,id` narrows the set, `--timeout=180` is the per-flow budget, and
-`--report-dir` writes each run's JSON report. With `--junit` it writes a
-consolidated `junit.xml` (flaky steps include `<property name="flaky" value="true"/>`
-and `<flakyFailure>`). With `--cucumber` it writes `cucumber.ndjson` and
-extracts before/after PNGs plus `requests.sh` under `evidence/`. Pass
-`--fail-on-flaky` (or `FANNY_GATE_FAIL_ON_FLAKY=1` in the widget-test gate)
-to fail when any step passed only after retry. Exit code 0 means every flow
-passed; 1 means a failure; 2 means a usage error.
+`--only=id,id` and `--tag=smoke,p0` narrow the set (tags require every listed
+label), `--timeout=180` is the per-flow budget, and `--report-dir` writes each
+run's JSON report. With `--junit` it writes a consolidated `junit.xml` (flaky
+steps include `<property name="flaky" value="true"/>` and `<flakyFailure>`).
+With `--cucumber` it writes `cucumber.ndjson` and extracts before/after PNGs
+plus `requests.sh` under `evidence/`. Pass `--fail-on-flaky` (or
+`FANNY_GATE_FAIL_ON_FLAKY=1` in the widget-test gate) to fail when any step
+passed only after retry. Exit code 0 means every flow passed; 1 means a
+failure; 2 means a usage error.
 
 ```
 → 18 of 23 flows are in Run All
