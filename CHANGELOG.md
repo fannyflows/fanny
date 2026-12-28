@@ -30,7 +30,7 @@
   returns an outline diff; app labels, logs and errors are marked as
   untrusted data. See the
   [`fanny_mcp` README](https://github.com/lovemydocs/fanny/blob/main/packages/fanny_mcp/README.md#outline-diff).
-- The live demo and the flow format schema are published at [fannyflows.dev](https://fannyflows.dev/).
+- The live demo, the flow format schema, and both package homepages are at [fannyflows.dev](https://fannyflows.dev/).
 
 ## 1.8.0
 
@@ -456,16 +456,16 @@ for 2.0.0.
 
 ## 0.5.35
 
-- README / pub.dev banner refreshed (Flutter focus mark, LoveMyDocs credit).
+- README / pub.dev banner refreshed (Flutter focus mark).
 
 ## 0.5.34
 
-- Banner matches LoveMyDocs cream/brass styling; icon floats without
+- Banner matches Fanny cream/brass styling; icon floats without
   a dark square plate. Mark is transparent for the same cutout.
 
 ## 0.5.33
 
-- README banner (mark, Fanny, powered by LoveMyDocs) and pub.dev
+- README banner (mark and Fanny) and pub.dev
   screenshots.
 - Static analysis clean: null-aware `when`/`repeat`, Matrix4 APIs,
   BuildContext after batch runs.
