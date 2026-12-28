@@ -134,17 +134,29 @@ class _UiFlowGhostOverlayState extends State<UiFlowGhostOverlay>
 
   void _onDismissing() {
     if (!widget.dismissing.value || !mounted) return;
-    _hold.stop();
-    _ripple.stop();
-    _path.stop();
+    _stopMotion();
   }
 
   void _onCue() => _applyCue(widget.cue.value, animate: true);
+
+  /// Stops every ticker the follow loop watches — including [_hold.repeat].
+  ///
+  /// Clearing the cue (Tools → Pace → Fast, or ghost finger Off) used to leave
+  /// a repeating hold pulse running. `_onFollowFrame` then saw
+  /// `_hold.isAnimating` forever and scheduled post-frame work without end,
+  /// which on Mobile Safari left frame waiters pending and froze the run.
+  void _stopMotion() {
+    _hold.stop();
+    _ripple.stop();
+    _glide.stop();
+    _path.stop();
+  }
 
   void _applyCue(UiGhostCue? cue, {required bool animate}) {
     if (!mounted) return;
     if (cue == null) {
       _followScheduled = false;
+      _stopMotion();
       setState(() {
         _showTrail = false;
         _pathFrom = null;
@@ -264,7 +276,15 @@ class _UiFlowGhostOverlayState extends State<UiFlowGhostOverlay>
       return;
     }
     final cue = widget.cue.value;
-    if (cue != null && !cue.isPath && cue.targetRect != null) {
+    // Pace switch / ghost Off clears the cue without dismiss — stop tickers
+    // so a leftover hold.repeat cannot schedule frames forever.
+    if (cue == null) {
+      _stopMotion();
+      _followScheduled = false;
+      setState(() {});
+      return;
+    }
+    if (!cue.isPath && cue.targetRect != null) {
       final rect = cue.targetRect!();
       final center = rect?.center;
       if (center != null && _glideTo != center && !_glide.isAnimating) {
@@ -272,19 +292,25 @@ class _UiFlowGhostOverlayState extends State<UiFlowGhostOverlay>
         _trackUntil = DateTime.now().add(_trackWindow);
       }
     }
-    final animating = _glide.isAnimating ||
+    // hold.repeat paints via AnimatedBuilder; do not treat it as a reason to
+    // schedule post-frame work past the track window (that froze Safari when
+    // Tools → Pace cleared the cue and left the pulse running).
+    final finiteAnimating = _glide.isAnimating ||
         _ripple.isAnimating ||
-        _path.isAnimating ||
-        _hold.isAnimating;
-    if (widget.dismissing.value && !animating) {
+        _path.isAnimating;
+    final holdOnly = _hold.isAnimating && !finiteAnimating;
+    if (widget.dismissing.value && !finiteAnimating && !_hold.isAnimating) {
       _followScheduled = false;
       setState(() {});
       return;
     }
-    // Controllers drive paint via AnimatedBuilder; only keep the follow
-    // loop alive while tracking a moving target or finishing an animation.
-    if (animating || DateTime.now().isBefore(_trackUntil)) {
+    if (finiteAnimating || DateTime.now().isBefore(_trackUntil)) {
       WidgetsBinding.instance.addPostFrameCallback(_onFollowFrame);
+      return;
+    }
+    if (holdOnly) {
+      // Pulse may continue painting until dismiss/clear; follow loop ends.
+      _followScheduled = false;
       return;
     }
     _followScheduled = false;
