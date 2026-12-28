@@ -134,6 +134,13 @@ class UiFlowConfig {
   /// When true, tap once more if the UI signature did not change.
   static bool retryTapIfNoChange = true;
 
+  /// When true, pointer actions skip the occluded-tap check.
+  ///
+  /// Per-step `"force": true` does the same for one step. Prefer clearing
+  /// the overlay; this is an escape hatch for hosts that intentionally tap
+  /// through a barrier.
+  static bool forcePointer = false;
+
   /// Opacity of the live HUD surface (0–1). Hosts set this via [configure].
   static double hudOpacity = 0.62;
 
@@ -184,6 +191,7 @@ class UiFlowConfig {
     UiFlowPace? pace,
     Duration? waitTimeout,
     bool? retryTapIfNoChange,
+    bool? forcePointer,
     double? hudOpacity,
     bool? showGhostFinger,
     bool? demoLoop,
@@ -202,6 +210,9 @@ class UiFlowConfig {
     }
     if (retryTapIfNoChange != null) {
       UiFlowConfig.retryTapIfNoChange = retryTapIfNoChange;
+    }
+    if (forcePointer != null) {
+      UiFlowConfig.forcePointer = forcePointer;
     }
     if (hudOpacity != null) {
       UiFlowConfig.hudOpacity = hudOpacity.clamp(0.0, 1.0);

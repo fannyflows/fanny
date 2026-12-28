@@ -959,24 +959,22 @@ class UiDriver {
         await _ensureDropdownMenuClosed();
       }
 
-      // Exist → scroll into view → prefer visible. Waiting for visible first
-      // A direct tap resolver runs before a synthetic pointer.
-      // so a covered hit (e.g. parent ColoredBox) is still actionable.
+      // Exist → scroll into view → prefer visible. Occlusion is checked in
+      // _ensurePointerTarget (offscreen is scrolled, covers wait or fail).
       final existsWait = await _waitForElement(params, diagnoseMissing: true);
       var element = existsWait.element;
-      await _ensureVisible(element);
-      await _settleUi();
-      element = _resolveFresh(params, requireVisible: false) ?? element;
+      if (!_isFullyOnScreen(element)) {
+        await _ensureVisible(element, alignment: 0.0);
+        await _settleUi();
+        element = _resolveFresh(params, requireVisible: false) ?? element;
+      }
       final visiblePool = _findAll(params).where(_isVisible).toList();
       if (visiblePool.isNotEmpty) {
         element =
             _pickMatch(visiblePool, _indexFrom(params)) ?? visiblePool.first;
-      } else if (buttonTapResolver?.call(element) == null) {
-        final wait = await _waitForElement(params, requireVisible: true);
-        element = wait.element;
       }
-      await _ensureVisible(element);
-      element = _resolveFresh(params, requireVisible: false) ?? element;
+      // Do not wait on requireVisible here when covered: _ensurePointerTarget
+      // recentres under pinned chrome and names the cover if it stays.
       _assertUniqueIfRequested(params, existsWait.matchedCount);
       await _highlight(
         element,
@@ -986,6 +984,7 @@ class UiDriver {
       // Overlay rebuilds during lead-in can deactivate the old element.
       // Re-resolve before walking ancestors or the framework throws.
       element = await _resolveForAction(params, fallback: element);
+      element = await _ensurePointerTarget(element, params);
       _rememberMatch(element, candidates: _findAll(params), params: params);
 
       try {
@@ -1019,7 +1018,8 @@ class UiDriver {
             !menuWasOpen &&
             _dropdownMenuIsOpen()) {
           final itemWait = await _waitForElement(params, requireVisible: true);
-          await _tapElement(itemWait.element, useGestureCallback: false);
+          final item = await _ensurePointerTarget(itemWait.element, params);
+          await _tapElement(item, useGestureCallback: false);
           await _settleUi();
           selectedMenuItem = true;
         }
@@ -1392,6 +1392,7 @@ class UiDriver {
         ghostKind: UiGhostKind.enterText,
       );
       element = await _resolveForAction(finderParams, fallback: element);
+      element = await _ensurePointerTarget(element, finderParams);
       try {
         await _captureBeforeFrame();
         // Do not invoke ancestor GestureDetector.onTap here: describe/forms wrap
@@ -1458,10 +1459,12 @@ class UiDriver {
       final fromParams = <String, dynamic>{
         'key': fromKey,
         'timeoutSeconds': timeoutSeconds,
+        if (params['force'] != null) 'force': params['force'],
       };
       final toParams = <String, dynamic>{
         'key': toKey,
         'timeoutSeconds': timeoutSeconds,
+        if (params['force'] != null) 'force': params['force'],
       };
 
       final fromWait = await _waitForElement(fromParams, requireVisible: false);
@@ -1470,12 +1473,14 @@ class UiDriver {
       await _settleUi();
       fromElement =
           _resolveFresh(fromParams, requireVisible: true) ?? fromElement;
+      fromElement = await _ensurePointerTarget(fromElement, fromParams);
 
       final toWait = await _waitForElement(toParams, requireVisible: false);
       var toElement = toWait.element;
       await _ensureVisible(toElement);
       await _settleUi();
       toElement = _resolveFresh(toParams, requireVisible: true) ?? toElement;
+      toElement = await _ensurePointerTarget(toElement, toParams);
 
       _rememberMatch(
         fromElement,
@@ -1830,6 +1835,7 @@ class UiDriver {
         ghostHold: Duration(milliseconds: holdMs),
       );
       element = await _resolveForAction(params, fallback: element);
+      element = await _ensurePointerTarget(element, params);
       try {
         await _captureBeforeFrame();
         await _pointerPress(element, hold: Duration(milliseconds: holdMs));
@@ -1864,11 +1870,13 @@ class UiDriver {
         ghostKind: UiGhostKind.doubleTap,
       );
       element = await _resolveForAction(params, fallback: element);
+      element = await _ensurePointerTarget(element, params);
       try {
         await _captureBeforeFrame();
         await _pointerTap(element);
         await Future<void>.delayed(const Duration(milliseconds: 40));
         element = _resolveFresh(params, requireVisible: true) ?? element;
+        element = await _ensurePointerTarget(element, params);
         await _pointerTap(element);
         await _settleUi();
         return {
@@ -1908,8 +1916,9 @@ class UiDriver {
         );
         try {
           element = await _resolveForAction(params, fallback: element);
+          element = await _ensurePointerTarget(element, params);
           await _captureBeforeFrame();
-          start = _centerOf(element);
+          start = _unobstructedGlobalPoint(element) ?? _centerOf(element);
           final end = _swipeEnd(start, direction, element);
           await _pointerDrag(
             start: start,
@@ -3501,7 +3510,7 @@ class UiDriver {
   }
 
   /// Same idea as Flutter's [Finder.hitTestable]: a hit at the center (then
-  /// an inset top-left) must land on this render object or a descendant.
+  /// other points of the rect) must land on this render object or a descendant.
   /// Fanny HUD is test chrome. If its leaf absorbs the hit, the target is
   /// still treated as self: the rest of that path is overlay chrome.
   ///
@@ -3511,43 +3520,184 @@ class UiDriver {
   /// own subtree means something is drawn on top. Without this a HUD over one
   /// probe point plus whitespace under the other reads as `covered`.
   static _HitOutcome _hitTestOutcome(Element element) {
+    final point = _unobstructedLocalPoint(element);
+    if (point != null) return _HitOutcome.self;
     final box = element.renderObject;
     if (box is! RenderBox || !box.hasSize || box.size.isEmpty) {
       return _HitOutcome.none;
     }
-    final viewId = _viewIdFor(box);
-    final points = <Offset>[
-      box.size.center(Offset.zero),
-      Offset(
-        (box.size.width * 0.25).clamp(0.0, box.size.width),
-        (box.size.height * 0.25).clamp(0.0, box.size.height),
-      ),
-    ];
     var sawOtherHit = false;
     var sawUnobstructed = false;
-    for (final local in points) {
-      final global = box.localToGlobal(local);
-      final hitResult = HitTestResult();
-      WidgetsBinding.instance.hitTestInView(hitResult, global, viewId);
-      if (_frontMostIsFannyHud(hitResult)) {
-        sawUnobstructed = true;
-        continue;
+    for (final local in _probeLocalPoints(box.size)) {
+      switch (_classifyHitAt(box, local)) {
+        case _HitOutcome.self:
+          return _HitOutcome.self;
+        case _HitOutcome.other:
+          sawOtherHit = true;
+        case _HitOutcome.none:
+          sawUnobstructed = true;
       }
-      final front = _frontMostNonHud(hitResult);
-      if (front == null) continue;
-      if (front == box || _isRenderDescendantOf(front, box)) {
-        return _HitOutcome.self;
-      }
-      // Ancestor of the target: nothing is painted on top of it here.
-      if (_isRenderDescendantOf(box, front)) {
-        sawUnobstructed = true;
-        continue;
-      }
-      sawOtherHit = true;
     }
     if (sawOtherHit) return _HitOutcome.other;
     if (sawUnobstructed) return _HitOutcome.self;
     return _HitOutcome.none;
+  }
+
+  /// Local points on [size] to probe for occlusion (center, then corners).
+  static List<Offset> _probeLocalPoints(Size size) {
+    final w = size.width;
+    final h = size.height;
+    final insetX = (w * 0.25).clamp(0.0, w);
+    final insetY = (h * 0.25).clamp(0.0, h);
+    final nearRight = (w * 0.75).clamp(0.0, w);
+    final nearBottom = (h * 0.75).clamp(0.0, h);
+    return [
+      size.center(Offset.zero),
+      Offset(insetX, insetY),
+      Offset(nearRight, insetY),
+      Offset(insetX, nearBottom),
+      Offset(nearRight, nearBottom),
+    ];
+  }
+
+  static _HitOutcome _classifyHitAt(RenderBox box, Offset local) {
+    final global = box.localToGlobal(local);
+    final hitResult = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(
+      hitResult,
+      global,
+      _viewIdFor(box),
+    );
+    if (_frontMostIsFannyHud(hitResult)) return _HitOutcome.none;
+    final front = _frontMostNonHud(hitResult);
+    if (front == null) return _HitOutcome.none;
+    if (front == box || _isRenderDescendantOf(front, box)) {
+      return _HitOutcome.self;
+    }
+    if (_isRenderDescendantOf(box, front)) return _HitOutcome.none;
+    return _HitOutcome.other;
+  }
+
+  /// First local point on [element] a person could press, or null.
+  ///
+  /// Accepts a hit on the target, a descendant, or an ancestor (e.g. the
+  /// InkWell around an `Icon` found by `icon:`). Only a front-most hit
+  /// outside that subtree counts as covered.
+  static Offset? _unobstructedLocalPoint(Element element) {
+    final box = element.renderObject;
+    if (box is! RenderBox || !box.hasSize || box.size.isEmpty) return null;
+    for (final local in _probeLocalPoints(box.size)) {
+      switch (_classifyHitAt(box, local)) {
+        case _HitOutcome.self:
+          return local;
+        case _HitOutcome.other:
+          continue;
+        case _HitOutcome.none:
+          // Ancestor absorb, Fanny HUD, or empty — still pressable.
+          return local;
+      }
+    }
+    return null;
+  }
+
+  /// Global pointer position that can reach [element], preferring center.
+  static Offset? _unobstructedGlobalPoint(Element element) {
+    final box = element.renderObject;
+    if (box is! RenderBox || !box.hasSize || box.size.isEmpty) return null;
+    final local = _unobstructedLocalPoint(element);
+    if (local == null) return null;
+    return box.localToGlobal(local);
+  }
+
+  static bool _forcePointer(Map<String, dynamic> params) {
+    if (UiFlowConfig.forcePointer) return true;
+    final force = params['force'];
+    return force == true || force == 'true';
+  }
+
+  static Duration _occlusionWait(Map<String, dynamic> params) {
+    final seconds = params['timeoutSeconds'];
+    if (seconds is num && seconds > 0) {
+      return Duration(seconds: seconds.toInt());
+    }
+    return UiFlowConfig.stepTimeout ?? const Duration(seconds: 5);
+  }
+
+  /// True when every corner of [element] lies inside the logical screen.
+  ///
+  /// Offscreen or clipped-by-scroll targets are never treated as covered —
+  /// scroll them into view first, then hit-test.
+  static bool _isFullyOnScreen(Element element) {
+    final box = element.renderObject;
+    if (box is! RenderBox || !box.hasSize || box.size.isEmpty) return false;
+    final view = WidgetsBinding.instance.platformDispatcher.views.first;
+    final logical = view.physicalSize / view.devicePixelRatio;
+    final screen = Offset.zero & logical;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    return screen.contains(rect.topLeft) &&
+        screen.contains(rect.topRight) &&
+        screen.contains(rect.bottomLeft) &&
+        screen.contains(rect.bottomRight);
+  }
+
+  /// Ensures [element] can receive a pointer, or throws naming the cover.
+  ///
+  /// Always scrolls an offscreen / partly-offscreen target into view before
+  /// hit-testing (never reports those as covered). If the target then sits
+  /// under a pinned bottom bar, FAB, keyboard or snackbar, scrolls it to the
+  /// viewport centre (`alignment: 0.5`) and tries again, then waits for the
+  /// cover to clear. [params] `"force": true` or [UiFlowConfig.forcePointer]
+  /// skips the check.
+  static Future<Element> _ensurePointerTarget(
+    Element element,
+    Map<String, dynamic> params,
+  ) async {
+    if (_forcePointer(params)) return element;
+
+    // Offscreen first — never hit-test a scrolled-away target as "covered".
+    if (!_isFullyOnScreen(element)) {
+      await _ensureVisible(element, alignment: 0.0);
+      await _settleUi();
+      element = _resolveFresh(params, requireVisible: false) ?? element;
+    }
+
+    if (_unobstructedLocalPoint(element) != null) return element;
+
+    // Covered by pinned chrome after coming into view: centre it.
+    await _ensureVisible(element, alignment: 0.5);
+    await _settleUi();
+    element = _resolveFresh(params, requireVisible: false) ?? element;
+    if (_unobstructedLocalPoint(element) != null) return element;
+
+    final timeout = _occlusionWait(params);
+    final deadline = DateTime.now().add(timeout);
+    var centeredOnce = true;
+    while (DateTime.now().isBefore(deadline)) {
+      _throwIfStopped();
+      await _awaitIfPaused();
+      await Future<void>.delayed(UiFlowConfig.settlePollInterval);
+      await _awaitFrame();
+      element = _resolveFresh(params, requireVisible: false) ?? element;
+      if (!_isElementMounted(element)) continue;
+      if (!_isFullyOnScreen(element)) {
+        await _ensureVisible(element, alignment: 0.0);
+        centeredOnce = false;
+        continue;
+      }
+      if (_unobstructedLocalPoint(element) != null) return element;
+      if (!centeredOnce) {
+        await _ensureVisible(element, alignment: 0.5);
+        centeredOnce = true;
+      }
+    }
+
+    final cover = _hitTestWinnerLabel(element) ?? 'another widget';
+    final target = _describeMatch(params);
+    throw StateError(
+      'Cannot press $target: covered by $cover. '
+      'Dismiss the overlay, or set "force": true on the step '
+      '(or UiFlowConfig.forcePointer) to skip this check.',
+    );
   }
 
   /// Front-most render object in [hitResult] that is not Fanny HUD chrome.
@@ -3874,14 +4024,14 @@ class UiDriver {
   }
 
   static Future<void> _pointerTap(Element element) async {
-    final center = _centerOf(element);
+    final position = _unobstructedGlobalPoint(element) ?? _centerOf(element);
     final viewId = _viewIdFor(element.renderObject as RenderBox);
     final binding = WidgetsBinding.instance;
     final pointer = _nextPointer();
     binding.handlePointerEvent(
       PointerDownEvent(
         pointer: pointer,
-        position: center,
+        position: position,
         kind: PointerDeviceKind.touch,
         viewId: viewId,
       ),
@@ -3890,7 +4040,7 @@ class UiDriver {
     binding.handlePointerEvent(
       PointerUpEvent(
         pointer: pointer,
-        position: center,
+        position: position,
         kind: PointerDeviceKind.touch,
         viewId: viewId,
       ),
@@ -3902,14 +4052,14 @@ class UiDriver {
     Element element, {
     required Duration hold,
   }) async {
-    final center = _centerOf(element);
+    final position = _unobstructedGlobalPoint(element) ?? _centerOf(element);
     final viewId = _viewIdFor(element.renderObject as RenderBox);
     final binding = WidgetsBinding.instance;
     final pointer = _nextPointer();
     binding.handlePointerEvent(
       PointerDownEvent(
         pointer: pointer,
-        position: center,
+        position: position,
         kind: PointerDeviceKind.touch,
         viewId: viewId,
       ),
@@ -3918,7 +4068,7 @@ class UiDriver {
     binding.handlePointerEvent(
       PointerUpEvent(
         pointer: pointer,
-        position: center,
+        position: position,
         kind: PointerDeviceKind.touch,
         viewId: viewId,
       ),
@@ -3987,12 +4137,15 @@ class UiDriver {
     await _ensureVisible(target);
   }
 
-  static Future<void> _ensureVisible(Element element) async {
+  static Future<void> _ensureVisible(
+    Element element, {
+    double alignment = 0.5,
+  }) async {
     try {
       await Scrollable.ensureVisible(
         element,
         duration: UiFlowConfig.ensureVisibleDuration,
-        alignment: 0.5,
+        alignment: alignment,
         curve: Curves.easeOut,
       );
       await _awaitFrame();
@@ -4342,13 +4495,15 @@ class UiDriver {
     if (box is! RenderBox || !box.hasSize) {
       throw StateError('Widget is not hittable');
     }
-    final center = box.localToGlobal(box.size.center(Offset.zero));
+    final position =
+        _unobstructedGlobalPoint(element) ??
+        box.localToGlobal(box.size.center(Offset.zero));
     final viewId = _viewIdFor(box);
     final binding = WidgetsBinding.instance;
 
     final down = PointerDownEvent(
       pointer: _nextPointer(),
-      position: center,
+      position: position,
       kind: PointerDeviceKind.touch,
       viewId: viewId,
     );
@@ -4357,7 +4512,7 @@ class UiDriver {
     binding.handlePointerEvent(
       PointerUpEvent(
         pointer: down.pointer,
-        position: center,
+        position: position,
         kind: PointerDeviceKind.touch,
         viewId: viewId,
       ),

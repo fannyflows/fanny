@@ -1,3 +1,13 @@
+## Unreleased
+
+### Added
+
+- Occluded-tap check: before a tap, long-press, or other pointer action,
+  Fanny scrolls the target into view (offscreen never counts as covered),
+  hit-tests it, recentres under a pinned bottom bar / FAB when needed, then
+  waits for overlays to clear (or fails naming the covering widget).
+  Per-step `"force": true` or `UiFlowConfig.forcePointer` skips the check.
+
 ## 1.8.0
 
 ### Added
