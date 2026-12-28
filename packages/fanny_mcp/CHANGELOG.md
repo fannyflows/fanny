@@ -11,3 +11,8 @@
 
 - Initial MCP stdio bridge for Fanny ^1.7.0, with compact screen outlines,
   read-only defaults, and support for rotating VM Service URI files.
+- After the first screen, `fanny_step` returns an outline diff (`+` added,
+  `-` removed, `~` changed). `fanny_outline` and `outline: "full"` still
+  return the full outline. `fanny_close` clears the stored screen.
+- Text taken from the running app is marked as untrusted data, not
+  instructions, in tool responses and in the server instructions.

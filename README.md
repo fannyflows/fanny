@@ -127,7 +127,7 @@ not a stack trace.
 | --- | --- |
 | [Why Fanny](https://github.com/lovemydocs/fanny/blob/main/doc/why-fanny.md) | Why flows live in the app as JSON |
 | [Write flows with AI](https://github.com/lovemydocs/fanny/blob/main/doc/write-flows-with-ai.md) | Skills, [chat prompt](https://github.com/lovemydocs/fanny/blob/main/doc/ai-flow-prompt.md), [examples](https://github.com/lovemydocs/fanny/blob/main/doc/ai-flow-examples.md), MCP |
-| [AI agents over MCP](https://github.com/lovemydocs/fanny/blob/main/doc/mcp.md) | Explore with [`fanny_mcp`](https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp); replay without a model |
+| [AI agents over MCP](https://github.com/lovemydocs/fanny/blob/main/doc/mcp.md) | Explore with [`fanny_mcp`](https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp); later steps return an [outline diff](https://github.com/lovemydocs/fanny/blob/main/packages/fanny_mcp/README.md#outline-diff), and app text is marked untrusted |
 | [Service extensions](https://github.com/lovemydocs/fanny/blob/main/doc/service-extensions.md) | Live `ext.fanny.*` surface an agent can drive |
 | [CI](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md) | Same flows under `flutter test`; [recipes](https://github.com/lovemydocs/fanny/blob/main/doc/ci-recipes.md) |
 | [Reports](https://github.com/lovemydocs/fanny/blob/main/doc/reports.md) | Cucumber HTML, screenshots, request curls, optional app logs |

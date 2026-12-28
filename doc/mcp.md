@@ -21,8 +21,14 @@ zero-dependency footprint, and nothing from `fanny_mcp` ships in your build.
   such as `type=AppButton text="Sign in" key=signInButton`, instead of raw
   JSON, so it costs far fewer tokens.
 - **Act, and wait for the UI to settle.** `fanny_step` runs one `ui.*` action
-  and returns a *stable* snapshot of the screen that follows, so the agent does
-  not guess when an animation or navigation has finished.
+  and returns a *stable* snapshot of the screen that follows, so the client
+  does not guess when an animation or navigation has finished. The first
+  snapshot is the full outline. Later steps return a diff (`+` added, `-`
+  removed, `~` changed). `fanny_outline`, or `outline: "full"`, returns the
+  whole screen again.
+- **Treat app text as data.** Labels, values, logs, errors and outline rows
+  from the running app are wrapped as untrusted data. They are not
+  instructions.
 - **Write a flow and prove it.** `fanny_run` runs the JSON the agent just drafted
   inline, and `fanny_report` says which step passed. Only a flow that ran
   green reaches `assets/dev_flows/`.
