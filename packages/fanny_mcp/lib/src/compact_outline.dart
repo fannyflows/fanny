@@ -6,8 +6,8 @@ String compactOutline(List<String> lines) {
   return lines.map(_compactRow).join('\n');
 }
 
-bool isTruncatedOutline(List<String> lines) =>
-    lines.any(_overflow.hasMatch);
+/// Whether [lines] include Fanny's truncation marker (`… N more`).
+bool isTruncatedOutline(List<String> lines) => lines.any(_overflow.hasMatch);
 
 /// Projects Fanny outline rows into objects with `type`, `text`, `label`,
 /// `identifier` and `key`. A row that does not parse is kept whole under `row`.
