@@ -246,8 +246,8 @@ void main() {
       flows,
       isNotEmpty,
       reason:
-          'no catalog reached the test bundle — check that the folder is '
-          'listed under flutter: assets: and holds at least one .json',
+          'no catalog reached the test bundle — check your flows folder '
+          '(FannyAssets.prefixes / flutter: assets:) holds at least one .json',
     );
     final allRunnable = _runnable(flows, applyShard: false);
     final shardRunnable = _runnable(flows);

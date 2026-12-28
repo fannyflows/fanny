@@ -1,5 +1,12 @@
 ## Unreleased
 
+### Added
+
+- Configurable flow catalog folders: `FannyAssets.setPrefixes` /
+  `UiFlowConfig.configure(flowFolders:)`, optional pubspec `fanny: flows:`,
+  and `fanny_lint` / CI resolution when no path is given. Default remains
+  `assets/dev_flows/`. See [Flow catalog folders](https://github.com/lovemydocs/fanny/blob/main/doc/flow-folders.md).
+
 ### Fixed
 
 - Switching pace mid-run (Tools → Pace → Fast or Follow) no longer freezes the

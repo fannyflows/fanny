@@ -11,9 +11,9 @@ inputs:
     required: false
     default: .
   flows-dir:
-    description: Flow catalog directory relative to working-directory (used by fanny_lint and for PR file/line annotations).
+    description: 'Flow catalog directory relative to working-directory (used by fanny_lint and for PR file/line annotations). Empty resolves from pubspec.yaml `fanny: flows:` or assets/dev_flows.'
     required: false
-    default: assets/dev_flows
+    default: ''
   served-dirs:
     description: Optional comma-separated served catalog directories passed to fanny_lint --served.
     required: false
@@ -129,20 +129,36 @@ runs:
           fi
         }
 
+        if [ -z "$FLOWS_DIR" ]; then
+          # pubspec `fanny: flows:` → assets/dev_flows
+          FLOWS_DIR="$(
+            (cd "$WORK_DIR" && dart run fanny:fanny_lint --print-dirs 2>/dev/null | head -n1) \
+              || true
+          )"
+          if [ -z "$FLOWS_DIR" ]; then
+            FLOWS_DIR=assets/dev_flows
+          fi
+          echo "flows-from-pubspec=true" >> "$GITHUB_OUTPUT"
+        fi
         echo "report-dir=$(resolve_path "$WORK_DIR" "$REPORT_DIR")" >> "$GITHUB_OUTPUT"
         echo "flows-dir=$(resolve_path "$WORK_DIR" "$FLOWS_DIR")" >> "$GITHUB_OUTPUT"
 
     - name: Lint flow catalogs
-      if: inputs.lint == 'true' && inputs.flows-dir != ''
+      if: inputs.lint == 'true'
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
         FLOWS_DIR: ${{ inputs.flows-dir }}
+        FLOWS_FROM_PUBSPEC: ${{ steps.config.outputs.flows-from-pubspec }}
         SERVED_DIRS: ${{ inputs.served-dirs }}
         TAGS: ${{ inputs.tags }}
       run: |
         set -euo pipefail
-        args=("$FLOWS_DIR")
+        args=()
+        # Empty input → let fanny_lint resolve every pubspec folder (or default).
+        if [ "${FLOWS_FROM_PUBSPEC:-}" != "true" ] && [ -n "$FLOWS_DIR" ]; then
+          args+=("$FLOWS_DIR")
+        fi
         if [ -n "$SERVED_DIRS" ]; then
           args+=(--served "$SERVED_DIRS")
         fi

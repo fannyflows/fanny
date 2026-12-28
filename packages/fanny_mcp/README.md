@@ -303,8 +303,8 @@ Overdue 2 metrics, and the job list.
 ```
 
 Fanny lints the catalog before running it, and `fanny_report` returns the
-outcome of each step. Once it passes, ask the agent to save it under
-`example/assets/dev_flows/` and to check it:
+outcome of each step. Once it passes, ask the agent to save it under your
+flows folder (`example/assets/dev_flows/` in the demo) and to check it:
 
 ```sh
 dart run fanny:fanny_lint assets/dev_flows
@@ -371,8 +371,8 @@ fanny_recording  { "action": "export", "id": "sign_in_smoke", "name": "Sign in s
 ```
 
 `export` returns a catalog in `catalog` that follows Fanny's flow schema and
-passes `fanny_lint`. Save it under `assets/dev_flows/` to replay it in the HUD
-or in CI. The tap above is recorded as
+passes `fanny_lint`. Save it under your flows folder (`assets/dev_flows/` by
+default) to replay it in the HUD or in CI. The tap above is recorded as
 `{"key": "signInButton", "type": "AppButton"}`.
 
 - Finders prefer a `ValueKey`, then a semantics label or tooltip, then text.

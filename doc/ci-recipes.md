@@ -24,7 +24,7 @@ fanny_gate:
     FANNY_GATE_TAGS: smoke
   script:
     - flutter pub get
-    - dart run fanny:fanny_lint assets/dev_flows --tag "$FANNY_GATE_TAGS"
+    - dart run fanny:fanny_lint --tag "$FANNY_GATE_TAGS"  # pubspec / assets/dev_flows
     - FANNY_GATE_SHARD="${CI_NODE_INDEX}/${CI_NODE_TOTAL}"
       flutter test test/flow_gate_test.dart
   artifacts:
@@ -63,7 +63,7 @@ steps:
       channel: stable
   - script: |
       flutter pub get
-      dart run fanny:fanny_lint assets/dev_flows --tag "$(FANNY_GATE_TAGS)"
+      dart run fanny:fanny_lint --tag "$(FANNY_GATE_TAGS)"
       flutter test test/flow_gate_test.dart
     displayName: Run Fanny gate
     env:
@@ -104,7 +104,7 @@ workflows:
       - name: Install dependencies
         script: flutter pub get
       - name: Lint flow catalog
-        script: dart run fanny:fanny_lint assets/dev_flows --tag "$FANNY_GATE_TAGS"
+        script: dart run fanny:fanny_lint --tag "$FANNY_GATE_TAGS"
       - name: Run Fanny gate
         script: flutter test test/flow_gate_test.dart
         test_report: build/fanny-reports/junit.xml
@@ -141,7 +141,7 @@ workflows:
                 #!/usr/bin/env bash
                 set -euo pipefail
                 flutter pub get
-                dart run fanny:fanny_lint assets/dev_flows --tag "$FANNY_GATE_TAGS"
+                dart run fanny:fanny_lint --tag "$FANNY_GATE_TAGS"
                 flutter test test/flow_gate_test.dart
       - script@1:
           title: Export JUnit to Bitrise Test Reports
