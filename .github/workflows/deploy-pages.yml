@@ -29,7 +29,7 @@ jobs:
           flutter pub get
           # No PWA service worker: Safari was apt to keep a stale main.dart.js
           # after deploys, and Demo hang fixes never reached the phone.
-          flutter build web --release --base-href /fanny/ --pwa-strategy=none
+          flutter build web --release --base-href / --pwa-strategy=none
       - name: Publish flow schemas
         run: |
           mkdir -p example/build/web/schema

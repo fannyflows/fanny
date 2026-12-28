@@ -18,7 +18,7 @@ Demo credentials: `ada@field.test` / `field-note`.
 flutter run -d chrome
 ```
 
-Live demo: https://lovemydocs.github.io/fanny/
+Live demo: https://fannyflows.dev/
 
 ## Screens
 
