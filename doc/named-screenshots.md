@@ -27,6 +27,10 @@ part of Time Machine, Cucumber, JSON, or JUnit — those stay as they are.
 | `key` | no | Capture only that `ValueKey` widget; omit for the full frame |
 | `pixelRatio` | no | Capture scale; default is the device pixel ratio |
 
+In `--release` (and on the live web demo), wrap app content in
+[`FannyCaptureHost`](time-machine.md#release-safe-frame-capture) so the
+frame is not empty.
+
 ## Where the images go
 
 Shots for the current run live in memory (`FannyNamedScreenshots`).
