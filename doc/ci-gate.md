@@ -245,8 +245,9 @@ dart run fanny:fanny_ci --vm-service-uri http://127.0.0.1:PORT/TOKEN= \
 ```
 
 `--vm-service-uri-file` reads the URI from a file (first non-empty line).
-`--only=id,id` and `--tag=smoke,p0` narrow the set (tags require every listed
-label), `--timeout=180` is the per-flow budget, and `--report-dir` writes each
+`--only=id,id`, `--tag=smoke,p0` (requires every listed label), and
+`--shard=i/n` (1-based round-robin) narrow the set, `--timeout=180` is the
+per-flow budget, and `--report-dir` writes each
 run's JSON report. With `--junit` it writes a consolidated `junit.xml` (flaky
 steps include `<property name="flaky" value="true"/>` and `<flakyFailure>`).
 With `--cucumber` it writes `cucumber.ndjson` and extracts before/after PNGs
@@ -278,6 +279,71 @@ not something a one-line pull request should wait on.
 compiler keeps the handlers; a compiled web build served as files has nothing
 listening. On every other platform the gate needs a build that serves a VM
 Service, which is any debug or profile build.
+
+## GitHub Action
+
+Use the composite action at [`ci-action/action.yml`](../ci-action/action.yml)
+as `lovemydocs/fanny/ci-action@main` (or pin a tag/SHA). It lints the catalog,
+runs either `mode: gate` (`flutter test`) or `mode: device` (`fanny_ci`),
+converts `cucumber.ndjson` into a self-contained `cucumber.html`, appends a
+table to `$GITHUB_STEP_SUMMARY`, emits PR annotations for failing and flaky
+steps, and uploads the report directory as a workflow artifact.
+
+### Gate mode
+
+```yaml
+- uses: lovemydocs/fanny/ci-action@main
+  with:
+    mode: gate
+    working-directory: example
+    flows-dir: assets/dev_flows
+    gate-test: test/flow_gate_test.dart
+    tags: smoke
+    shard: 1/2
+    fail-on-flaky: 'true'
+    artifact-name: fanny-gate-shard-1
+```
+
+### Device mode
+
+```yaml
+- uses: lovemydocs/fanny/ci-action@main
+  with:
+    mode: device
+    working-directory: example
+    flows-dir: assets/dev_flows
+    vm-service-uri: ${{ env.VM_URI }}
+    tags: smoke
+    fail-on-flaky: 'true'
+    report-dir: build/device-reports
+    artifact-name: fanny-device-reports
+```
+
+### Inputs
+
+| Input | Default | Effect |
+| --- | --- | --- |
+| `mode` | `gate` | `gate` (`flutter test`) or `device` (`dart run fanny:fanny_ci`) |
+| `working-directory` | `.` | Flutter app directory |
+| `flows-dir` | `assets/dev_flows` | Catalog directory for `fanny_lint` and PR file/line annotations |
+| `served-dirs` | `''` | Comma-separated served catalog directories for `fanny_lint --served` |
+| `lint` | `'true'` | Run `fanny_lint` before running flows |
+| `gate-test` | `test/flow_gate_test.dart` | Gate test path (`mode: gate`) |
+| `vm-service-uri` | `''` | VM Service URI (`mode: device`) |
+| `vm-service-uri-file` | `''` | File containing the VM Service URI (`mode: device`) |
+| `only` | `''` | Comma-separated flow ids to run |
+| `tags` | `''` | Comma-separated tags; keep flows carrying every listed tag |
+| `shard` | `''` | 1-based round-robin shard `i/n` |
+| `quarantine` | `''` | Comma-separated non-blocking flow ids (`mode: gate`) |
+| `fail-on-flaky` | `'false'` | Fail when any step passes only after retry |
+| `timeout` | `'180'` | Per-flow timeout in seconds (`mode: device`) |
+| `report-dir` | `build/fanny-reports` | Report output directory |
+| `artifact-name` | `fanny-reports` | Workflow artifact name |
+| `upload-artifact` | `'true'` | Upload `report-dir` as a workflow artifact |
+
+### Outputs
+
+`report-dir`, `html-report`, `junit-report`, `passed`, `failed`, and `flaky`.
 
 ## What this does not cover
 
