@@ -34,7 +34,7 @@
 </p>
 
 <p align="center">
-  <a href="https://lovemydocs.github.io/fanny/"><strong>Try the live demo</strong></a>
+  <a href="https://fannyflows.dev/"><strong>Try the live demo</strong></a>
 </p>
 
 > We run Fanny in production on our own Flutter apps — iOS, Android and Web,

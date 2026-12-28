@@ -30,6 +30,7 @@
   returns an outline diff; app labels, logs and errors are marked as
   untrusted data. See the
   [`fanny_mcp` README](https://github.com/lovemydocs/fanny/blob/main/packages/fanny_mcp/README.md#outline-diff).
+- The live demo and the flow format schema are published at [fannyflows.dev](https://fannyflows.dev/).
 
 ## 1.8.0
 
@@ -632,7 +633,7 @@ for 2.0.0.
 ## 0.5.3
 
 - Docs: live Flutter web demo on GitHub Pages
-  ([lovemydocs.github.io/fanny](https://lovemydocs.github.io/fanny/)).
+  ([fannyflows.dev](https://fannyflows.dev/)).
 
 ## 0.5.2
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lovemydocs.github.io/fanny/schema/1.0.json",
+  "$id": "https://fannyflows.dev/schema/1.0.json",
   "title": "Fanny flow catalog 1.0",
   "description": "JSON catalog of in-app UI and handler flows for the Fanny runner.",
   "type": "object",

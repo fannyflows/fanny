@@ -21,7 +21,7 @@ final class FannyFlowFormat {
   static const _minor = 0;
 
   /// Where the published JSON Schema for [current] lives.
-  static const schemaUrl = 'https://lovemydocs.github.io/fanny/schema/1.0.json';
+  static const schemaUrl = 'https://fannyflows.dev/schema/1.0.json';
 
   static final _pattern = RegExp(r'^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$');
 
