@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
+import 'package:fanny/src/engine/fanny_assets.dart';
 import 'package:fanny/src/models/flow_definition.dart';
 
 /// How fast the live UI driver paces highlights / settle / screenshots.
@@ -177,6 +178,8 @@ class UiFlowConfig {
   /// and the Run All export are hidden.
   static Future<void> Function(String fileName, Uint8List bytes)? exportRunFile;
 
+  /// Applies host defaults. [flowFolders] replaces [FannyAssets.prefixes]
+  /// (including package paths like `packages/oz_checkout/flows/`).
   static void configure({
     UiFlowPace? pace,
     Duration? waitTimeout,
@@ -184,6 +187,7 @@ class UiFlowConfig {
     double? hudOpacity,
     bool? showGhostFinger,
     bool? demoLoop,
+    Iterable<String>? flowFolders,
     Future<void> Function(BuildContext context)? leaveRunnerShell,
     Future<void> Function()? resetToHome,
     void Function(BuildContext context)? reopenFannyFlow,
@@ -208,6 +212,9 @@ class UiFlowConfig {
     }
     if (demoLoop != null) {
       UiFlowConfig.demoLoop = demoLoop;
+    }
+    if (flowFolders != null) {
+      FannyAssets.setPrefixes(flowFolders);
     }
     if (leaveRunnerShell != null) {
       UiFlowConfig.leaveRunnerShell = leaveRunnerShell;

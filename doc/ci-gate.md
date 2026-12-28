@@ -82,7 +82,7 @@ The test calls `wireFanny()` in `setUpAll` and nothing else.
 
 ### 2. Load the catalog outside the fake clock
 
-Reading `assets/dev_flows/*.json` is real I/O, and inside `testWidgets` the
+Reading your flows folder (`assets/dev_flows/*.json` by default) is real I/O, and inside `testWidgets` the
 clock is fake, so that `Future` never completes — the test sits there until its
 own timeout and reports nothing. Load the catalog in `setUpAll`, which runs on
 the real clock:
@@ -325,7 +325,7 @@ steps, and uploads the report directory as a workflow artifact.
 | --- | --- | --- |
 | `mode` | `gate` | `gate` (`flutter test`) or `device` (`dart run fanny:fanny_ci`) |
 | `working-directory` | `.` | Flutter app directory |
-| `flows-dir` | `assets/dev_flows` | Catalog directory for `fanny_lint` and PR file/line annotations |
+| `flows-dir` | _(empty → pubspec `fanny: flows:` or `assets/dev_flows`)_ | Catalog directory for `fanny_lint` and PR file/line annotations |
 | `served-dirs` | `''` | Comma-separated served catalog directories for `fanny_lint --served` |
 | `lint` | `'true'` | Run `fanny_lint` before running flows |
 | `gate-test` | `test/flow_gate_test.dart` | Gate test path (`mode: gate`) |
