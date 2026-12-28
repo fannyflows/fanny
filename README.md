@@ -87,16 +87,19 @@ Navigator.of(context).push(
       "steps": [
         {
           "id": "email",
+          "name": "Enter email",
           "action": "ui.enterText",
           "params": { "key": "emailField", "text": "ada@field.test" }
         },
         {
           "id": "submit",
+          "name": "Tap sign in",
           "action": "ui.tap",
           "params": { "key": "signInButton" }
         },
         {
           "id": "landed",
+          "name": "Home is visible",
           "action": "ui.waitFor",
           "params": { "key": "homeTitle", "visible": true }
         }

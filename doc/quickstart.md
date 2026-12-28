@@ -108,21 +108,25 @@ Save this as `assets/dev_flows/smoke.json`:
       "steps": [
         {
           "id": "email",
+          "name": "Enter email",
           "action": "ui.enterText",
           "params": { "key": "emailField", "text": "ada@field.test" }
         },
         {
           "id": "password",
+          "name": "Enter password",
           "action": "ui.enterText",
           "params": { "key": "passwordField", "text": "field-note" }
         },
         {
           "id": "submit",
+          "name": "Tap sign in",
           "action": "ui.tap",
           "params": { "key": "signInButton" }
         },
         {
           "id": "landed",
+          "name": "Home is visible",
           "action": "ui.waitFor",
           "params": { "key": "homeTitle", "visible": true }
         }
@@ -188,11 +192,13 @@ design-system types instead):
       "steps": [
         {
           "id": "suggest",
+          "name": "Suggest title",
           "action": "app.suggest",
           "extract": { "title": "title" }
         },
         {
           "id": "drag_boiler",
+          "name": "Drag boiler to Done",
           "action": "ui.drag",
           "params": {
             "fromKey": "jobBoiler",
@@ -202,21 +208,25 @@ design-system types instead):
         },
         {
           "id": "scroll_note",
+          "name": "Scroll to note",
           "action": "ui.scrollUntilVisible",
           "params": { "key": "noteField", "direction": "down" }
         },
         {
           "id": "enter_note",
+          "name": "Enter note",
           "action": "ui.enterText",
           "params": { "key": "noteField", "text": "$vars.title" }
         },
         {
           "id": "tap_done",
+          "name": "Tap done",
           "action": "ui.tap",
           "params": { "key": "doneButton" }
         },
         {
           "id": "confirm_done",
+          "name": "Confirm dialog",
           "action": "ui.confirmDialog",
           "params": {
             "dialogType": "AlertDialog",
@@ -226,6 +236,7 @@ design-system types instead):
         },
         {
           "id": "wait_done",
+          "name": "Done is visible",
           "action": "ui.waitFor",
           "params": { "key": "doneLabel", "visible": true }
         }
