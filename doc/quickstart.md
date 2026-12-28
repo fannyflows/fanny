@@ -99,7 +99,7 @@ Save this as `assets/dev_flows/smoke.json`:
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json",
+  "$schema": "https://fannyflows.dev/schema/1.0.json",
   "flows": [
     {
       "id": "sign_in",
@@ -251,7 +251,7 @@ and `ui.enterText` types it back two steps later.
 
 ## See a full catalog running
 
-Open the [live demo](https://fannyflows.dev/) (or run
+Open the [live demo](https://fannyflows.dev/demo/) (or run
 [`example/`](../example/) locally), tap **Automations**, pick **Finish job**
 and tap **Run**: it resets the board, signs in through the `sign_in` fragment, adds
 two jobs with the hidden `add_job` fragment (each one a drag into the Done

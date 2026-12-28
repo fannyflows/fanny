@@ -163,7 +163,7 @@ Install the executable once:
 
 ```sh
 dart pub global activate fanny_mcp
-# or, from a checkout before publication:
+# or, from a local checkout:
 dart pub global activate --source path /path/to/fanny/packages/fanny_mcp
 ```
 
@@ -560,4 +560,4 @@ get` works before the hosted version is available.
 [Service extensions](https://github.com/fannyflows/fanny/blob/main/doc/service-extensions.md) ·
 [Action reference](https://github.com/fannyflows/fanny/blob/main/doc/reference.md) ·
 [Write a flow with AI](https://github.com/fannyflows/fanny/blob/main/doc/ai-flow-examples.md) ·
-[Live demo](https://fannyflows.dev/)
+[Live demo](https://fannyflows.dev/demo/)

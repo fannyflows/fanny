@@ -260,7 +260,7 @@ Twenty-three rules come from the linter itself
 | `unknown-var` | error | `$vars.x` that no earlier step extracts. Exception: `$vars.password`, which recording writes for `obscureText` fields and the host seeds at run time |
 | `unknown-random` | error | `$random.x` that is not one of `uuid`, `email`, `int`, `digits`, `word`, or `name` |
 | `invalid-regex` | error | A `matches` or `textRegex` pattern Dart cannot parse, so the rule or finder can never pass |
-| `require-path-token` | error | A `require` path that is not one whole token — it resolves to nothing, and before 1.6.0 it was compared as its own text, so `{"path": "status", "contains": "s"}` passed for the wrong reason. `expect` is the one that takes a plain result path |
+| `require-path-token` | error | A `require` path that is not one whole token — it resolves to nothing. `expect` is the one that takes a plain result path |
 | `unknown-flow-id` | error | `ui.runFlow` into an `id` nothing defines |
 | `runflow-cycle` | error | A fragment already running in this chain calls itself again |
 | `runflow-depth` | error | Nesting deeper than `fannyMaxRunFlowDepth` |

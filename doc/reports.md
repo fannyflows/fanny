@@ -74,13 +74,16 @@ With Node.js 22 or later, run this once in a scratch directory to install
 the [Cucumber HTML Formatter](https://github.com/cucumber/html-formatter)
 and its NDJSON reader:
 
+<!--email_off-->
 ```sh
 npm install @cucumber/html-formatter@25.0.1 @cucumber/message-streams@5.0.1
 ```
+<!--/email_off-->
 
 From the same directory, replace `your-run.ndjson` with the exported file
 path, then open `report.html` in a browser:
 
+<!--email_off-->
 ```sh
 node --input-type=module -e '
 import { pipeline } from "node:stream/promises";
@@ -91,6 +94,7 @@ await pipeline(process.stdin, new NdjsonToMessageStream(),
   new CucumberHtmlStream(), process.stdout);
 ' < "your-run.ndjson" > report.html
 ```
+<!--/email_off-->
 
 Conversion is local. Both files can contain screenshots with app data, and
 the recorded commands carry whatever headers the request carried — an

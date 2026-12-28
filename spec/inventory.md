@@ -1,4 +1,4 @@
-# Flow format 1.0 inventory
+# Flow Format 1.0 inventory
 
 Every key a flow catalog accepts in format 1.0.
 
