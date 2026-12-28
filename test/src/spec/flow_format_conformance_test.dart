@@ -224,11 +224,13 @@ Widget _uiHarness(Map<String, dynamic> ui) {
   final buttonText = ui['buttonText'] as String?;
   final afterTapText = ui['afterTapText'] as String?;
   final labelText = ui['labelText'] as String?;
+  final buttonIdentifier = ui['buttonIdentifier'] as String?;
   return MaterialApp(
     home: _ConformanceUi(
       buttonText: buttonText,
       afterTapText: afterTapText,
       labelText: labelText,
+      buttonIdentifier: buttonIdentifier,
     ),
   );
 }
@@ -238,11 +240,13 @@ final class _ConformanceUi extends StatefulWidget {
     this.buttonText,
     this.afterTapText,
     this.labelText,
+    this.buttonIdentifier,
   });
 
   final String? buttonText;
   final String? afterTapText;
   final String? labelText;
+  final String? buttonIdentifier;
 
   @override
   State<_ConformanceUi> createState() => _ConformanceUiState();
@@ -260,9 +264,13 @@ final class _ConformanceUiState extends State<_ConformanceUi> {
           children: [
             if (widget.labelText != null) Text(widget.labelText!),
             if (widget.buttonText != null)
-              ElevatedButton(
-                onPressed: () => setState(() => _tapped = true),
-                child: Text(widget.buttonText!),
+              Semantics(
+                identifier: widget.buttonIdentifier,
+                button: true,
+                child: ElevatedButton(
+                  onPressed: () => setState(() => _tapped = true),
+                  child: Text(widget.buttonText!),
+                ),
               ),
             if (_tapped && widget.afterTapText != null)
               Text(widget.afterTapText!),

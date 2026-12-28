@@ -34,3 +34,5 @@ Initial portable contract:
 - Key and action inventory in [inventory.md](inventory.md)
 - Platform data under `extensions` (`{ "flutter": { … }, "web": { … } }`)
 - Conformance fixtures in [conformance/](conformance/)
+- Optional finder `identifier` (exact accessibility identifier). Catalogs
+  without it stay valid.

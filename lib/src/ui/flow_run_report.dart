@@ -84,7 +84,10 @@ abstract final class FlowRunReport {
     final previousValue = repair.previousValue;
     if (location == null ||
         location.flowId != flow.id ||
-        (finder != 'key' && finder != 'text' && finder != 'label') ||
+        (finder != 'key' &&
+            finder != 'text' &&
+            finder != 'label' &&
+            finder != 'identifier') ||
         location.params[finder] != previousValue ||
         !mapEquals(location.params, step.params)) {
       return payload;

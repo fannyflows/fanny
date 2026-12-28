@@ -434,7 +434,7 @@ abstract final class FlowCatalogLint {
         add(
           'missing-finder',
           FlowLintSeverity.error,
-          '$action names no widget. Add key, text or label.',
+          '$action names no widget. Add key, text, label or identifier.',
           step.id,
         );
       }

@@ -450,8 +450,8 @@ change:
 
 `fanny_outline` and `fanny_step` default to `format: "compact"`. This is the
 versioned **`fanny-outline/1`** format: a header, then one physical line per
-widget. It keeps `type`, `text`, `label`, `key`, the order and any duplicates
-exactly as Fanny reports them. The bridge never invents roles, coordinates or
+widget. It keeps `type`, `text`, `label`, `identifier`, `key`, the order
+and any duplicates exactly as Fanny reports them. The bridge never invents roles, coordinates or
 element ids. Unrecognized rows are escaped, not guessed at, and truncation is
 explicit (`… N more`). Use `format: "raw"` for Fanny's original response.
 

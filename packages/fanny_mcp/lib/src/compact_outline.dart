@@ -1,4 +1,4 @@
-const _fieldOrder = ['type', 'text', 'label', 'key'];
+const _fieldOrder = ['type', 'text', 'label', 'identifier', 'key'];
 final _overflow = RegExp(r'^… [0-9]+ more$');
 
 /// Projects Fanny outline rows into a stable, one-physical-line format.
@@ -9,8 +9,8 @@ String compactOutline(List<String> lines) {
 bool isTruncatedOutline(List<String> lines) =>
     lines.any(_overflow.hasMatch);
 
-/// Projects Fanny outline rows into objects with `type`, `text`, `label` and
-/// `key`. A row that does not parse is kept whole under `row`.
+/// Projects Fanny outline rows into objects with `type`, `text`, `label`,
+/// `identifier` and `key`. A row that does not parse is kept whole under `row`.
 List<Map<String, String>> outlineElements(List<String> lines) => [
   for (final line in lines)
     if (!_overflow.hasMatch(line))

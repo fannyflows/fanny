@@ -61,6 +61,7 @@ Every key a flow catalog accepts in format 1.0.
 | `type` | Flutter-specific | Widget type registered by the host. |
 | `icon` | Flutter-specific | Icon name resolved by the host. |
 | `label` | Portable | Accessibility label or tooltip. |
+| `identifier` | Portable | Accessibility identifier. Exact match. |
 | `below` | Portable | Finder for an element this one sits below. |
 | `above` | Portable | Finder for an element this one sits above. |
 | `withinKey` | Flutter-specific | Search inside the widget with this `ValueKey`. |
@@ -114,6 +115,7 @@ Every key a flow catalog accepts in format 1.0.
 | `type` | Flutter-specific | Widget type registered by the host. |
 | `icon` | Flutter-specific | Icon name resolved by the host. |
 | `label` | Portable | Accessibility label or tooltip. |
+| `identifier` | Portable | Accessibility identifier. Exact match. |
 | `l10n` | Portable | Translation key resolved by the host. |
 
 ## Assertions

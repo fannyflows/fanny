@@ -55,19 +55,27 @@ final class SelectorRepair {
     final ranked = <({Map<String, dynamic> candidate, double score})>[];
     for (final candidate in candidates) {
       final key = candidate['key'];
-      if (key is! String || key.isEmpty) continue;
+      final identifier = candidate['identifier'];
+      final hasKey = key is String && key.isNotEmpty;
+      final hasIdentifier = identifier is String && identifier.isNotEmpty;
+      if (!hasKey && !(finder == 'identifier' && hasIdentifier)) continue;
 
       final values = switch (finder) {
         'key' => <String>[
-          key,
+          if (key is String && key.isNotEmpty) key,
           if (candidate['text'] is String) candidate['text'] as String,
           if (candidate['label'] is String) candidate['label'] as String,
+          if (identifier is String && identifier.isNotEmpty) identifier,
         ],
         'text' => <String>[
           if (candidate['text'] is String) candidate['text'] as String,
         ],
         'label' => <String>[
           if (candidate['label'] is String) candidate['label'] as String,
+        ],
+        'identifier' => <String>[
+          if (candidate['identifier'] is String)
+            candidate['identifier'] as String,
         ],
         _ => const <String>[],
       };
@@ -89,8 +97,9 @@ final class SelectorRepair {
     final candidate = winner.candidate;
     final signals = <String>[];
     if (finder == 'key' &&
+        candidate['key'] is String &&
         _similarity(previousValue, candidate['key'] as String) ==
-        winner.score) {
+            winner.score) {
       signals.add('similar-key');
     }
     if (candidate['text'] is String &&
@@ -103,6 +112,11 @@ final class SelectorRepair {
             winner.score) {
       signals.add('similar-label');
     }
+    if (candidate['identifier'] is String &&
+        _similarity(previousValue, candidate['identifier'] as String) ==
+            winner.score) {
+      signals.add('similar-identifier');
+    }
     if (candidate['type'] is String) {
       signals.add('type:${candidate['type']}');
     }
@@ -111,14 +125,23 @@ final class SelectorRepair {
     final replacement = switch (finder) {
       'text' => candidate['text'],
       'label' => candidate['label'],
+      'identifier' => candidate['identifier'],
       _ => candidate['key'],
     };
     if (replacement is! String || replacement.isEmpty) return null;
+    final winnerKey = candidate['key'];
+    final winnerIdentifier = candidate['identifier'];
+    final candidateKey = winnerKey is String && winnerKey.isNotEmpty
+        ? winnerKey
+        : winnerIdentifier is String
+        ? winnerIdentifier
+        : '';
+    if (candidateKey.isEmpty) return null;
     return SelectorRepair(
       finder: finder,
       previousValue: previousValue,
       replacement: replacement,
-      candidateKey: candidate['key'] as String,
+      candidateKey: candidateKey,
       score: winner.score,
       signals: List.unmodifiable(signals),
     );

@@ -20,6 +20,9 @@
 - Flow format `1.0` behaviour spec (`spec/SPEC.md`), namespaced
   `extensions` for platform fields, conformance fixtures under
   `spec/conformance/`, and SemVer evolution rules in `spec/CHANGELOG.md`.
+- Finder `identifier`: match a widget by `Semantics(identifier: …)`
+  (exact). Recording, Inspect finders, and the screen outline use it when
+  present.
 
 ## 1.8.0
 

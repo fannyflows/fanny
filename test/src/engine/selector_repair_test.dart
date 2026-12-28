@@ -59,4 +59,17 @@ void main() {
     expect(textRepair?.replacement, 'Save new');
     expect(labelRepair?.replacement, 'Save new');
   });
+
+  test('identifier repairs replace the identifier finder field', () {
+    final repair = SelectorRepair.suggest(
+      finder: 'identifier',
+      previousValue: 'saveBtn',
+      candidates: const [
+        {'identifier': 'saveButton'},
+      ],
+    );
+    expect(repair?.replacement, 'saveButton');
+    expect(repair?.candidateKey, 'saveButton');
+    expect(repair?.signals, contains('similar-identifier'));
+  });
 }

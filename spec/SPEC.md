@@ -150,6 +150,7 @@ constraints must hold (AND). Nested `below` / `above` are themselves finders.
 | --- | --- | --- |
 | `text` | | Visible text; substring match unless `exactText` |
 | `label` | | Accessibility label (or tooltip when label is empty) |
+| `identifier` | | Accessibility identifier; exact match |
 | `l10n` | | Translation key resolved by the host to a `text` value |
 | `enabled` | | When `true`, wait until the element is enabled |
 | `visible` | | When `true`, require the element to be visible |
@@ -164,6 +165,7 @@ constraints must hold (AND). Nested `below` / `above` are themselves finders.
 
 1. Resolve `l10n` through the host into text, if present.
 2. Collect every on-screen element that satisfies all constraints.
+   `identifier` matches the accessibility identifier exactly.
 3. If `visible` is required, keep only visible matches.
 4. If `enabled` is required, keep only enabled matches.
 5. If `unique` is true and more than one match remains, fail.
