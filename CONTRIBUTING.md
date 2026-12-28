@@ -9,7 +9,7 @@ cases are always welcome.
 A flow that fails is the best bug report. In the HUD, open the failed step
 and use **Copy failure report**: it carries the step, the finder, the
 candidates Fanny saw, the screen outline and the step trace. Paste that
-into an [issue](https://github.com/lovemydocs/fanny/issues) with the
+into an [issue](https://github.com/fannyflows/fanny/issues) with the
 Flutter version (`flutter --version`) and the platform you ran on.
 
 If the problem is in your own app rather than in a flow, a widget snippet

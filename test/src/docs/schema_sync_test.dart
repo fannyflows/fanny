@@ -234,7 +234,7 @@ void main() {
     test('points at itself, wherever it is published from', () {
       expect(
         schema[r'$id'],
-        'https://raw.githubusercontent.com/lovemydocs/fanny/main/'
+        'https://raw.githubusercontent.com/fannyflows/fanny/main/'
         '${file.path}',
         reason:
             'Editors fetch the schema by this URL. Move the file and the '

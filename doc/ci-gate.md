@@ -311,7 +311,7 @@ Service, which is any debug or profile build.
 ## GitHub Action
 
 Use the composite action at [`ci-action/action.yml`](../ci-action/action.yml)
-as `lovemydocs/fanny/ci-action@main` (or pin a tag/SHA). It lints the catalog,
+as `fannyflows/fanny/ci-action@main` (or pin a tag/SHA). It lints the catalog,
 runs either `mode: gate` (`flutter test`) or `mode: device` (`fanny_ci`),
 converts `cucumber.ndjson` into a self-contained `cucumber.html`, appends a
 table to `$GITHUB_STEP_SUMMARY`, emits PR annotations for failing and flaky
@@ -320,7 +320,7 @@ steps, and uploads the report directory as a workflow artifact.
 ### Gate mode
 
 ```yaml
-- uses: lovemydocs/fanny/ci-action@main
+- uses: fannyflows/fanny/ci-action@main
   with:
     mode: gate
     working-directory: example
@@ -337,7 +337,7 @@ steps, and uploads the report directory as a workflow artifact.
 ### Device mode
 
 ```yaml
-- uses: lovemydocs/fanny/ci-action@main
+- uses: fannyflows/fanny/ci-action@main
   with:
     mode: device
     working-directory: example

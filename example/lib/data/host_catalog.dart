@@ -7,7 +7,7 @@ import 'recording_client.dart';
 ///
 /// ```sh
 /// flutter run -d chrome --dart-define=FANNY_CATALOG_URL=\
-///   https://raw.githubusercontent.com/lovemydocs/fanny/main/example/remote_flows/field_desk_remote.json
+///   https://raw.githubusercontent.com/fannyflows/fanny/main/example/remote_flows/field_desk_remote.json
 /// ```
 ///
 /// The flows then come down with the app rather than inside it, which is how

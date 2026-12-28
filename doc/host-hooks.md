@@ -56,7 +56,7 @@ This repo hosts one, and the demo runs against it:
 ```sh
 cd example
 flutter run -d chrome --dart-define=FANNY_CATALOG_URL=\
-  https://raw.githubusercontent.com/lovemydocs/fanny/main/example/remote_flows/field_desk_remote.json
+  https://raw.githubusercontent.com/fannyflows/fanny/main/example/remote_flows/field_desk_remote.json
 ```
 
 [`field_desk_remote.json`](../example/remote_flows/field_desk_remote.json) is

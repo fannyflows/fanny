@@ -53,7 +53,7 @@ app does once:
   `ui.confirmDialog`
 - `FannyAssets.extraCatalog` → host-owned flows with a **Host** chip, or a
   **Remote** one when the catalog comes off a URL:
-  `--dart-define=FANNY_CATALOG_URL=https://raw.githubusercontent.com/lovemydocs/fanny/main/example/remote_flows/field_desk_remote.json`
+  `--dart-define=FANNY_CATALOG_URL=https://raw.githubusercontent.com/fannyflows/fanny/main/example/remote_flows/field_desk_remote.json`
 - `UiFlowConfig.resetToHome` → Run All starts each UI flow from the first tab
 
 ## Flows

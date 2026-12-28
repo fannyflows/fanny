@@ -41,8 +41,8 @@ Iterable<String> _targets(String markdown) sync* {
 /// back to the file they name.
 String? _repoPath(String target) {
   const prefixes = [
-    'https://github.com/lovemydocs/fanny/blob/main/',
-    'https://github.com/lovemydocs/fanny/tree/main/',
+    'https://github.com/fannyflows/fanny/blob/main/',
+    'https://github.com/fannyflows/fanny/tree/main/',
   ];
   for (final prefix in prefixes) {
     if (target.startsWith(prefix)) return target.substring(prefix.length);
@@ -158,7 +158,7 @@ void main() {
         escaping,
         isEmpty,
         reason:
-            'Link it as https://github.com/lovemydocs/fanny/blob/main/<path>, '
+            'Link it as https://github.com/fannyflows/fanny/blob/main/<path>, '
             'which works from an installed skill as well as from here.',
       );
     });
@@ -185,7 +185,7 @@ void main() {
         flat,
         isEmpty,
         reason:
-            'Write it as https://github.com/lovemydocs/fanny/blob/main/<path> '
+            'Write it as https://github.com/fannyflows/fanny/blob/main/<path> '
             '(tree/main for a folder). A fragment-only link is fine: pub.dev '
             'keeps those.',
       );

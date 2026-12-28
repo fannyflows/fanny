@@ -3,7 +3,7 @@
   "description": "Fanny skills for writing, wiring, and porting Flutter flows.",
   "owner": {
     "name": "Juan SOLO",
-    "url": "https://github.com/lovemydocs/fanny"
+    "url": "https://github.com/fannyflows/fanny"
   },
   "plugins": [
     {
@@ -15,7 +15,7 @@
         "name": "Juan SOLO"
       },
       "homepage": "https://fannyflows.dev",
-      "repository": "https://github.com/lovemydocs/fanny",
+      "repository": "https://github.com/fannyflows/fanny",
       "license": "Apache-2.0"
     }
   ]
