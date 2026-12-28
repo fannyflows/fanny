@@ -572,7 +572,7 @@ for 2.0.0.
 ## 0.5.13
 
 - Example: `app.resetBoard` waits for frames and clears Setlist before
-  refreshing Ideas, so Rehearse night no longer scrolls for Ember while
+  refreshing Ideas, so the night flow no longer scrolls for Ember while
   it still sits in the setlist lane.
 
 ## 0.5.12
