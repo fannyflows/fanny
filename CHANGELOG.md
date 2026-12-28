@@ -21,6 +21,8 @@
 
 ### Added
 
+- CI recipes for GitLab CI, Azure DevOps, Codemagic, and Bitrise in
+  `doc/ci-recipes.md`.
 - Reusable composite GitHub Action at `ci-action/action.yml` supporting `gate`
   and `device` modes, Cucumber HTML conversion, `$GITHUB_STEP_SUMMARY` tables,
   PR annotations for failing/flaky steps, and artifact upload.
