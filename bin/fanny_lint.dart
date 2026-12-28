@@ -10,11 +10,13 @@ import 'dart:io';
 import 'package:fanny/src/engine/fanny_flow_folders.dart';
 import 'package:fanny/src/engine/flow_catalog_lint.dart';
 
+import '../tool/fanny_run_plans.dart';
+
 Future<int> _run(List<String> args) async {
   if (args.contains('-h') || args.contains('--help')) {
     stdout.writeln(
       'Usage: dart run fanny:fanny_lint [dir ...] [--served dir] '
-      '[--app-actions a,b] [--tag a,b] [--json] [--print-dirs]'
+      '[--app-actions a,b] [--tag a,b] [--exclude-tag a,b] [--plan name] [--json] [--print-dirs]'
       '\n\n'
       '  dir           catalog directory (repeatable). When omitted, uses\n'
       '                pubspec.yaml `fanny: flows:` or $kDefaultFlowFolder.\n'
@@ -27,6 +29,9 @@ Future<int> _run(List<String> args) async {
       '                app.* is accepted.\n'
       '  --tag         only report issues on flows that carry every listed\n'
       '                tag (catalog-level issues still report).\n'
+      '  --exclude-tag skip flows that carry any listed tag.\n'
+      '  --plan        use tags, excludeTags and only from a named plan\n'
+      '                in fanny.plans.json (or --plans <path>).\n'
       '  --print-dirs  print resolved catalog folders (one per line) and exit.\n'
       '  --json        one JSON object on stdout, for a tool rather than a\n'
       '                person. Every outcome is JSON, failures included.',
@@ -38,6 +43,9 @@ Future<int> _run(List<String> args) async {
   final printDirs = args.contains('--print-dirs');
   final appActions = <String>{};
   final tags = <String>{};
+  final excludeTags = <String>{};
+  String? planName;
+  var plansPath = 'fanny.plans.json';
   final positionalDirs = <String>[];
   // Catalogs the app fetches rather than ships. They belong in the same lint
   // run as the bundled ones — one catalog is what the runner ends up with —
@@ -95,6 +103,30 @@ Future<int> _run(List<String> args) async {
             .map((a) => a.trim())
             .where((a) => a.isNotEmpty),
       );
+    } else if (arg == '--exclude-tag') {
+      if (i + 1 >= args.length) {
+        stderr.writeln('--exclude-tag needs a value.');
+        return 2;
+      }
+      excludeTags.addAll(csvParts(args[++i]));
+    } else if (arg.startsWith('--exclude-tag=')) {
+      excludeTags.addAll(csvParts(arg.substring('--exclude-tag='.length)));
+    } else if (arg == '--plan') {
+      if (i + 1 >= args.length) {
+        stderr.writeln('--plan needs a name.');
+        return 2;
+      }
+      planName = args[++i].trim();
+    } else if (arg.startsWith('--plan=')) {
+      planName = arg.substring('--plan='.length).trim();
+    } else if (arg == '--plans') {
+      if (i + 1 >= args.length) {
+        stderr.writeln('--plans needs a path.');
+        return 2;
+      }
+      plansPath = args[++i];
+    } else if (arg.startsWith('--plans=')) {
+      plansPath = arg.substring('--plans='.length);
     } else if (arg.startsWith('-')) {
       stderr.writeln('Unknown option: $arg');
       return 2;
@@ -179,9 +211,20 @@ Future<int> _run(List<String> args) async {
     }
   }
 
-  final matchingFlowIds = tags.isEmpty
+  var only = <String>{};
+  if (planName != null) {
+    final resolved = resolveFlowPlan(plansPath, planName);
+    if (resolved is String) {
+      return _bail(resolved, asJson: asJson);
+    }
+    final plan = resolved as FlowPlan;
+    if (tags.isEmpty) tags.addAll(plan.tags);
+    if (excludeTags.isEmpty) excludeTags.addAll(plan.excludeTags);
+    only = plan.only;
+  }
+  final matchingFlowIds = tags.isEmpty && excludeTags.isEmpty && only.isEmpty
       ? null
-      : _flowIdsWithTags(catalogs, tags);
+      : _flowIdsWithTags(catalogs, tags, excludeTags, only);
   final filtered = matchingFlowIds == null
       ? issues
       : [
@@ -223,6 +266,8 @@ Future<int> _run(List<String> args) async {
 Set<String> _flowIdsWithTags(
   Map<String, Object?> catalogs,
   Set<String> requiredTags,
+  Set<String> excludeTags,
+  Set<String> only,
 ) {
   final ids = <String>{};
   for (final raw in catalogs.values) {
@@ -233,13 +278,16 @@ Set<String> _flowIdsWithTags(
       if (entry is! Map) continue;
       final id = entry['id'];
       if (id is! String || id.isEmpty) continue;
+      if (only.isNotEmpty && !only.contains(id)) continue;
       final tags = entry['tags'];
       final have = <String>{
         if (tags is List)
           for (final tag in tags)
             if (tag is String && tag.trim().isNotEmpty) tag.trim(),
       };
-      if (requiredTags.every(have.contains)) ids.add(id);
+      if (flowMatchesTags(have, require: requiredTags, exclude: excludeTags)) {
+        ids.add(id);
+      }
     }
   }
   return ids;

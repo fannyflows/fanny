@@ -34,6 +34,7 @@
 - View results can export a finished run as a [step-by-step guide](https://github.com/lovemydocs/fanny/blob/main/doc/reports.md#step-by-step-guide) in Markdown or HTML, with each step screenshot and a highlight on the target widget.
 - Flows can use [`$random.*`](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md#parameter-interpolation) values (`uuid`, `email`, `int`, `digits`, `word`, `name`). Each run records its seed so the same seed repeats the same values.
 - Finders can match [`leftOf` / `rightOf`](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md#find-widgets), `checked` and `selected` state, and `textRegex` patterns. An invalid `textRegex` fails the step.
+- [`fanny_ci`](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md#on-a-real-device) and the GitHub Action accept `--exclude-tag` and named plans, and `fanny_ci` can append `--history` and re-run on save with `--watch`.
 
 ## 1.8.0
 

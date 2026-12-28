@@ -42,6 +42,22 @@ inputs:
     description: Comma-separated tags; keep flows that carry every listed tag.
     required: false
     default: ''
+  exclude-tags:
+    description: Comma-separated tags; skip flows that carry any listed tag.
+    required: false
+    default: ''
+  plan:
+    description: Named plan from the plans file (tags, exclude tags, flow ids).
+    required: false
+    default: ''
+  plans:
+    description: Plans file path relative to working-directory (default fanny.plans.json).
+    required: false
+    default: ''
+  history:
+    description: JSONL history path for fanny_ci (mode=device). Empty skips history.
+    required: false
+    default: ''
   shard:
     description: 1-based shard "i/n" for round-robin parallel jobs.
     required: false
@@ -152,6 +168,9 @@ runs:
         FLOWS_FROM_PUBSPEC: ${{ steps.config.outputs.flows-from-pubspec }}
         SERVED_DIRS: ${{ inputs.served-dirs }}
         TAGS: ${{ inputs.tags }}
+        EXCLUDE_TAGS: ${{ inputs.exclude-tags }}
+        PLAN: ${{ inputs.plan }}
+        PLANS: ${{ inputs.plans }}
       run: |
         set -euo pipefail
         args=()
@@ -165,6 +184,15 @@ runs:
         if [ -n "$TAGS" ]; then
           args+=(--tag "$TAGS")
         fi
+        if [ -n "$EXCLUDE_TAGS" ]; then
+          args+=(--exclude-tag "$EXCLUDE_TAGS")
+        fi
+        if [ -n "$PLAN" ]; then
+          args+=(--plan "$PLAN")
+        fi
+        if [ -n "$PLANS" ]; then
+          args+=(--plans "$PLANS")
+        fi
         dart run fanny:fanny_lint "${args[@]}"
 
     - name: Run widget-test gate
@@ -176,6 +204,9 @@ runs:
         FANNY_REPORT_DIR: ${{ inputs.report-dir }}
         FANNY_GATE_ONLY: ${{ inputs.only }}
         FANNY_GATE_TAGS: ${{ inputs.tags }}
+        FANNY_GATE_EXCLUDE_TAGS: ${{ inputs.exclude-tags }}
+        FANNY_GATE_PLAN: ${{ inputs.plan }}
+        FANNY_GATE_PLANS: ${{ inputs.plans }}
         FANNY_GATE_SHARD: ${{ inputs.shard }}
         FANNY_GATE_QUARANTINE: ${{ inputs.quarantine }}
         FAIL_ON_FLAKY: ${{ inputs.fail-on-flaky }}
@@ -196,6 +227,10 @@ runs:
         REPORT_DIR: ${{ inputs.report-dir }}
         ONLY: ${{ inputs.only }}
         TAGS: ${{ inputs.tags }}
+        EXCLUDE_TAGS: ${{ inputs.exclude-tags }}
+        PLAN: ${{ inputs.plan }}
+        PLANS: ${{ inputs.plans }}
+        HISTORY: ${{ inputs.history }}
         SHARD: ${{ inputs.shard }}
         TIMEOUT: ${{ inputs.timeout }}
         FAIL_ON_FLAKY: ${{ inputs.fail-on-flaky }}
@@ -212,6 +247,18 @@ runs:
         fi
         if [ -n "$TAGS" ]; then
           args+=(--tag "$TAGS")
+        fi
+        if [ -n "$EXCLUDE_TAGS" ]; then
+          args+=(--exclude-tag "$EXCLUDE_TAGS")
+        fi
+        if [ -n "$PLAN" ]; then
+          args+=(--plan "$PLAN")
+        fi
+        if [ -n "$PLANS" ]; then
+          args+=(--plans "$PLANS")
+        fi
+        if [ -n "$HISTORY" ]; then
+          args+=(--history "$HISTORY")
         fi
         if [ -n "$SHARD" ]; then
           args+=(--shard "$SHARD")
