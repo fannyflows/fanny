@@ -10,7 +10,7 @@ They are the same skills as [`skills/`](../skills).
 In a Claude Code session:
 
 ```
-/plugin marketplace add lovemydocs/fanny
+/plugin marketplace add fannyflows/fanny
 /plugin install fanny@fanny
 ```
 
@@ -18,13 +18,13 @@ On Claude Code 2.1.275 or later, one command adds the marketplace and
 installs the plugin:
 
 ```
-/plugin install fanny --marketplace lovemydocs/fanny
+/plugin install fanny --marketplace fannyflows/fanny
 ```
 
 Or from a shell:
 
 ```sh
-claude plugin marketplace add lovemydocs/fanny
+claude plugin marketplace add fannyflows/fanny
 claude plugin install fanny@fanny
 ```
 

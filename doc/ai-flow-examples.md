@@ -105,7 +105,7 @@ it is. `navInbox` is the one `open_inbox` taps.
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/lovemydocs/fanny/main/schema/fanny-flow.schema.json",
+  "$schema": "https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json",
   "flows": [
     {
       "id": "inbox_archive_all",

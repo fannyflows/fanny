@@ -226,7 +226,7 @@ exposes outputs:
 | `repair-patch` | Path to `selector-repairs.patch` when one was written |
 
 ```yaml
-- uses: lovemydocs/fanny/ci-action@main
+- uses: fannyflows/fanny/ci-action@main
   id: fanny
   with:
     mode: gate

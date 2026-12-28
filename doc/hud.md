@@ -7,9 +7,9 @@ current state. Extra options — Inspect finders, Accessibility X-Ray, Pace, and
 Ghost finger — live under **Tools**.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-running.png?v=1.8.0" alt="HUD running" width="240" />
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-error-more.png?v=1.8.0" alt="HUD error with More menu" width="240" />
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-finished.png?v=1.8.0" alt="HUD finished" width="240" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/hud-running.png?v=1.8.0" alt="HUD running" width="240" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/hud-error-more.png?v=1.8.0" alt="HUD error with More menu" width="240" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/hud-finished.png?v=1.8.0" alt="HUD finished" width="240" />
 </p>
 
 ## Primary bar by state
@@ -45,7 +45,7 @@ Tapping **Tools** expands a panel inside the HUD card. Tap **Tools** again, tap
 outside the HUD, or choose a mode to close it.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/hud-tools.png?v=1.8.0" alt="HUD Tools panel" width="260" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/hud-tools.png?v=1.8.0" alt="HUD Tools panel" width="260" />
 </p>
 
 | Section | Control | Activates |
@@ -63,7 +63,7 @@ step row). See also [Finder inspector](finder-inspector.md) and
 ## Contextual views
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/view-results-steps.png?v=1.8.0" alt="View results step list" width="280" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/view-results-steps.png?v=1.8.0" alt="View results step list" width="280" />
 </p>
 
 - **Live captions & progress** — Follow pace shows the current step line and a

@@ -223,7 +223,7 @@ dart run fanny:fanny_lint assets/dev_flows
 ```
 
 If the app also fetches catalogs from a URL
-([flows from a URL](https://github.com/lovemydocs/fanny/blob/main/doc/host-hooks.md#flows-from-a-url)),
+([flows from a URL](https://github.com/fannyflows/fanny/blob/main/doc/host-hooks.md#flows-from-a-url)),
 lint those in the same run — they end up as one catalog, and a served flow
 may call a bundled fragment:
 

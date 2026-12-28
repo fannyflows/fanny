@@ -1,5 +1,9 @@
 ## Unreleased
 
+### Changed
+
+- Update repository URLs to `fannyflows/fanny`.
+
 ### Added
 
 - Official docs and landing site at [fannyflows.dev](https://fannyflows.dev)
@@ -29,17 +33,17 @@
 - Optional per-step app logs and uncaught errors
   (`UiFlowConfig.captureAppLogs`, `failOnAppError`). Host error handlers
   stay in place; secrets in those lines are masked in results and reports.
-- [`fanny_mcp`](https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp): after the first screen, each step
+- [`fanny_mcp`](https://github.com/fannyflows/fanny/tree/main/packages/fanny_mcp): after the first screen, each step
   returns an outline diff; app labels, logs and errors are marked as
   untrusted data. See the
-  [`fanny_mcp` README](https://github.com/lovemydocs/fanny/blob/main/packages/fanny_mcp/README.md#outline-diff).
+  [`fanny_mcp` README](https://github.com/fannyflows/fanny/blob/main/packages/fanny_mcp/README.md#outline-diff).
 - The live demo, the flow format schema, and both package homepages are at [fannyflows.dev](https://fannyflows.dev/).
-- View results can export a finished run as a [step-by-step guide](https://github.com/lovemydocs/fanny/blob/main/doc/reports.md#step-by-step-guide) in Markdown or HTML, with each step screenshot and a highlight on the target widget.
-- Flows can use [`$random.*`](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md#parameter-interpolation) values (`uuid`, `email`, `int`, `digits`, `word`, `name`). Each run records its seed so the same seed repeats the same values.
-- Finders can match [`leftOf` / `rightOf`](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md#find-widgets), `checked` and `selected` state, and `textRegex` patterns. An invalid `textRegex` fails the step.
-- [`fanny_ci`](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md#on-a-real-device) and the GitHub Action accept `--exclude-tag` and named plans, and `fanny_ci` can append `--history` and re-run on save with `--watch`.
-- Claude Code can install the four skills from this repository: [Claude Code plugin](https://github.com/lovemydocs/fanny/blob/main/doc/claude-code-plugin.md).
-- Gate and `fanny_ci` export `selector-repairs.json` / `selector-repairs.patch` when a failed step suggested a repair (`--repair-patch`, `--apply-repairs`, `--fail-on-repair`; see [CI recipes](https://github.com/lovemydocs/fanny/blob/main/doc/ci-recipes.md#selector-repairs-in-ci)).
+- View results can export a finished run as a [step-by-step guide](https://github.com/fannyflows/fanny/blob/main/doc/reports.md#step-by-step-guide) in Markdown or HTML, with each step screenshot and a highlight on the target widget.
+- Flows can use [`$random.*`](https://github.com/fannyflows/fanny/blob/main/doc/reference.md#parameter-interpolation) values (`uuid`, `email`, `int`, `digits`, `word`, `name`). Each run records its seed so the same seed repeats the same values.
+- Finders can match [`leftOf` / `rightOf`](https://github.com/fannyflows/fanny/blob/main/doc/reference.md#find-widgets), `checked` and `selected` state, and `textRegex` patterns. An invalid `textRegex` fails the step.
+- [`fanny_ci`](https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md#on-a-real-device) and the GitHub Action accept `--exclude-tag` and named plans, and `fanny_ci` can append `--history` and re-run on save with `--watch`.
+- Claude Code can install the four skills from this repository: [Claude Code plugin](https://github.com/fannyflows/fanny/blob/main/doc/claude-code-plugin.md).
+- Gate and `fanny_ci` export `selector-repairs.json` / `selector-repairs.patch` when a failed step suggested a repair (`--repair-patch`, `--apply-repairs`, `--fail-on-repair`; see [CI recipes](https://github.com/fannyflows/fanny/blob/main/doc/ci-recipes.md#selector-repairs-in-ci)).
 - `FannyCaptureHost` accepts optional `boundaryKey` and `enabled` for release-safe PNG screenshots (Time Machine, `ui.screenshot`, guide export) via `RepaintBoundary`.
 
 ## 1.8.0
@@ -169,7 +173,7 @@
 - `fanny_lint --served <dir>` lints the catalogs you host next to the ones you
   bundle, in one run.
 - New docs:
-  [Flows from a URL](https://github.com/lovemydocs/fanny/blob/main/doc/host-hooks.md#flows-from-a-url),
+  [Flows from a URL](https://github.com/fannyflows/fanny/blob/main/doc/host-hooks.md#flows-from-a-url),
   with a catalog this repo hosts on GitHub; the skills know the gate, hosted
   catalogs and `close`.
 
@@ -189,7 +193,7 @@
 - `FlowCatalogLoader` is exported, so something other than the runner page can
   load the catalog — a test that runs the flows needed a `src/` import.
 - New page:
-  [Run your flows in CI](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md):
+  [Run your flows in CI](https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md):
   a widget test drives your catalog under `flutter test` and fails the build on
   a failed step, with no new API and no device. `doc/host-hooks.md` now
   documents `FlowTraffic.capture` as the hook it is, including that a recorded
@@ -249,7 +253,7 @@ need a live widget tree.
 - Three more skills — `fanny-setup`, `fanny-host-hooks`, `fanny-migrate` —
   which `dart run fanny:fanny_skill --install` now installs together.
 - Fixed: a clipboard copy that threw used to lose the recorded catalog.
-- The README is an overview; the detail moved into [`doc/`](https://github.com/lovemydocs/fanny/tree/main/doc).
+- The README is an overview; the detail moved into [`doc/`](https://github.com/fannyflows/fanny/tree/main/doc).
 
 ## 1.2.0
 
@@ -280,7 +284,7 @@ need a live widget tree.
   `.claude/skills/`. It locates its own copy in the pub cache, so there is
   no path to look up; run it without `--install` to see what the skill
   does first.
-- **[`doc/ai-flow-examples.md`](https://github.com/lovemydocs/fanny/blob/main/doc/ai-flow-examples.md)** walks four
+- **[`doc/ai-flow-examples.md`](https://github.com/fannyflows/fanny/blob/main/doc/ai-flow-examples.md)** walks four
   journeys against the example app end to end: the ask in plain words, the
   harvest commands with their real output, the catalog that comes back,
   and the linter's verdict — including a step that misses, the HUD report
@@ -394,7 +398,7 @@ for 2.0.0.
   (any chat: Claude, ChatGPT, Gemini, Grok, Copilot, local).
   **Why Fanny** rewritten, plus **At a glance** with a table of contents,
   **What it does not do**, **Versioning and support**, and a
-  [CONTRIBUTING.md](https://github.com/lovemydocs/fanny/blob/main/CONTRIBUTING.md).
+  [CONTRIBUTING.md](https://github.com/fannyflows/fanny/blob/main/CONTRIBUTING.md).
 - Example: the dashboard metric row forced an infinite height inside the
   scroll view (`CrossAxisAlignment.stretch` with no bounded height); it is
   wrapped in `IntrinsicHeight` now. `example/test/` covers the shell

@@ -67,7 +67,7 @@ A catalog the host fetches over the network goes in
 Fanny never makes the request and never sees the URL. Name those flows with
 `FannyAssets.extraCatalogLabel = 'Remote'` so the list says where they came
 from, and read
-[flows from a URL](https://github.com/lovemydocs/fanny/blob/main/doc/host-hooks.md#flows-from-a-url)
+[flows from a URL](https://github.com/fannyflows/fanny/blob/main/doc/host-hooks.md#flows-from-a-url)
 before pointing it at anything public: a hosted catalog is code the app
 runs.
 
@@ -120,7 +120,7 @@ Only when the app needs it. Each of these answers a symptom:
 | Fanny cannot see your buttons, dialogs, fields or loaders | The host hooks — use the **fanny-host-hooks** skill |
 | An agent should drive the app directly | `registerFannyServiceExtensions()`, a separate call next to `registerFannyUiHandlers` |
 | A flow must never run unattended in **Run All** | `"excludeFromRunAll": true` on the flow |
-| The flows should fail the build, not just run on request | `dart run fanny:fanny_gate --install --import package:my_app/main.dart --app "const MyApp()" --wiring "wireFanny()"` writes that widget test into the host's `test/`; [Run your flows in CI](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md) explains each of the five things it handles, and the one it leaves as a `TODO` |
+| The flows should fail the build, not just run on request | `dart run fanny:fanny_gate --install --import package:my_app/main.dart --app "const MyApp()" --wiring "wireFanny()"` writes that widget test into the host's `test/`; [Run your flows in CI](https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md) explains each of the five things it handles, and the one it leaves as a `TODO` |
 
 `registerFannyServiceExtensions()` is deliberately not wired into
 `registerFannyUiHandlers`: exposing a request surface is the host's

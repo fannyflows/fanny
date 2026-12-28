@@ -89,7 +89,7 @@ $hostImports
 ///    deadlines are measured on `DateTime.now()`, so counting pumped ticks
 ///    gives a flow a fraction of its budget and looks exactly like a wedge.
 ///
-/// https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md has the long
+/// https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md has the long
 /// version, including what this does not cover.
 
 /// Flows **Run All** would run, in the same order.
@@ -576,7 +576,7 @@ int _run(List<String> args) {
     '  FANNY_GATE_ONLY=<id> flutter test ${out.path}   # one flow\n\n'
     'In CI it is a test like any other. What it does not cover — a real '
     'device, platform channels, a layout audit outside debug — is in\n'
-    '  https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md',
+    '  https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md',
   );
   return 0;
 }
