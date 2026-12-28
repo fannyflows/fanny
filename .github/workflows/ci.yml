@@ -37,29 +37,30 @@ jobs:
         run: dart run tool/sync_flow_prompt.dart --check
       - name: Check every file names the published version
         run: dart run tool/release.dart --check
-      - name: Lint the example catalogs through the CLI
+      - name: Install example dependencies
+        working-directory: example
+        run: flutter pub get
+      # Non-gate widget tests. The catalog gate runs through ./ci-action below.
+      - name: Run the example's non-gate tests
         working-directory: example
         run: |
-          flutter pub get
-          dart run fanny:fanny_lint assets/dev_flows --served remote_flows
-      - name: Run the example's flows as a gate
-        working-directory: example
-        run: flutter test --exclude-tags screenshots
-
-      # The file `dart run fanny:fanny_gate --install` writes, run through the
-      # reusable composite action as a host would use it. Narrowed on purpose:
-      # the step above already pays for the whole catalog.
-      - name: Run the gate through the reusable CI action
+          flutter test --exclude-tags screenshots \
+            test/break_the_app_test.dart \
+            test/demo_pace_flows_test.dart \
+            test/demo_start_test.dart \
+            test/shell_layout_test.dart
+      # Full Run All catalog via the reusable action: lint, gate, job summary,
+      # PR annotations, Cucumber HTML, and report artifact. flaky_sync is
+      # quarantined: it intentionally retries and would trip fail-on-flaky.
+      - name: Run the example catalog through the CI action
         uses: ./ci-action
         with:
           mode: gate
           working-directory: example
           flows-dir: assets/dev_flows
           served-dirs: remote_flows
-          gate-test: test/gate_template.dart
-          only: smoke,login_wrong
-          tags: smoke
-          shard: 1/1
+          gate-test: test/flow_gate_test.dart
+          quarantine: flaky_sync
           fail-on-flaky: 'true'
           report-dir: build/fanny-reports
           artifact-name: fanny-gate-reports

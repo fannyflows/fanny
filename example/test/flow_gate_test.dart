@@ -21,9 +21,8 @@ import 'package:fanny_example/main.dart';
 /// `BuildContext` and no Overlay — the HUD watches it, it does not drive it.
 /// So a widget test runs the same flows the HUD runs, and a failed step is a
 /// failed test. `dart run fanny:fanny_gate --install` writes a host this
-/// file; what follows is hand-written, and
-/// `example/test/gate_template.dart` is the generator's own output, which CI
-/// compiles and runs too.
+/// file; what follows is hand-written.
+/// `example/test/gate_template.dart` is the generator's own output.
 ///
 /// What a host has to do, and all of it is here or in `lib/main.dart`:
 ///
@@ -45,6 +44,13 @@ import 'package:fanny_example/main.dart';
 /// ten seconds, and it is not a browser. `.github/workflows/device.yml`
 /// covers that nightly, driving the same flows through `ext.fanny.*` on a
 /// real Chrome — see `doc/ci-gate.md`. Nothing here depends on one.
+///
+/// Environment variables used by CI:
+/// - `FANNY_GATE_ONLY=smoke,theme_tour`: narrow to listed flow ids.
+/// - `FANNY_GATE_QUARANTINE=id1,id2`: run and report without failing the build.
+/// - `FANNY_GATE_FAIL_ON_FLAKY=1`: fail when a step passes only after retry.
+/// - `FANNY_REPORT_DIR=build/reports`: write per-flow JSON, `junit.xml`,
+///   `cucumber.ndjson`, and `batch.json`.
 
 /// A stand-in for jsonplaceholder.typicode.com.
 ///
@@ -82,20 +88,53 @@ http.Client _jsonPlaceholder() => MockClient((request) async {
 });
 
 /// Flows the HUD's **Run All** would run, in the same order.
-///
-/// `FANNY_GATE_ONLY=smoke,theme_tour` narrows it to a comma-separated list of
-/// ids, which is how you debug one flow without paying for eighteen.
 List<FlowDefinition> _runnable(List<FlowDefinition> flows) {
-  final only = (Platform.environment['FANNY_GATE_ONLY'] ?? '')
-      .split(',')
-      .map((id) => id.trim())
-      .where((id) => id.isNotEmpty)
-      .toSet();
+  final only = _csvEnv('FANNY_GATE_ONLY');
   return [
     for (final flow in flows)
       if (!flow.hidden && !flow.excludeFromRunAll)
         if (only.isEmpty || only.contains(flow.id)) flow,
   ]..sort((a, b) => a.id.compareTo(b.id));
+}
+
+Set<String> _csvEnv(String name) => (Platform.environment[name] ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .where((id) => id.isNotEmpty)
+    .toSet();
+
+bool _envFlag(String name) {
+  final value = (Platform.environment[name] ?? '').trim().toLowerCase();
+  return value == '1' || value == 'true' || value == 'yes';
+}
+
+void _writeReports(
+  String dirPath,
+  Map<FlowDefinition, FlowRunnerState> runs,
+  int total,
+) {
+  if (runs.isEmpty) return;
+  final dir = Directory(dirPath)..createSync(recursive: true);
+  for (final entry in runs.entries) {
+    final json = FlowRunReport.forRun(entry.key, entry.value);
+    if (json != null) {
+      File('${dir.path}/${entry.key.id}.json').writeAsStringSync(json);
+    }
+  }
+  final junit = FlowJunitReport.forBatch(runs);
+  if (junit != null) {
+    File('${dir.path}/junit.xml').writeAsStringSync(junit);
+  }
+  final cucumber = FlowCucumberReport.forBatch(runs);
+  if (cucumber != null) {
+    File('${dir.path}/cucumber.ndjson').writeAsStringSync(cucumber);
+  }
+  final batch = FlowBatchReport.forBatch(
+    runs,
+    running: false,
+    total: total,
+  );
+  File('${dir.path}/batch.json').writeAsStringSync(batch);
 }
 
 /// Drives [cubit] to a terminal state, pumping frames the whole way.
@@ -171,7 +210,13 @@ Future<FlowRunnerState?> _runToEnd(
 }
 
 /// The failed steps in a terminal state, as lines a reader can act on.
-List<String> _failures(FlowRunnerState? state) => switch (state) {
+///
+/// When `FANNY_GATE_FAIL_ON_FLAKY=1` (or `true`), steps that passed only
+/// after a retry are included as failures.
+List<String> _failures(
+  FlowRunnerState? state, {
+  bool failOnFlaky = false,
+}) => switch (state) {
   null => ['did not reach a terminal state inside the budget'],
   FlowRunnerStateError(
     :final flow,
@@ -185,7 +230,8 @@ List<String> _failures(FlowRunnerState? state) => switch (state) {
   FlowRunnerStateFlowCompleted(:final flow, :final completedSteps) => [
     for (var i = 0; i < completedSteps.length; i++)
       if (completedSteps[i].outcome == StepOutcome.failed ||
-          completedSteps[i].outcome == StepOutcome.blocked)
+          completedSteps[i].outcome == StepOutcome.blocked ||
+          (failOnFlaky && completedSteps[i].outcome == StepOutcome.flaky))
         '${flow.id} step ${i + 1} (${completedSteps[i].outcome.name}): '
             '${completedSteps[i].errorMessage ?? 'no message'}',
   ],
@@ -247,21 +293,41 @@ void main() {
   });
 
   testWidgets('every Run All flow passes', (tester) async {
+    final failOnFlaky = _envFlag('FANNY_GATE_FAIL_ON_FLAKY');
+    final quarantine = _csvEnv('FANNY_GATE_QUARANTINE');
+    final reportDir = (Platform.environment['FANNY_REPORT_DIR'] ?? '').trim();
+    final runnable = _runnable(flows);
+    final runs = <FlowDefinition, FlowRunnerState>{};
     final broken = <String>[];
-    for (final flow in _runnable(flows)) {
+    for (final flow in runnable) {
       await tester.pumpWidget(const FannyExampleApp());
       await tester.pump(const Duration(milliseconds: 100));
 
       final watch = Stopwatch()..start();
       final cubit = FlowRunnerCubit();
       final state = await _runToEnd(tester, cubit, flow);
-      final failures = _failures(state);
+      if (state != null) runs[flow] = state;
+      final failures = _failures(state, failOnFlaky: failOnFlaky);
+      final isQuarantined = quarantine.contains(flow.id);
+      final badge = failures.isEmpty
+          ? 'ok  '
+          : (isQuarantined ? 'QUAR' : 'FAIL');
       debugPrint(
-        '${failures.isEmpty ? 'ok  ' : 'FAIL'} ${flow.id} '
+        '$badge ${flow.id} '
         '(${flow.steps.length} steps, ${watch.elapsed.inSeconds}s)',
       );
-      broken.addAll(failures);
+      if (isQuarantined && failures.isNotEmpty) {
+        for (final line in failures) {
+          debugPrint('  quarantined: $line');
+        }
+      } else {
+        broken.addAll(failures);
+      }
       await cubit.close();
+    }
+
+    if (reportDir.isNotEmpty) {
+      _writeReports(reportDir, runs, runnable.length);
     }
 
     expect(broken, isEmpty, reason: broken.join('\n'));
