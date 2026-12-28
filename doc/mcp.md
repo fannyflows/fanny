@@ -6,7 +6,7 @@ Some tools put a model in every run: you pay per execution, and the same
 journey can behave differently each time. Fanny uses the agent to
 [author and repair](recording.md) flows, then replays them as plain JSON —
 deterministic, with no model and no per-run cost. Recording and exporting a
-flow from an agent needs **fanny 1.8.0 or later**.
+flow from an agent needs **fanny 1.9.0 or later**.
 
 [**`fanny_mcp`**](../packages/fanny_mcp) is Fanny's companion package. It
 turns the [service surface](service-extensions.md) into a standard
