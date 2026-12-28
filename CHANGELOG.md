@@ -2,6 +2,9 @@
 
 ### Added
 
+- Official docs and landing site at [fannyflows.dev](https://fannyflows.dev)
+  (Astro Starlight), including the open flow-format schema at
+  `/schema/1.0.json`.
 - Occluded-tap check: before a tap, long-press, or other pointer action,
   Fanny scrolls the target into view (offscreen never counts as covered),
   hit-tests it, recentres under a pinned bottom bar / FAB when needed, then

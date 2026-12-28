@@ -8,3 +8,13 @@ pubspec.lock
 
 # Maintainer working notes, kept out of the repository on purpose.
 CLAUDE.md
+
+# Astro / Starlight site (website/)
+website/node_modules/
+website/dist/
+website/.astro/
+website/src/content/docs/docs/
+website/src/content/docs/spec/
+website/public/images/
+website/public/schema/
+website/src/assets/fanny-mark.png
