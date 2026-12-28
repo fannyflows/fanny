@@ -244,10 +244,10 @@ first failure wins.
 | `matches` | Value's text matches the regular expression |
 | `message` | Replaces the generated failure text |
 
-`equals` and `notEquals` take a non-null value (string, number, boolean,
-array, or object). Do not write `equals: null` or `notEquals: null`; the
-schema rejects those. To assert a value is missing, null, or empty, use
-`notEmpty: true` (which fails for those cases).
+`equals` and `notEquals` require a non-null value (string, number, boolean,
+array, or object). The schema rejects `equals: null` and `notEquals: null`.
+To assert that a value is present and non-empty, use `notEmpty: true`.
+Format 1.0 has no matcher that asserts a value is null or missing.
 
 `notEmpty` (`true`):
 

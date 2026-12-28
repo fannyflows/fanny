@@ -334,11 +334,11 @@
         },
         "equals": {
           "type": ["string", "number", "boolean", "array", "object"],
-          "description": "Non-null value the path must equal. Use notEmpty for missing/null checks."
+          "description": "Non-null value the path must equal."
         },
         "notEquals": {
           "type": ["string", "number", "boolean", "array", "object"],
-          "description": "Non-null value the path must differ from. Use notEmpty for missing/null checks."
+          "description": "Non-null value the path must differ from."
         },
         "notEmpty": { "type": "boolean" },
         "min": { "type": "number" },

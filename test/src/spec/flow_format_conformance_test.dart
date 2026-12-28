@@ -58,9 +58,44 @@ void _registerHandlers(Map<String, dynamic>? handlers) {
   });
 }
 
+/// Allowed JSON Schema types for `equals` / `notEquals` from
+/// `spec/schema/1.0.json`.
+Set<String> _assertionValueTypesFromSchema() {
+  final schema =
+      jsonDecode(File('spec/schema/1.0.json').readAsStringSync())
+          as Map<String, dynamic>;
+  final defs = schema[r'$defs'] as Map<String, dynamic>;
+  final assertion = defs['assertion'] as Map<String, dynamic>;
+  final props = assertion['properties'] as Map<String, dynamic>;
+  Set<String> typesOf(String key) {
+    final prop = props[key] as Map<String, dynamic>;
+    final type = prop['type'];
+    expect(
+      type,
+      isA<List>(),
+      reason: 'spec/schema/1.0.json assertion.$key.type must be a type list',
+    );
+    return (type as List).map((e) => '$e').toSet();
+  }
+
+  final equals = typesOf('equals');
+  final notEquals = typesOf('notEquals');
+  expect(
+    equals,
+    notEquals,
+    reason: 'equals and notEquals must allow the same value types',
+  );
+  expect(
+    equals.contains('null'),
+    isFalse,
+    reason: 'equals/notEquals must not allow null',
+  );
+  return equals;
+}
+
 /// Assertion values that JSON Schema forbids for `equals` / `notEquals`.
 List<String> _schemaAssertionErrors(Map<String, dynamic> catalog) {
-  const allowed = {'string', 'number', 'boolean', 'array', 'object'};
+  final allowed = _assertionValueTypesFromSchema();
   final errors = <String>[];
 
   void checkAssertion(Object? rule, String path) {
