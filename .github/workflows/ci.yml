@@ -33,6 +33,11 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Run tests
         run: flutter test --exclude-tags screenshots
+      - name: Validate flows against the spec schema
+        run: |
+          python3 -m venv "$RUNNER_TEMP/jsonschema"
+          "$RUNNER_TEMP/jsonschema/bin/pip" install --quiet jsonschema==4.23.0
+          "$RUNNER_TEMP/jsonschema/bin/python" tool/validate_flows.py
       - name: Check the prompt mirror is in sync
         run: dart run tool/sync_flow_prompt.dart --check
       - name: Check every file names the published version

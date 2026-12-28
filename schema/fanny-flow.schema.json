@@ -11,6 +11,12 @@
       "type": "string",
       "description": "Editor hint; ignored by the runner."
     },
+    "fannyFlow": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)$",
+      "default": "1.0",
+      "description": "Flow format version, major.minor. Read as 1.0 when omitted."
+    },
     "flows": {
       "type": "array",
       "items": { "$ref": "#/$defs/flow" }
@@ -90,6 +96,10 @@
             "exactText": { "type": "boolean" },
             "timeoutSeconds": { "type": "number" },
             "unique": { "type": "boolean" },
+            "force": {
+              "type": "boolean",
+              "description": "Skip the check that the target is not covered before a pointer action."
+            },
             "index": { "type": "integer" },
             "message": {
               "type": "string",

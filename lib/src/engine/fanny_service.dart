@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:fanny/src/cubit/flow_runner_state.dart';
 import 'package:fanny/src/engine/flow_catalog.dart';
+import 'package:fanny/src/engine/fanny_flow_format.dart';
 import 'package:fanny/src/engine/flow_catalog_lint.dart';
 import 'package:fanny/src/engine/flow_catalog_loader.dart';
 import 'package:fanny/src/engine/flow_catalog_paste.dart';
@@ -78,9 +79,7 @@ abstract final class FannyService {
     'recordingExport',
   ];
 
-  static const _schemaUrl =
-      'https://raw.githubusercontent.com/lovemydocs/fanny/main/schema/'
-      'fanny-flow.schema.json';
+  static const _schemaUrl = FannyFlowFormat.schemaUrl;
 
   static bool _registered = false;
   static bool _catalogLoaded = false;
@@ -965,6 +964,7 @@ abstract final class FannyService {
     };
     final catalog = <String, dynamic>{
       r'$schema': _schemaUrl,
+      FannyFlowFormat.field: FannyFlowFormat.current,
       'flows': [flow],
     };
     final registry = FlowHandlerRegistry.instance;

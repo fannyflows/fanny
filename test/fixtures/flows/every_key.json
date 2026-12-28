@@ -1,0 +1,165 @@
+{
+  "$schema": "https://lovemydocs.github.io/fanny/schema/1.0.json",
+  "fannyFlow": "1.0",
+  "flows": [
+    {
+      "id": "every_key",
+      "name": "Every key",
+      "description": "value",
+      "domain": "value",
+      "layer": "ui",
+      "mutates": true,
+      "excludeFromRunAll": true,
+      "hidden": false,
+      "tags": [
+        "smoke"
+      ],
+      "steps": [
+        {
+          "id": "step",
+          "name": "Step",
+          "caption": "value",
+          "action": "ui.tap",
+          "params": {
+            "text": "value",
+            "key": "value",
+            "type": "value",
+            "icon": "value",
+            "label": "value",
+            "below": {
+              "text": "value",
+              "key": "value",
+              "type": "value",
+              "icon": "value",
+              "label": "value",
+              "l10n": "value"
+            },
+            "above": {
+              "text": "value",
+              "key": "value",
+              "type": "value",
+              "icon": "value",
+              "label": "value",
+              "l10n": "value"
+            },
+            "withinKey": "value",
+            "withinType": "value",
+            "enabled": true,
+            "visible": true,
+            "ignoreCase": true,
+            "exactText": true,
+            "timeoutSeconds": 2,
+            "unique": true,
+            "force": true,
+            "index": 2,
+            "message": "value",
+            "title": "value",
+            "yes": "value",
+            "no": "value",
+            "hint": "value",
+            "initial": "value",
+            "l10n": "value",
+            "flowId": "every_key",
+            "fromKey": "a",
+            "toKey": "b",
+            "placement": "before",
+            "holdMs": 2,
+            "settleMs": 2,
+            "direction": "up",
+            "dialogType": "value",
+            "primaryType": "value",
+            "secondaryType": "value",
+            "button": "primary",
+            "thanKey": "c",
+            "textIndex": 2,
+            "scopeType": "value",
+            "ignoreWhileLoading": true,
+            "failOnError": true,
+            "failOnIssues": true,
+            "minTargetSize": 2,
+            "checkContrast": true,
+            "checks": [
+              "touchTarget"
+            ],
+            "name": "value",
+            "caption": "value",
+            "pixelRatio": 2
+          },
+          "extract": {
+            "field": "value"
+          },
+          "require": [
+            {
+              "path": "$vars.field",
+              "equals": "ok",
+              "notEquals": "ok",
+              "notEmpty": true,
+              "min": 2,
+              "max": 2,
+              "contains": "value",
+              "oneOf": [
+                "ok"
+              ],
+              "matches": "o.*",
+              "message": "value"
+            }
+          ],
+          "expect": [
+            {
+              "path": "status",
+              "equals": "ok",
+              "notEquals": "ok",
+              "notEmpty": true,
+              "min": 2,
+              "max": 2,
+              "contains": "value",
+              "oneOf": [
+                "ok"
+              ],
+              "matches": "o.*",
+              "message": "value"
+            }
+          ],
+          "continueOnFail": true,
+          "alwaysRun": true,
+          "retry": 2,
+          "timeoutSeconds": 2,
+          "group": "value",
+          "when": {
+            "platform": "ios",
+            "visible": {
+              "text": "value",
+              "key": "value",
+              "type": "value",
+              "icon": "value",
+              "label": "value",
+              "l10n": "value"
+            },
+            "notVisible": {
+              "text": "value",
+              "key": "value",
+              "type": "value",
+              "icon": "value",
+              "label": "value",
+              "l10n": "value"
+            },
+            "skipGroup": true,
+            "timeoutSeconds": 2
+          },
+          "repeat": {
+            "times": 2,
+            "whileVisible": {
+              "text": "value",
+              "key": "value",
+              "type": "value",
+              "icon": "value",
+              "label": "value",
+              "l10n": "value"
+            },
+            "max": 2
+          }
+        }
+      ]
+    }
+  ]
+}

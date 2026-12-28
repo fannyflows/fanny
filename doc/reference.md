@@ -8,9 +8,12 @@ into any parameter, and every rule the linter can report.
 
 Action-specific parameters (`dialogType`, `direction`, `placement`, `holdMs`,
 `flowId`, …) are not listed here: they live in
-[`schema/fanny-flow.schema.json`](../schema/fanny-flow.schema.json), which is
+[`spec/schema/1.0.json`](../spec/schema/1.0.json), which is
 the authoritative list. Add the `$schema` line to a catalog and your editor
 autocompletes all of them as you type.
+
+Optional top-level field `fannyFlow` names the format version, such as
+`"1.0"`. See the [flow format spec](../spec/README.md).
 
 Optional flow field `tags` is a list of strings (`smoke`, `p0`,
 `quarantine`, …). CI filters with `fanny_lint --tag`, `fanny_ci --tag`,
@@ -207,7 +210,7 @@ bundling](host-hooks.md#flows-from-a-url): they are linted in the same run, so
 a served flow may `ui.runFlow` a bundled one, and they are not expected under
 `flutter: assets:`.
 
-Twenty-one rules come from the linter itself
+Twenty-three rules come from the linter itself
 ([`FlowCatalogLint.rules`](../lib/src/engine/flow_catalog_lint.dart)):
 
 | Rule | | What it catches |
@@ -215,6 +218,8 @@ Twenty-one rules come from the linter itself
 | `catalog-shape` | error | The file is not an object, or has no `flows` array |
 | `flow-shape` | error | A flow is not an object, or has no `id`, `name` or `steps` array |
 | `invalid-tags` | error | A flow's `tags` is not a list of non-empty strings |
+| `unsupported-format` | error | A top-level `fannyFlow` that is malformed or names a major version this Fanny cannot read |
+| `newer-format` | warning | A top-level `fannyFlow` with a newer minor version than this Fanny knows |
 | `step-shape` | error | A step is not an object, or has no `id`, `name` or `action` |
 | `duplicate-flow-id` | error | The same flow `id` in two catalogs — `FlowCatalog.byId` resolves one of them, so `ui.runFlow` and **Run All** may pick the wrong one |
 | `duplicate-step-id` | error | The same step `id` twice in one flow |

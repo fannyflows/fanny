@@ -37,7 +37,7 @@ Map<String, dynamic> _recorded(Map<String, Object?> body) {
 /// Checks the parts of the flow schema an exported catalog uses.
 void _expectSchemaValid(Map<String, dynamic> catalog) {
   final schema =
-      jsonDecode(File('schema/fanny-flow.schema.json').readAsStringSync())
+      jsonDecode(File('spec/schema/1.0.json').readAsStringSync())
           as Map<String, dynamic>;
   final defs = schema[r'$defs'] as Map<String, dynamic>;
   void check(Map<String, dynamic> def, Map<String, dynamic> value) {
