@@ -61,3 +61,26 @@ are active (the host-catalog preference is left alone).
 
 The same switches still live under Settings → Automation lab for flows that
 flip them themselves.
+
+## Field desk as the example app
+
+The [`example/`](../example/) app is a small field-service app with a
+responsive shell, a dashboard, the Open/Done board, job detail, scheduling, an
+inbox and settings. It ships its own design system, so it wires every host hook
+a real app needs — `registerWidgetType` per button variant, `buttonTapResolver`,
+`enabledTest`, `loaderTest`, `iconResolver`, `dialogTypeNames` so a flow can
+name its dialog, `UiTextResolver.lookup` in English and Spanish, and
+`FannyAssets.extraCatalog` for the **Host** badge.
+
+Around 20 flows cover the surface: `repeat`, `retry`, `continueOnFail`,
+`alwaysRun` cleanup, `when.platform` / `when.visible`, `ui.auditScreen`,
+finders by `icon` / `label` / `below`, and `$today+2d` / `$timestamp`.
+Settings has an **automation lab** (broken layout, flaky sync, offline, host
+catalog) so the failure paths are reproducible on demand.
+
+```bash
+cd example && flutter run -d chrome
+```
+
+Or watch it without cloning: the [live demo](https://lovemydocs.github.io/fanny/)
+opens Field desk with Follow pace, the ghost finger, and the quick starts above.

@@ -1,11 +1,26 @@
-<!-- Linked from README.md. The README keeps the five steps; this page is the long form. -->
+<!-- Linked from README.md. The README keeps a short 3-step path; this is the full version. -->
 
 # Quick start
 
-Fanny is a dev tool you bolt onto an app you already have. Your widget tree
-does not change: you register the `ui.*` actions, drop a JSON file in an
-asset folder, and push one page from your debug menu. Five steps, about ten
-minutes.
+Fanny is a tool you bolt onto an app you already have. Your widget tree does
+not change: add the dependency, register the `ui.*` actions, drop a JSON file
+in an asset folder, and push one page from your debug menu.
+
+## Install
+
+```yaml
+dependencies:
+  fanny: ^1.7.0
+```
+
+It belongs in `dependencies`, not `dev_dependencies`: the runner is a page of
+your app, not a test. You can ship it in production builds — keep the runner
+and HUD hidden from end users, and open access for your team behind a feature
+flag (remote config, test accounts), a flavor, or a dev-only menu. Use
+`kDebugMode` only when you want it in debug builds alone.
+
+Nothing else to add: the only dependency is the Flutter SDK, and there is no
+`flutter_bloc` and no code generation.
 
 ## 1. Register the UI actions
 
@@ -74,9 +89,9 @@ FilledButton(key: const ValueKey('signInButton'), …)
 You do not have to key everything up front — key the screen you are
 automating now. With that screen in front of you, open Fanny and tap
 **Copy screen outline**: it copies every key, text, and label currently on
-it, ready to paste into a flow or into the model prompt below. To leave
-Fanny without copying, choose **Back to app**. Both
-actions remain available after a flow finishes.
+it, ready to paste into a flow or into a model prompt. To leave Fanny without
+copying, choose **Back to app**. Both actions remain available after a flow
+finishes.
 
 ## 5. Write the first flow
 
@@ -122,7 +137,7 @@ reload — then open the runner, pick the flow and press **Run**. Switch the
 pace to **Follow** to watch each step highlight before it fires.
 
 That is the last flow you need to type by hand:
-[write the next one with AI](../README.md#write-a-flow-with-ai).
+[write the next one with AI](write-flows-with-ai.md).
 
 `layer: "ui"` marks a flow as one that drives the live tree, which is how
 the list shows the **UI** badge and filter (Fanny also infers it from any
@@ -133,6 +148,12 @@ finders as you type.
 When a step fails, the HUD names the finder that missed, lists the
 candidates it did see, and shows the screen outline at that moment. Fix
 that one step and run again.
+
+Point your HTTP client at `FlowTraffic.capture` — a `BaseClient` that forwards
+and records, 40 lines in
+[the example](../example/lib/data/recording_client.dart) — and each step also
+carries the calls it made, as commands you can replay outside the app. Tap one
+to copy it, or copy the whole run's calls from the execution panel.
 
 ## What to wire next
 
@@ -225,4 +246,3 @@ and tap **Run**: it resets the board, signs in through the `sign_in` fragment, a
 two jobs with the hidden `add_job` fragment (each one a drag into the Done
 lane), picks a site, types `$vars.title`, confirms an `AppDialog` and reads
 back **Done: …** — in Follow pace, so you can watch every step land.
-
