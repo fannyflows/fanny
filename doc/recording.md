@@ -50,3 +50,20 @@ ValueKeys in the source, end on an assertion for what the journey was for, and
 mark it mutates if it changes data."* `FlowRecordArchive.latest` is public too,
 for a host that would rather upload it than hand it over.
 
+## Record steps from a tool
+
+While a recording runs, every successful `ext.fanny.step` is recorded as a
+step too, including text entry, scrolls, drags, waits and `expect` checks.
+Each finder is rewritten to the most stable name for the same control: its
+`ValueKey`, then its semantics label or tooltip, then its text. An `index` is
+replaced by one of those, or scoped with `withinKey`.
+
+`action=export` returns the running or latest recording as a named catalog
+that passes `fanny_lint`:
+
+```text
+ext.fanny.recording  action=export  id=sign_in_smoke  name="Sign in smoke"  tags=smoke
+```
+
+Save that catalog under `assets/dev_flows/` to replay it in the HUD or in CI.
+Over MCP, see [Record a flow and export it](../packages/fanny_mcp/README.md#6-record-a-flow-and-export-it).

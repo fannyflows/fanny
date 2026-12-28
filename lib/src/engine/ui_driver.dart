@@ -329,6 +329,51 @@ class UiDriver {
     return _findAll(resolved).where(_isVisible).length;
   }
 
+  /// Called with the element a finder resolved to, before the action runs.
+  ///
+  /// The recorder uses it to describe a target while the tree still shows
+  /// the screen the step was issued on.
+  static void Function(Element element)? onTargetResolved;
+
+  static void _notifyTarget(Element element) {
+    final listener = onTargetResolved;
+    if (listener == null) return;
+    try {
+      listener(element);
+    } catch (_) {
+      // Describing a target must never fail the action itself.
+    }
+  }
+
+  /// On-stage matches for [params], resolved the way a live step resolves them.
+  static List<Element> matchesOnStage(Map<String, dynamic> params) {
+    final resolved = UiTextResolver.resolveParams(params);
+    return _findAll(resolved).where(_isOnStage).toList();
+  }
+
+  /// Texts a `ui.readText` on [element] would collect.
+  static List<String> textsOf(Element element) => _collectTexts(element);
+
+  /// The editable a `ui.enterText` on [element] would type into.
+  static EditableTextState? editableFor(Element element) =>
+      _findEditable(element);
+
+  /// Whether [element] passes the host's `enabled` test.
+  static bool isActionablyEnabled(Element element) =>
+      _isActionablyEnabled(element);
+
+  /// True when a step on [element] depends on how its finder was written:
+  /// dropdown menus and map pins take different paths for text and key.
+  static bool finderShapeMatters(Element element) {
+    if (_dropdownMenuIsOpen() || _isInsideDropdownMenu(element)) return true;
+    if (_isDropdownButton(element.widget) ||
+        _findDropdownAncestor(element) != null ||
+        _findDropdownDescendant(element) != null) {
+      return true;
+    }
+    return _isPin(element.widget) || _hasPinAncestor(element);
+  }
+
   /// Registered `type` finder name for [widget], or null.
   static String? registeredTypeName(Widget widget) {
     return _registeredTypeName(widget);
@@ -1707,6 +1752,7 @@ class UiDriver {
         if (visible.isNotEmpty) {
           final picked =
               _pickMatch(visible, _indexFrom(params)) ?? visible.first;
+          _notifyTarget(picked);
           await _ensureVisible(picked);
           return {
             'status': 'ok',
@@ -1718,6 +1764,7 @@ class UiDriver {
         if (exists.isNotEmpty) {
           final candidate =
               _pickMatch(exists, _indexFrom(params)) ?? exists.first;
+          _notifyTarget(candidate);
           await _ensureVisible(candidate);
           await _settleUi();
           if (_findAll(params).where(_isVisible).isNotEmpty) {
@@ -1951,6 +1998,7 @@ class UiDriver {
             lastExistsCandidate = picked;
           } else {
             _rememberMatch(picked, candidates: preferred, params: params);
+            _notifyTarget(picked);
             return _WaitResult(element: picked, matchedCount: preferred.length);
           }
         }
