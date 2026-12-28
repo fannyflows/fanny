@@ -202,8 +202,9 @@ void main() {
           continue;
         }
         // The wrapper, as the loader reads it.
+        const allowedTop = {r'$schema', 'flows', 'fannyFlow', 'extensions'};
         for (final key in decoded.keys) {
-          if (key != r'$schema' && key != 'flows') {
+          if (!allowedTop.contains(key)) {
             errors.add('$name: unknown top-level key "$key"');
           }
         }

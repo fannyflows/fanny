@@ -5,9 +5,13 @@ app: a list of flows, each made of ordered steps. A step names an action,
 passes it parameters, and can wait, repeat, retry, store values and assert
 on results.
 
-- [Inventory](inventory.md): every key, variable and action, marked as
-  portable or Flutter-specific.
-- [JSON Schema 1.0](schema/1.0.json): the formal definition (draft 2020-12).
+| Doc | What it is |
+| --- | --- |
+| [SPEC.md](SPEC.md) | Runtime behaviour for format `1.0` (lifecycle, finders, variables, control flow, errors, extensions) |
+| [inventory.md](inventory.md) | Every key, variable and action, portable or Flutter-specific |
+| [schema/1.0.json](schema/1.0.json) | Formal JSON Schema (draft 2020-12) |
+| [conformance/](conformance/) | Reusable pass/fail fixtures other SDKs can run |
+| [CHANGELOG.md](CHANGELOG.md) | Format versions and SemVer evolution rules |
 
 ## Example
 
@@ -29,20 +33,21 @@ on results.
 
 `$schema` is optional and gives editors validation and autocompletion.
 
+Platform-specific fields belong under `extensions` (see
+[SPEC.md § Extensions](SPEC.md#extensions)). Unknown namespaces are ignored.
+
 ## Versions
 
 `fannyFlow` holds the format version as `major.minor`. A catalog without it
 is read as `1.0`.
 
-| Catalog version | What Fanny does |
+| Catalog version | What a 1.0 runner does |
 | --- | --- |
-| Same major, known minor | Loads the catalog. |
-| Same major, newer minor | Loads the catalog and warns that newer keys are ignored. |
-| Other major | Rejects the catalog. |
+| Same major, known minor | Loads the catalog |
+| Same major, newer minor | Loads the catalog and warns that newer keys are ignored |
+| Other major | Rejects the catalog |
 
-- A **minor** version adds optional keys or actions. Older catalogs stay
-  valid.
-- A **major** version removes a key or changes what an existing one means.
+Full rules: [CHANGELOG.md](CHANGELOG.md).
 
 Each version has its own schema at `spec/schema/<major>.<minor>.json`,
 published under the URL in that schema's `$id`.
@@ -60,6 +65,8 @@ published under the URL in that schema's `$id`.
 ```sh
 pip install jsonschema==4.23.0
 python3 tool/validate_flows.py
+flutter test test/src/spec/flow_format_conformance_test.dart
 ```
 
-CI runs the same check on every example and test flow.
+CI runs both: schema validation on every example and test flow, and the
+conformance suite against Fanny's runner.
