@@ -17,14 +17,15 @@ class UiTextResolver {
   /// Copies [params] resolving `l10n` into `text` when present.
   ///
   /// `l10n` wins over an existing `text`. Unknown keys throw.
-  /// Nested finder maps (`below`, `above`) are resolved the same way.
+  /// Nested finder maps (`below`, `above`, `leftOf`, `rightOf`) are resolved
+  /// the same way.
   static Map<String, dynamic> resolveParams(Map<String, dynamic> params) {
     var out = Map<String, dynamic>.from(params);
     final key = out['l10n'];
     if (key is String && key.trim().isNotEmpty) {
       out = {...out, 'text': resolveKey(key.trim())};
     }
-    for (final nestedKey in const ['below', 'above']) {
+    for (final nestedKey in const ['below', 'above', 'leftOf', 'rightOf']) {
       final nested = out[nestedKey];
       if (nested is Map) {
         out = {

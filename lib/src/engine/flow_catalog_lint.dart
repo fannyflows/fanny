@@ -436,7 +436,8 @@ abstract final class FlowCatalogLint {
         add(
           'missing-finder',
           FlowLintSeverity.error,
-          '$action names no widget. Add key, text, label or identifier.',
+          '$action names no widget. Add key, text, label, identifier, '
+              'textRegex, checked, or selected.',
           step.id,
         );
       }
@@ -578,6 +579,7 @@ abstract final class FlowCatalogLint {
           );
         }
       }
+      _lintTextRegex(step.params, step.id, add);
 
       // $vars must already be extracted by an earlier step. Host-seeded
       // secrets such as $vars.password are recorded for obscureText fields
@@ -814,4 +816,37 @@ final class _Step {
     raw['require'],
     raw['expect'],
   ];
+}
+
+/// Flags a `textRegex` Dart cannot parse, including one nested under a
+/// relative finder.
+void _lintTextRegex(
+  Object? node,
+  String stepId,
+  void Function(
+    String rule,
+    FlowLintSeverity severity,
+    String message,
+    String stepId,
+  )
+  add,
+) {
+  if (node is! Map) return;
+  final pattern = node['textRegex'];
+  if (pattern is String) {
+    try {
+      RegExp(pattern);
+    } on FormatException catch (e) {
+      add(
+        'invalid-regex',
+        FlowLintSeverity.error,
+        '"textRegex": "$pattern" is not a regular expression Dart can '
+            'read (${e.message}), so the finder can never match.',
+        stepId,
+      );
+    }
+  }
+  for (final nested in const ['below', 'above', 'leftOf', 'rightOf']) {
+    _lintTextRegex(node[nested], stepId, add);
+  }
 }

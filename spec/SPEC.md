@@ -142,13 +142,18 @@ Flutter-specific. See the inventory.
 ## Finders
 
 A finder is a set of constraints on the current screen. All listed
-constraints must hold (AND). Nested `below` / `above` are themselves finders.
+constraints must hold (AND). Nested `below` / `above` / `leftOf` / `rightOf`
+are themselves finders. A widget with no checked or selected state matches
+neither `true` nor `false`.
 
 ### Portable constraints
 
 | Param | Default | Meaning |
 | --- | --- | --- |
 | `text` | | Visible text; substring match unless `exactText` |
+| `textRegex` | | Regular expression on visible text or the accessibility label. An invalid pattern fails the step. |
+| `checked` | | `true` or `false` checked state of a checkbox, switch, or radio |
+| `selected` | | `true` or `false` selected state of a chip, tab, or list tile |
 | `label` | | Accessibility label (or tooltip when label is empty) |
 | `identifier` | | Accessibility identifier; exact match |
 | `l10n` | | Translation key resolved by the host to a `text` value |
@@ -160,6 +165,7 @@ constraints must hold (AND). Nested `below` / `above` are themselves finders.
 | `unique` | `false` | Fail unless exactly one match |
 | `index` | | Which match to use when several qualify (0-based) |
 | `below` / `above` | | Spatial relation to another finder |
+| `leftOf` / `rightOf` | | Horizontal spatial relation to another finder |
 
 ### Matching order
 

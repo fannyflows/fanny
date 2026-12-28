@@ -57,7 +57,11 @@ Optional flow field `tags` is a list of strings (`smoke`, `p0`,
 | `label` | `Semantics.label`, or `Semantics.tooltip` when label is empty |
 | `identifier` | `Semantics.identifier` (exact match) |
 | `l10n` | Translation key resolved through `UiTextResolver.lookup`, instead of `text` |
+| `textRegex` | Regular expression on visible text or the accessibility label. With `key`, `type`, `checked`, or `selected`, the pattern may match a descendant. An invalid pattern fails the step |
+| `checked` | `true` or `false` — checkbox, switch, or radio checked state |
+| `selected` | `true` or `false` — chip, tab, or list tile selected state |
 | `below` / `above` | Nested finder |
+| `leftOf` / `rightOf` | Nested finder; match a widget to the left or right of the first match |
 | `enabled` | Wait until `UiDriver.enabledTest` returns true |
 | `timeoutSeconds` | Give up after this many seconds |
 | `exactText` | Match the whole string instead of a substring (default false) |
@@ -249,13 +253,13 @@ Twenty-three rules come from the linter itself
 | `unknown-action` | error | Not a `ui.*` action, and not an `app.*` the host registered (only checked when the host's action list is known) |
 | `missing-param` | error | A required param absent, or empty where empty is not allowed |
 | `same-param` | error | Two params that have to differ hold the same value, such as `fromKey` and `toKey` |
-| `missing-finder` | error | A UI step that names no widget: no `key`, `text`, `label` or `identifier` |
+| `missing-finder` | error | A UI step that names no widget: no `key`, `text`, `label`, `identifier`, `textRegex`, `checked`, or `selected` |
 | `bad-enum-param` | error | A value outside the allowed set; the message names the fallback it would silently take |
 | `repeat-on-runflow` | error | `repeat` on a `ui.runFlow` step, which does not support it |
 | `unknown-param` | error | `$params.x` that the `ui.runFlow` step calling this fragment never passes |
 | `unknown-var` | error | `$vars.x` that no earlier step extracts. Exception: `$vars.password`, which recording writes for `obscureText` fields and the host seeds at run time |
 | `unknown-random` | error | `$random.x` that is not one of `uuid`, `email`, `int`, `digits`, `word`, or `name` |
-| `invalid-regex` | error | A `matches` pattern Dart cannot parse, so the rule can never pass |
+| `invalid-regex` | error | A `matches` or `textRegex` pattern Dart cannot parse, so the rule or finder can never pass |
 | `require-path-token` | error | A `require` path that is not one whole token — it resolves to nothing, and before 1.6.0 it was compared as its own text, so `{"path": "status", "contains": "s"}` passed for the wrong reason. `expect` is the one that takes a plain result path |
 | `unknown-flow-id` | error | `ui.runFlow` into an `id` nothing defines |
 | `runflow-cycle` | error | A fragment already running in this chain calls itself again |

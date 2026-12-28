@@ -36,3 +36,5 @@ Initial portable contract:
 - Conformance fixtures in [conformance/](conformance/)
 - Optional finder `identifier` (exact accessibility identifier). Catalogs
   without it stay valid.
+- Optional finders `leftOf`, `rightOf`, `textRegex`, `checked`, and
+  `selected`. Catalogs without them stay valid.

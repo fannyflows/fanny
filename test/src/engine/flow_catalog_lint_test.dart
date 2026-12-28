@@ -353,6 +353,15 @@ void main() {
       expect(issues.single.message, contains('[unclosed'));
     });
 
+    test('a textRegex pattern Dart cannot read', () {
+      final issues = _lint(
+        _flow('ui.tap', params: const {'textRegex': '[unclosed'}),
+      );
+      expect(_rules(issues), {'invalid-regex'});
+      expect(issues.single.message, contains('textRegex'));
+      expect(issues.single.message, contains('[unclosed'));
+    });
+
     test('a host action that declares what it takes', () {
       Map<String, Object?> catalog(Map<String, Object?> params) => {
         'flows': [
