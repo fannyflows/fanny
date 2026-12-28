@@ -53,8 +53,8 @@ zero-dependency footprint, and nothing from `fanny_mcp` ships in your build.
    every restart:
    `flutter run --vmservice-out-file=.fanny-vm-uri`. Add `.fanny-vm-uri` to
    your `.gitignore`, because it holds the local VM Service token.
-3. Use Dart **3.8 or newer**. Install the bridge once, then register it with
-   your agent:
+3. Use Dart **3.8 or newer**. Install the bridge once, then add it to your
+   agent:
 
    ```sh
    dart pub global activate fanny_mcp
@@ -79,15 +79,15 @@ zero-dependency footprint, and nothing from `fanny_mcp` ships in your build.
 
    Then ask: *"Use `fanny_ping` and tell me which actions and flows the app has."*
 
-   To run the bridge from a local checkout instead of pub.dev:
+   To install from a local copy instead of pub.dev:
 
    ```sh
    dart pub global activate --source path /path/to/fanny/packages/fanny_mcp
    ```
 
-   Or, from the repository root, resolve dependencies with
-   `cd packages/fanny_mcp && dart pub get` and point the client at
-   `dart run bin/fanny_mcp.dart` with `cwd` set to `packages/fanny_mcp`.
+   Or run it from this repo: `cd packages/fanny_mcp && dart pub get`, then
+   point your client at `dart run bin/fanny_mcp.dart` with `cwd` set to
+   `packages/fanny_mcp`.
 
 **Safe by default.** The bridge starts **read-only**: it can inspect, but it
 cannot tap, type or run flows until you add `--allow-mutations`. `fanny_ping`

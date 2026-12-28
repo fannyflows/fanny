@@ -6,8 +6,8 @@ ChatGPT, Gemini, Grok, Copilot, a local model — because there is nothing
 to integrate. Fanny runs JSON, and writing JSON from a description is
 exactly what these models are good at.
 
-This is the prompt [Write a flow with AI](write-flows-with-ai.md) sends
-people to for route 2.
+This is the prompt linked from
+[Write a flow with AI](write-flows-with-ai.md) (route 2).
 
 The loop takes about two minutes:
 

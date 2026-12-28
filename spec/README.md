@@ -49,9 +49,8 @@ is read as `1.0`.
 
 Full rules: [CHANGELOG.md](CHANGELOG.md).
 
-Each version has its own schema at `spec/schema/<major>.<minor>.json`,
-published under the URL in that schema's `$id`
-(`https://fannyflows.dev/schema/1.0.json` for format 1.0).
+Each version has its own schema at `spec/schema/<major>.<minor>.json`.
+Format 1.0 is published at `https://fannyflows.dev/schema/1.0.json`.
 
 ## Validate
 
