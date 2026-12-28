@@ -4,7 +4,7 @@ library;
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:fanny/fanny.dart';
@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:fanny_example/app/app.dart';
+import 'package:fanny_example/app/app_navigator.dart';
 import 'package:fanny_example/app/app_state.dart';
 import 'package:fanny_example/features/demo/demo_launch_feedback.dart';
 import 'package:fanny_example/features/demo/demo_start.dart';
@@ -25,6 +26,18 @@ const _pixelRatio = 1.0;
 
 /// pub.dev / README GIF hard ceiling (bytes).
 const _maxGifBytes = 4 * 1024 * 1024;
+
+/// Fake-clock gap between captured frames while the tour runs.
+const _sampleEvery = Duration(milliseconds: 120);
+
+/// Wall-clock ceiling so a hung Demo run cannot wedge the harness forever.
+const _captureBudget = Duration(minutes: 3);
+
+/// Keep encode memory bounded; even-sample across the full tour later.
+const _maxRawFrames = 200;
+
+/// Target frame count after even subsample (size vs readability).
+const _encodeFrameTarget = 64;
 
 /// Roboto faces under the Flutter SDK material_fonts cache.
 const _robotoFiles = <String>[
@@ -81,6 +94,26 @@ Future<void> _loadFonts() async {
 
 Directory _repoRoot() => Directory.current.parent;
 
+/// Picks [maxCount] frames spaced evenly across [items], always keeping the
+/// first and last so the GIF still opens on sign-in and ends on tour-complete.
+List<T> _evenSample<T>(List<T> items, int maxCount) {
+  if (items.length <= maxCount) return List<T>.of(items);
+  if (maxCount <= 1) return <T>[items.last];
+  final out = <T>[];
+  final last = items.length - 1;
+  var prev = -1;
+  for (var i = 0; i < maxCount; i++) {
+    final idx = ((i * last) / (maxCount - 1)).round();
+    if (idx == prev) continue;
+    out.add(items[idx]);
+    prev = idx;
+  }
+  if (out.isEmpty) return <T>[items.last];
+  // Always pin the final tour frame (dashboard / tour-complete).
+  out[out.length - 1] = items.last;
+  return out;
+}
+
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -121,7 +154,7 @@ void main() {
   });
 
   testWidgets(
-    'generate demo GIF from a Demo-pace guided_tour run',
+    'generate demo GIF from a full Demo-pace guided_tour run',
     (tester) async {
       tester.view.physicalSize = Size(
         _logical.width * _pixelRatio,
@@ -148,24 +181,84 @@ void main() {
         reason: 'guided_tour flow must be in the catalog',
       );
 
-      final host = tester.element(find.byType(Scaffold).first);
-      unawaited(UiFlowLauncher.launch(context: host, flow: tour!));
+      // Launch from the navigator Overlay — same tree Start demo / Automations
+      // use. Scaffold context leaves the HUD on the wrong overlay and the
+      // Demo tour never reaches tour-complete.
+      final overlay = appNavigatorKey.currentState?.overlay;
+      expect(overlay, isNotNull, reason: 'app navigator Overlay must be ready');
+      unawaited(
+        UiFlowLauncher.launch(context: overlay!.context, flow: tour!),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(UiFlowLauncher.isActive, isTrue);
       expect(UiFlowConfig.pace.value, UiFlowPace.demo);
 
       final frames = <Uint8List>[];
-      final clock = Stopwatch()..start();
-      // Demo dwells between actions; sample ~3 fps for ~18s of tour.
-      while (clock.elapsed < const Duration(seconds: 18) &&
-          frames.length < 54) {
-        await tester.pump(const Duration(milliseconds: 320));
-        frames.add(await _capture(tester));
-        if (!UiFlowLauncher.isActive) break;
+      final wall = Stopwatch()..start();
+      var sinceSample = Duration.zero;
+      const tick = Duration(milliseconds: 40);
+      FlowRunnerState? terminal;
+      var sawRunning = false;
+
+      // Previous harness stopped after ~18s / 54 frames (login only). Run
+      // until guided_tour finishes so the GIF spans sign-in through the
+      // final dashboard "tour complete" step. Capture before Fanny reopens
+      // (_returnToFanny disposes the cubit on success).
+      while (wall.elapsed < _captureBudget) {
+        await tester.pump(tick);
+        sinceSample += tick;
+
+        final state = UiFlowLauncher.currentState;
+        if (state is FlowRunnerStateRunning) {
+          sawRunning = true;
+        }
+
+        if (state is FlowRunnerStateFlowCompleted ||
+            state is FlowRunnerStateError) {
+          frames.add(await _capture(tester));
+          terminal = state;
+          break;
+        }
+
+        if (!UiFlowLauncher.isActive && sawRunning) {
+          // Success path often disposes between pumps; the archive still
+          // holds the finished run. Do not capture after reopen (Fanny page).
+          terminal = FlowRunArchive.forFlow('guided_tour');
+          break;
+        }
+
+        if (sinceSample >= _sampleEvery && UiFlowLauncher.isActive) {
+          sinceSample = Duration.zero;
+          frames.add(await _capture(tester));
+          if (frames.length > _maxRawFrames) {
+            final thinned = _evenSample(frames, _maxRawFrames ~/ 2);
+            frames
+              ..clear()
+              ..addAll(thinned);
+          }
+        }
       }
 
-      expect(frames, isNotEmpty, reason: 'expected at least one GIF frame');
+      expect(
+        terminal,
+        isA<FlowRunnerStateFlowCompleted>(),
+        reason:
+            'guided_tour must finish (got ${terminal ?? UiFlowLauncher.currentState})',
+      );
+      final completed = terminal! as FlowRunnerStateFlowCompleted;
+      expect(
+        completed.completedSteps.last.outcome,
+        StepOutcome.success,
+        reason: 'tour-complete step must succeed',
+      );
+      expect(
+        frames.length,
+        greaterThanOrEqualTo(12),
+        reason: 'expected a full-tour frame strip, got ${frames.length}',
+      );
+
+      final encodeFrames = _evenSample(frames, _encodeFrameTarget);
 
       // Stop the live run before tearing down — dispose alone leaves
       // UiDriver wait-loops scheduling 50ms FakeTimers forever.
@@ -186,9 +279,9 @@ void main() {
       late Uint8List gif;
       await tester.runAsync(() async {
         gif = await _encodeGifUnderLimit(
-          frames,
+          encodeFrames,
           targetWidth: 360,
-          delayCs: 12,
+          delayCs: 14,
         );
         expect(
           gif.length,
@@ -199,11 +292,11 @@ void main() {
         await out.writeAsBytes(gif, flush: true);
         debugPrint(
           'Wrote ${out.path} (${gif.length} bytes, '
-          '${frames.length} frames)',
+          '${encodeFrames.length} encode frames from ${frames.length} raw)',
         );
       });
     },
-    timeout: const Timeout(Duration(minutes: 8)),
+    timeout: const Timeout(Duration(minutes: 10)),
   );
 }
 
@@ -223,6 +316,7 @@ Future<Uint8List> _capture(WidgetTester tester) async {
 }
 
 /// Encodes frames, then shrinks with palettegen + gifsicle when needed.
+/// Size pressure drops fps / colors / scale — never trims the tour ends.
 Future<Uint8List> _encodeGifUnderLimit(
   List<Uint8List> frames, {
   required int targetWidth,
@@ -230,33 +324,39 @@ Future<Uint8List> _encodeGifUnderLimit(
 }) async {
   var width = targetWidth;
   var colors = 96;
+  var delay = delayCs;
   var sampled = frames;
   Uint8List? best;
 
-  for (var attempt = 0; attempt < 6; attempt++) {
+  for (var attempt = 0; attempt < 8; attempt++) {
     final encoded = _encodeGifDart(
       sampled,
       targetWidth: width,
-      delayCs: delayCs,
+      delayCs: delay,
       numColors: colors,
     );
     final optimized = await _optimizeWithFfmpegGifsicle(
       encoded,
-      delayCs: delayCs,
+      delayCs: delay,
+      targetWidth: width,
+      maxColors: colors,
     );
     final candidate = optimized.length < encoded.length ? optimized : encoded;
     best = candidate;
     if (candidate.length < _maxGifBytes) {
       return candidate;
     }
-    // Too large: drop frames, shrink width, cut palette.
+    // Too large: even-thin (keep first+last), shrink width, cut palette,
+    // slow the frame delay — do not drop the tour's final screen.
     if (sampled.length > 24) {
-      sampled = [
-        for (var i = 0; i < sampled.length; i += 2) sampled[i],
-      ];
+      sampled = _evenSample(
+        sampled,
+        math.max(24, (sampled.length * 2) ~/ 3),
+      );
     }
     if (width > 280) width -= 40;
     if (colors > 48) colors -= 16;
+    if (delay < 22) delay += 2;
   }
 
   if (best == null || best.length >= _maxGifBytes) {
@@ -305,6 +405,8 @@ Uint8List _encodeGifDart(
 Future<Uint8List> _optimizeWithFfmpegGifsicle(
   Uint8List gif, {
   required int delayCs,
+  required int targetWidth,
+  required int maxColors,
 }) async {
   final tmp = await Directory.systemTemp.createTemp('fanny_gif_');
   try {
@@ -320,7 +422,8 @@ Future<Uint8List> _optimizeWithFfmpegGifsicle(
       '-i',
       input.path,
       '-vf',
-      'fps=$fps,scale=360:-1:flags=lanczos,palettegen=max_colors=96:stats_mode=diff',
+      'fps=$fps,scale=$targetWidth:-1:flags=lanczos,'
+          'palettegen=max_colors=$maxColors:stats_mode=diff',
       palette.path,
     ]);
     if (paletteRun.exitCode != 0 || !palette.existsSync()) {
@@ -334,7 +437,8 @@ Future<Uint8List> _optimizeWithFfmpegGifsicle(
       '-i',
       palette.path,
       '-lavfi',
-      'fps=$fps,scale=360:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=3',
+      'fps=$fps,scale=$targetWidth:-1:flags=lanczos[x];'
+          '[x][1:v]paletteuse=dither=bayer:bayer_scale=3',
       ffmpegOut.path,
     ]);
     if (encodeRun.exitCode != 0 || !ffmpegOut.existsSync()) {
