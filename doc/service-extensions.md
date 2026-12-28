@@ -16,13 +16,13 @@ registerFannyServiceExtensions(); // ext.fanny.* on the Dart VM Service
 | `ext.fanny.ping` | — | Protocol, loaded flows, registered actions and what they take, whether a run is in progress |
 | `ext.fanny.outline` | — | The live screen as finder-ready rows — the same ones **Copy screen outline** copies |
 | `ext.fanny.catalog` | — | Every flow with `hidden`, `mutates`, `excludeFromRunAll` and `tags` |
-| `ext.fanny.step` | `action`, `params` | One action against the live tree, no flow and no HUD. A miss answers with the outline |
+| `ext.fanny.step` | `action`, `params`, `expect` | One action against the live tree, no flow and no HUD. A miss answers with the outline. Recorded while a recording runs |
 | `ext.fanny.run` | `flowId` or `json`, `confirm` | Starts a flow (a `json` catalog is linted first) and returns; it does not block |
 | `ext.fanny.runAll` | `only`, `tag`, `confirm` | Starts the catalog the way **Run All** does, and returns; it does not block |
 | `ext.fanny.report` | `format`, `flowId` | The last run as `json`, `junit`, `failure` or `cucumber`, or the whole batch as `batch` |
 | `ext.fanny.close` | — | Takes the HUD down, the way its **Close** button does, archiving the run |
 | `ext.fanny.shot` | — | A PNG of the live frame |
-| `ext.fanny.recording` | `action` | `status`, `start`, `stop` or `latest`: drive **Record** and collect the catalog it produced |
+| `ext.fanny.recording` | `action`, `id`, `name`, `description`, `tags`, `mutates` | `status`, `start`, `stop`, `latest` or `export`: drive **Record** and collect or export the catalog it produced |
 
 Every value is a string, which is what a service extension hands the handler.
 The one that catches people out is `step`: the finder goes **inside**

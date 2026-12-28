@@ -52,6 +52,7 @@
 - [Tools](#tools)
 - [Safety](#safety)
 - [Compact output and stable snapshots](#compact-output-and-stable-snapshots)
+- [Structured results](#structured-results)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
 
@@ -61,7 +62,7 @@
 | --- | --- |
 | **What it is** | An MCP stdio server that wraps Fanny's [`ext.fanny.*` service extensions](https://github.com/lovemydocs/fanny/blob/main/doc/service-extensions.md) as 10 tools |
 | **What your app needs** | Fanny, plus one call: `registerFannyServiceExtensions()` |
-| **What the agent gets** | A compact live outline, one-step actions with a stable snapshot afterwards, flow runs, reports, screenshots and recordings |
+| **What the agent gets** | A compact live outline, one-step actions with a stable snapshot afterwards, flow runs, reports, screenshots and recordings it can export as a flow |
 | **Default mode** | Read-only. Interaction is an explicit `--allow-mutations` |
 | **Network** | Loopback only. No listener and no cloud |
 | **Survives app restarts** | Yes. It rereads `--vmservice-out-file` on every call |
@@ -339,18 +340,42 @@ on. Use `only: "sign_in,find_job"` for a subset. Fanny still requires
 `confirm: true` for flows marked as mutating, and the bridge never confirms on
 your behalf.
 
-### 6. Record a flow by hand, then polish it
+### 6. Record a flow and export it
 
-> Start recording. I'll do the journey myself. Then turn it into a clean flow.
+> Record a sign-in flow: type the demo credentials, tap Sign in, check the
+> dashboard, and export it as `sign_in_smoke` tagged `smoke`.
 
-**Tools:** `fanny_recording` (`start` → `stop` → `latest`)
+**Tools:** `fanny_recording` (`start`) → `fanny_step` × 4 → `fanny_recording`
+(`stop` → `export`)
 
-You tap through the app while it records. `latest` returns the recorded catalog,
-and the agent rewrites it into a maintainable flow: it adds `ValueKey`
-finders, an `expect`, a `ui.runFlow` for sign-in and stable ids. See
-[recording](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md).
-Only real pointer input is recorded, so text the agent types itself is not
-captured.
+While a recording runs, every successful `fanny_step` becomes a step of the
+flow: taps, text entry, scrolls, swipes, drags, waits, `app.*` handlers and
+`expect` checks.
+
+```text
+fanny_recording  { "action": "start" }
+fanny_step       { "action": "ui.enterText", "params": { "key": "emailField", "text": "ada@field.test" } }
+fanny_step       { "action": "ui.enterText", "params": { "key": "passwordField", "text": "field-note" } }
+fanny_step       { "action": "ui.tap", "params": { "type": "AppButton", "text": "Sign in" } }
+fanny_step       { "action": "ui.readText", "params": { "key": "todayLabel" },
+                   "expect": [{ "path": "text", "notEmpty": true }] }
+fanny_recording  { "action": "stop" }
+fanny_recording  { "action": "export", "id": "sign_in_smoke", "name": "Sign in smoke", "tags": ["smoke"] }
+```
+
+`export` returns a catalog in `catalog` that follows Fanny's flow schema and
+passes `fanny_lint`. Save it under `assets/dev_flows/` to replay it in the HUD
+or in CI. The tap above is recorded as
+`{"key": "signInButton", "type": "AppButton"}`.
+
+- Finders prefer a `ValueKey`, then a semantics label or tooltip, then text.
+  An `index` is replaced by a stable finder, or scoped with `withinKey`.
+- A `ui.waitFor` on a single text or label keeps that check.
+- Failed steps, and `ui.confirm` and `ui.ask`, are left out.
+- `export` also works while the recording is still running.
+
+You can also tap through the journey yourself while it records, and mix both.
+See [recording](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md).
 
 ### 7. Visual review with screenshots
 
@@ -367,7 +392,7 @@ turn what it found into a flow, as Field Desk's `audit_overflow` does.
 > (No `--allow-mutations`.) What is on screen and which flows exist?
 
 **Tools:** `fanny_ping`, `fanny_outline`, `fanny_catalog`, `fanny_report`,
-`fanny_shot`, `fanny_recording` (`status`/`latest`)
+`fanny_shot`, `fanny_recording` (`status`/`latest`/`export`)
 
 This is the safe default for a shared device or a demo build. If you ask for an
 action, `fanny_ping` lets the agent explain why it can't act and what to
@@ -386,8 +411,8 @@ change:
 | `fanny_catalog` | read | Available flows and their mutation flags |
 | `fanny_report` | read | Latest or in-progress report: `json`, `failure`, `junit`, `cucumber`, `batch` |
 | `fanny_shot` | read | The live frame as an MCP image |
-| `fanny_recording` | read / write | `status`, `latest`; `start` and `stop` with `--allow-mutations` |
-| `fanny_step` | write | One action (`action`, `params`) and an optional stable snapshot |
+| `fanny_recording` | read / write | `status`, `latest`, `export` (`id`, `name`, `description`, `tags`, `mutates`); `start` and `stop` with `--allow-mutations` |
+| `fanny_step` | write | One action (`action`, `params`, optional `expect`) and an optional stable snapshot |
 | `fanny_run` | write | Start one flow by `flowId`, or from inline catalog `json` |
 | `fanny_run_all` | write | Start the Run All batch, or the flows in `only` |
 | `fanny_close` | write | Close the HUD after reading a failed run |
@@ -438,6 +463,15 @@ counters or tickers, which never converge.
 `timedOut` means only that two outlines didn't match within the budget. It does
 **not** mean animations, network or background work are done.
 
+## Structured results
+
+`fanny_ping`, `fanny_outline`, `fanny_catalog`, `fanny_step`, `fanny_run`,
+`fanny_run_all`, `fanny_report` and `fanny_recording` also return MCP
+`structuredContent`, described by each tool's `outputSchema`. Clients that read
+it get fields such as the outline's `elements`, a report's `status` and
+`failures`, or an exported `flow`. The text content stays the same for clients
+that ignore structured output.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
@@ -448,6 +482,7 @@ counters or tickers, which never converge.
 | Snapshot `timedOut` and truncated | The screen is busy or very long. Call `fanny_outline` afterwards, or pass `snapshot: false` |
 | `spawn dart ENOENT` in the client | `dart` isn't on the client's `PATH`. Use the absolute path to `dart` or to `fanny_mcp` |
 | The app was restarted | Nothing to do. The bridge rereads the URI file and reconnects |
+| `export` or `expect` is refused | The app runs an older Fanny build. Update Fanny in the app |
 | HUD left on screen after a failure | Expected. Read `fanny_report`, then call `fanny_close` |
 
 ## Development

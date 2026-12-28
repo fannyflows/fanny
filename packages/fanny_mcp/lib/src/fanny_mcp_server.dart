@@ -5,6 +5,7 @@ import 'package:dart_mcp/server.dart';
 
 import 'bridge_options.dart';
 import 'compact_outline.dart';
+import 'structured_results.dart';
 import 'vm_service_client.dart';
 
 const _outlineFormat = 'fanny-outline/1';
@@ -66,10 +67,17 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
               }),
             ),
           ],
+          structuredContent: StructuredResults.ping(
+            body,
+            mutationsAllowed: options.allowMutations,
+            bridgeVersion: '0.1.0',
+            uriSource: options.uriSourceLabel,
+          ),
           isError: body['ok'] == false,
         );
       },
       readOnly: true,
+      output: StructuredResults.pingSchema,
     );
     _register(
       'fanny_outline',
@@ -82,31 +90,60 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
       },
       (args) async {
         final body = await _call('outline');
+        final structured = StructuredResults.outline(body);
         if (_format(args) == 'raw' || body['ok'] == false) {
-          return _jsonResult(body);
+          return _jsonResult(body, structured);
         }
         final lines = _lines(body);
-        return _textResult(_outlineText(lines, status: 'observed'));
+        return CallToolResult(
+          content: [TextContent(text: _outlineText(lines, status: 'observed'))],
+          structuredContent: structured,
+        );
       },
       readOnly: true,
+      output: StructuredResults.outlineSchema,
     );
     _register(
       'fanny_catalog',
       'List available flows and their mutation flags.$readOnlyNotice',
       const {},
-      (_) async => _jsonResult(await _call('catalog')),
+      (_) async {
+        final body = await _call('catalog');
+        return _jsonResult(body, StructuredResults.catalog(body));
+      },
       readOnly: true,
+      output: StructuredResults.catalogSchema,
     );
     if (options.allowMutations) {
       _register(
         'fanny_step',
-        'Run one registered action against the live screen. Finder fields go inside params. Compact mode includes a stable screen snapshot; snapshot=false skips it.',
+        'Run one registered action against the live screen. Finder fields go inside params. Compact mode includes a stable screen snapshot; snapshot=false skips it. While a recording runs, a successful step is recorded.',
         {
           'action': Schema.string(description: 'Registered Fanny action.'),
           'params': Schema.object(
             properties: const {},
             additionalProperties: true,
             description: 'Finder/action parameters as a JSON object.',
+          ),
+          'expect': Schema.list(
+            items: Schema.object(
+              properties: {
+                'path': Schema.string(description: 'Path into the result.'),
+                'equals': Schema.fromMap(const {}),
+                'notEquals': Schema.fromMap(const {}),
+                'notEmpty': Schema.bool(),
+                'min': Schema.num(),
+                'max': Schema.num(),
+                'contains': Schema.string(),
+                'oneOf': Schema.list(items: Schema.fromMap(const {})),
+                'matches': Schema.string(),
+                'message': Schema.string(),
+              },
+              required: const ['path'],
+              additionalProperties: false,
+            ),
+            description:
+                'Assertions on the step result, recorded with the step.',
           ),
           'format': _enumSchema(const [
             'compact',
@@ -120,6 +157,7 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
         _step,
         required: const ['action'],
         destructive: true,
+        output: StructuredResults.stepSchema,
       );
       _register(
         'fanny_run',
@@ -135,8 +173,9 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
           if (args['flowId'] is String) 'flowId': args['flowId'] as String,
           if (args['json'] is String) 'json': args['json'] as String,
           if (args['confirm'] is bool) 'confirm': '${args['confirm']}',
-        }).then(_jsonResult),
+        }).then((body) => _jsonResult(body, StructuredResults.run(body))),
         destructive: true,
+        output: StructuredResults.runSchema,
       );
       _register(
         'fanny_run_all',
@@ -152,8 +191,9 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
         (args) => _call('runAll', {
           if (args['only'] is String) 'only': args['only'] as String,
           if (args['confirm'] is bool) 'confirm': '${args['confirm']}',
-        }).then(_jsonResult),
+        }).then((body) => _jsonResult(body, StructuredResults.run(body))),
         destructive: true,
+        output: StructuredResults.runSchema,
       );
     }
     _register(
@@ -170,8 +210,9 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
       (args) => _call('report', {
         if (args['format'] is String) 'format': args['format'] as String,
         if (args['flowId'] is String) 'flowId': args['flowId'] as String,
-      }).then(_jsonResult),
+      }).then((body) => _jsonResult(body, StructuredResults.report(body))),
       readOnly: true,
+      output: StructuredResults.reportSchema,
     );
     if (options.allowMutations) {
       _register(
@@ -191,28 +232,58 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
     );
     _register(
       'fanny_recording',
-      'Inspect recording state and the latest recorded flow.$readOnlyNotice',
+      'Record a flow from taps and fanny_step calls, and export it as Fanny '
+          'JSON. export reads the running or latest recording.$readOnlyNotice',
       {
         'action': UntitledSingleSelectEnumSchema(
           values: options.allowMutations
-              ? const ['status', 'latest', 'start', 'stop']
-              : const ['status', 'latest'],
+              ? const ['status', 'latest', 'export', 'start', 'stop']
+              : const ['status', 'latest', 'export'],
           description: options.allowMutations
-              ? 'status, latest, start or stop.'
-              : 'status or latest. Mutations are disabled.',
+              ? 'status, latest, export, start or stop.'
+              : 'status, latest or export. Mutations are disabled.',
           defaultValue: 'status',
         ),
+        'id': Schema.string(description: 'export: flow id.'),
+        'name': Schema.string(description: 'export: flow name.'),
+        'description': Schema.string(description: 'export: flow description.'),
+        'tags': Schema.list(
+          items: Schema.string(),
+          description: 'export: flow tags.',
+        ),
+        'mutates': Schema.bool(description: 'export: mark the flow mutates.'),
       },
-      (args) async {
-        final action = args['action'] as String? ?? 'status';
-        if (!options.allowMutations && action != 'status' && action != 'latest') {
-          return _errorResult('Recording changes require --allow-mutations.');
-        }
-        return _jsonResult(await _call('recording', {'action': action}));
-      },
+      _recording,
       readOnly: !options.allowMutations,
       destructive: options.allowMutations,
+      output: StructuredResults.recordingSchema,
     );
+  }
+
+  Future<CallToolResult> _recording(Map<String, Object?> args) async {
+    final action = args['action'] as String? ?? 'status';
+    if (!options.allowMutations &&
+        !const {'status', 'latest', 'export'}.contains(action)) {
+      return _errorResult('Recording changes require --allow-mutations.');
+    }
+    final params = {'action': action};
+    if (action == 'export') {
+      if (!await vmClient.supports('recordingExport')) {
+        return _errorResult(
+          'The Fanny build in this app cannot export recordings. Update '
+          'Fanny, or use action=latest.',
+        );
+      }
+      for (final name in const ['id', 'name', 'description']) {
+        if (args[name] case final String value) params[name] = value;
+      }
+      if (args['tags'] case final List<Object?> tags when tags.isNotEmpty) {
+        params['tags'] = jsonEncode(tags);
+      }
+      if (args['mutates'] == true) params['mutates'] = 'true';
+    }
+    final body = await _call('recording', params);
+    return _jsonResult(body, StructuredResults.recording(action, body));
   }
 
   void _register(
@@ -223,11 +294,13 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
     List<String> required = const [],
     bool readOnly = false,
     bool destructive = false,
+    ObjectSchema? output,
   }) {
     registerTool(
       Tool(
         name: name,
         description: description,
+        outputSchema: output,
         inputSchema: Schema.object(
           properties: properties,
           required: required,
@@ -240,11 +313,14 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
       ),
       (request) => _serialize(() async {
         try {
-          return await callback(request.arguments ?? const {});
+          final result = await callback(request.arguments ?? const {});
+          return output == null ? result : _withStructured(result);
         } on VmServiceException catch (error) {
-          return _errorResult(error.message);
+          final result = _errorResult(error.message);
+          return output == null ? result : _withStructured(result);
         } on FormatException catch (error) {
-          return _errorResult(error.message);
+          final result = _errorResult(error.message);
+          return output == null ? result : _withStructured(result);
         }
       }),
     );
@@ -254,12 +330,22 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
     final action = (args['action'] as String).trim();
     if (action.isEmpty) return _errorResult('step requires a nonempty action.');
     final format = _format(args);
+    final expect = args['expect'];
+    final hasExpect = expect is List && expect.isNotEmpty;
+    if (hasExpect && !await vmClient.supports('stepExpect')) {
+      return _errorResult(
+        'The Fanny build in this app cannot check expect on a step. Update '
+        'Fanny.',
+      );
+    }
     final body = await _call('step', {
       'action': action,
       if (args['params'] is Map)
         'params': jsonEncode(args['params'] as Map<String, Object?>),
+      if (hasExpect) 'expect': jsonEncode(expect),
     });
-    if (format == 'raw') return _jsonResult(body);
+    final structured = StructuredResults.step(body);
+    if (format == 'raw') return _jsonResult(body, structured);
 
     if (body['ok'] != true) {
       final outline = body.containsKey('outline')
@@ -276,6 +362,7 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
             ].join('\n'),
           ),
         ],
+        structuredContent: structured,
         isError: true,
       );
     }
@@ -284,7 +371,7 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
         action.startsWith('ui.assert') ||
         action.startsWith('ui.wait');
     final snapshotRequested = args['snapshot'] as bool? ?? !readOnlyAction;
-    if (!snapshotRequested) return _jsonResult(body);
+    if (!snapshotRequested) return _jsonResult(body, structured);
     final snapshot = await _sampleOutline();
     final header = Map<String, Object?>.from(body);
     header['snapshot'] = {
@@ -303,6 +390,10 @@ base class FannyMcpServer extends MCPServer with ToolsSupport {
           ].join('\n'),
         ),
       ],
+      structuredContent: StructuredResults.step(
+        body,
+        snapshot: StructuredResults.outlineOf(snapshot.lines, snapshot.status),
+      ),
     );
   }
 
@@ -428,13 +519,26 @@ String _outlineText(List<String> lines, {required String status}) {
   ].join('\n');
 }
 
-CallToolResult _jsonResult(Map<String, Object?> body) => CallToolResult(
+CallToolResult _jsonResult(
+  Map<String, Object?> body, [
+  Map<String, Object?>? structured,
+]) => CallToolResult(
   content: [TextContent(text: jsonEncode(body))],
+  structuredContent: structured,
   isError: body['ok'] == false,
 );
 
-CallToolResult _textResult(String text) =>
-    CallToolResult(content: [TextContent(text: text)]);
+/// Gives a bridge-side error the structured shape its schema declares.
+CallToolResult _withStructured(CallToolResult result) {
+  if (result.structuredContent != null) return result;
+  final text = (result.content.first as TextContent).text;
+  final decoded = jsonDecode(text) as Map<String, Object?>;
+  return CallToolResult(
+    content: result.content,
+    structuredContent: StructuredResults.error('${decoded['error']}'),
+    isError: result.isError,
+  );
+}
 
 CallToolResult _errorResult(String message) => CallToolResult(
   content: [

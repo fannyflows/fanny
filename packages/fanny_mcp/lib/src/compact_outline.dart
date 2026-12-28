@@ -9,9 +9,41 @@ String compactOutline(List<String> lines) {
 bool isTruncatedOutline(List<String> lines) =>
     lines.any(_overflow.hasMatch);
 
+/// Projects Fanny outline rows into objects with `type`, `text`, `label` and
+/// `key`. A row that does not parse is kept whole under `row`.
+List<Map<String, String>> outlineElements(List<String> lines) => [
+  for (final line in lines)
+    if (!_overflow.hasMatch(line))
+      switch (_parseRow(line)) {
+        final fields? => {
+          for (final name in _fieldOrder)
+            if (fields[name] case final value?) name: _unquote(value),
+        },
+        null => {'row': line},
+      },
+];
+
+String _unquote(String value) {
+  if (value.length < 2 || !value.startsWith('"') || !value.endsWith('"')) {
+    return value;
+  }
+  return value
+      .substring(1, value.length - 1)
+      .replaceAllMapped(RegExp(r'\\(.)'), (match) => match[1]!);
+}
+
 String _compactRow(String line) {
-  if (line.contains('\r') || line.contains('\n')) return 'row=${_quote(line)}';
   if (_overflow.hasMatch(line)) return line;
+  final fields = _parseRow(line);
+  if (fields == null) return 'row=${_quote(line)}';
+  return [
+    for (final name in _fieldOrder)
+      if (fields.containsKey(name)) '$name=${fields[name]}',
+  ].join(' ');
+}
+
+Map<String, String>? _parseRow(String line) {
+  if (line.contains('\r') || line.contains('\n')) return null;
   final fields = <String, String>{};
   var cursor = 0;
   while (cursor < line.length) {
@@ -20,11 +52,11 @@ String _compactRow(String line) {
       cursor++;
     }
     if (nameStart == cursor || cursor >= line.length || line[cursor] != '=') {
-      return 'row=${_quote(line)}';
+      return null;
     }
     final name = line.substring(nameStart, cursor);
     if (!_fieldOrder.contains(name) || fields.containsKey(name)) {
-      return 'row=${_quote(line)}';
+      return null;
     }
     cursor++;
     final valueStart = cursor;
@@ -43,7 +75,7 @@ String _compactRow(String line) {
           break;
         }
       }
-      if (!closed || escaped) return 'row=${_quote(line)}';
+      if (!closed || escaped) return null;
     } else {
       while (cursor < line.length && line[cursor] != ' ') {
         cursor++;
@@ -51,7 +83,7 @@ String _compactRow(String line) {
     }
     final value = line.substring(valueStart, cursor);
     if (value.isEmpty || (cursor < line.length && line[cursor] != ' ')) {
-      return 'row=${_quote(line)}';
+      return null;
     }
     fields[name] = value;
     while (cursor < line.length && line[cursor] == ' ') {
@@ -59,11 +91,7 @@ String _compactRow(String line) {
     }
   }
 
-  if (fields.isEmpty) return 'row=${_quote(line)}';
-  return [
-    for (final name in _fieldOrder)
-      if (fields.containsKey(name)) '$name=${fields[name]}',
-  ].join(' ');
+  return fields.isEmpty ? null : fields;
 }
 
 bool _isFieldChar(int char) =>

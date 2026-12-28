@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:fanny/src/engine/recorded_step.dart';
 import 'package:fanny/src/engine/ui_driver.dart';
 import 'package:fanny/src/engine/ui_flow_config.dart';
 import 'package:fanny/src/models/flow_definition.dart';
@@ -25,6 +26,65 @@ final class FlowRecorder {
   /// Steps recorded so far by the active session, or 0 when none is running.
   /// Read-only on purpose: the session itself belongs to the launcher.
   static int get activeStepCount => _active?._steps.length ?? 0;
+
+  /// The session that owns the pointer route, or null.
+  static FlowRecorder? get active => _active;
+
+  var _inServiceStep = false;
+  Map<String, dynamic>? _serviceParams;
+
+  /// Starts observing an action issued through `ext.fanny.step`.
+  ///
+  /// The pointer events that action synthesizes are ignored; [endServiceStep]
+  /// records the action itself instead.
+  void beginServiceStep(String action, Map<String, dynamic> params) {
+    _flushTrackedField();
+    _clearGesture();
+    _lastTapAt = null;
+    _lastTapFinder = null;
+    _lastTapStepIndex = null;
+    _inServiceStep = true;
+    _serviceParams = null;
+    if (RecordedStep.stabilizes(action, params)) {
+      UiDriver.onTargetResolved = (element) {
+        UiDriver.onTargetResolved = null;
+        _serviceParams = RecordedStep.stabilize(action, params, element);
+      };
+    }
+  }
+
+  /// Ends [beginServiceStep]. With [record], appends the action and returns
+  /// the recorded step, or null when it was not recorded.
+  Map<String, dynamic>? endServiceStep(
+    String action,
+    Map<String, dynamic> params, {
+    required bool record,
+    List<Map<String, dynamic>> expect = const [],
+  }) {
+    UiDriver.onTargetResolved = null;
+    _inServiceStep = false;
+    final stabilized = _serviceParams;
+    _serviceParams = null;
+    if (!record || !identical(_active, this)) return null;
+    if (RecordedStep.rejection(action, params) != null) return null;
+    if (_steps.length >= maxSteps) {
+      _refreshLabel(message: 'Recording full');
+      return null;
+    }
+    final recorded = stabilized ?? RecordedStep.normalize(action, params);
+    _stepSerial += 1;
+    final step = <String, dynamic>{
+      'id': '${RecordedStep.prefixFor(action)}_$_stepSerial',
+      'name': RecordedStep.nameFor(action, recorded),
+      'action': action,
+      if (recorded.isNotEmpty) 'params': recorded,
+      if (expect.isNotEmpty) 'expect': expect,
+    };
+    _steps.add(step);
+    stepCount.value = _steps.length;
+    _refreshLabel();
+    return step;
+  }
 
   final ValueNotifier<int> stepCount = ValueNotifier<int>(0);
   final ValueNotifier<String> chipLabel = ValueNotifier<String>(
@@ -119,6 +179,7 @@ final class FlowRecorder {
   }
 
   void _onPointer(PointerEvent event) {
+    if (_inServiceStep) return;
     try {
       _handlePointer(event);
     } catch (_) {
