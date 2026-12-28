@@ -14,6 +14,9 @@
   extract names); JSON, JUnit, Cucumber, failure reports, curl copies and
   exports replace them — including URL-encoded and base64 forms — with
   `***`.
+- Versioned flow format in `spec/`: optional top-level `"fannyFlow": "1.0"`
+  (unsupported majors are rejected, newer minors warn), a key inventory,
+  and a JSON Schema at `spec/schema/1.0.json`.
 
 ## 1.8.0
 

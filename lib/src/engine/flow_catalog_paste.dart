@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fanny/src/engine/fanny_flow_format.dart';
 import 'package:fanny/src/engine/flow_catalog_lint.dart';
 import 'package:fanny/src/engine/flow_handler_registry.dart';
 import 'package:fanny/src/models/flow_definition.dart';
@@ -74,12 +75,23 @@ abstract final class FlowCatalogPaste {
         'Expected a catalog object with a flows array',
       );
     }
+    final format = FannyFlowFormat.of(decoded);
+    if (format.error case final problem?) {
+      return FlowCatalogPasteError(problem);
+    }
     final flowsRaw = decoded['flows'];
     if (flowsRaw is! List) {
       return FlowCatalogPasteError('Catalog must include a flows array');
     }
     if (flowsRaw.isEmpty) {
-      if (allowEmpty) return FlowCatalogPasteOk(const []);
+      if (allowEmpty) {
+        return FlowCatalogPasteOk(
+          const [],
+          issues: format.warning == null
+              ? const []
+              : FlowCatalogLint.run({'pasted catalog': decoded}),
+        );
+      }
       return FlowCatalogPasteError('flows array is empty');
     }
 

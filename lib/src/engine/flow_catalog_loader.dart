@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'package:fanny/src/engine/fanny_assets.dart';
+import 'package:fanny/src/engine/fanny_flow_format.dart';
 import 'package:fanny/src/engine/flow_catalog.dart';
 import 'package:fanny/src/engine/flow_catalog_paste.dart';
 import 'package:fanny/src/engine/flow_handler_registry.dart';
@@ -140,6 +141,7 @@ abstract final class FlowCatalogLoader {
     final sources = <String, String>{};
     final assetEntries = <({FlowDefinition flow, String asset, int index})>[];
     final skipped = <String>[];
+    final warnings = <String>[];
 
     for (final result in reads) {
       final key = result.key;
@@ -159,10 +161,18 @@ abstract final class FlowCatalogLoader {
           skipped.add('$key is not a JSON object');
           continue;
         }
+        final format = FannyFlowFormat.of(decoded);
+        if (format.error case final problem?) {
+          skipped.add('$key: $problem');
+          continue;
+        }
         final raw = decoded['flows'];
         if (raw is! List) {
           skipped.add('$key has no "flows" array');
           continue;
+        }
+        if (format.warning case final warning?) {
+          warnings.add('$key: $warning');
         }
         for (var flowIndex = 0; flowIndex < raw.length; flowIndex++) {
           final entry = raw[flowIndex];
@@ -193,13 +203,16 @@ abstract final class FlowCatalogLoader {
       }
     }
 
+    final notices = [
+      if (skipped.isNotEmpty)
+        'Skipped ${skipped.length} of ${keyList.length} catalogs: '
+            '${skipped.join('; ')}',
+      ...warnings,
+    ];
     return FlowCatalogLoad(
       flows: flows,
       sourceById: sources,
-      notice: skipped.isEmpty
-          ? null
-          : 'Skipped ${skipped.length} of ${keyList.length} catalogs: '
-                '${skipped.join('; ')}',
+      notice: notices.isEmpty ? null : notices.join('\n'),
     );
   }
 
@@ -240,9 +253,21 @@ abstract final class FlowCatalogLoader {
           sourceById: assetSources,
           notice: message,
         );
-      case FlowCatalogPasteOk(:final flows):
+      case FlowCatalogPasteOk(:final flows, :final issues):
+        final warnings = [
+          for (final issue in issues)
+            if (issue.rule == 'newer-format') issue.message,
+        ];
+        final notice = warnings.isEmpty
+            ? null
+            : '${FannyAssets.extraCatalogLabel} catalog: '
+                  '${warnings.join(' ')}';
         if (flows.isEmpty) {
-          return FlowCatalogLoad(flows: fromAssets, sourceById: assetSources);
+          return FlowCatalogLoad(
+            flows: fromAssets,
+            sourceById: assetSources,
+            notice: notice,
+          );
         }
         final byId = <String, FlowDefinition>{
           for (final flow in fromAssets) flow.id: flow,
@@ -257,6 +282,7 @@ abstract final class FlowCatalogLoader {
             ...assetSources,
             for (final flow in flows) flow.id: FannyAssets.extraCatalogLabel,
           },
+          notice: notice,
         );
     }
   }
