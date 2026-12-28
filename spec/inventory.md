@@ -56,7 +56,7 @@ Every key a flow catalog accepts in format 1.0.
 
 | Key | Portability | Meaning |
 | --- | --- | --- |
-| `text` | Portable | Visible text to find, or the text `ui.enterText` types. |
+| `text` | Portable | Finder text, or for `ui.enterText` the string to type (not a finder). |
 | `key` | Flutter-specific | Flutter `ValueKey` value. |
 | `type` | Flutter-specific | Widget type registered by the host. |
 | `icon` | Flutter-specific | Icon name resolved by the host. |
@@ -75,7 +75,7 @@ Every key a flow catalog accepts in format 1.0.
 | `visible` | Portable | Require the element to be visible. |
 | `ignoreCase` | Portable | Case-insensitive text match. |
 | `exactText` | Portable | Whole-string text match. |
-| `timeoutSeconds` | Portable | How long to wait for the element. |
+| `timeoutSeconds` | Portable | How long to wait for the element (fractional seconds allowed). |
 | `unique` | Portable | Fail unless exactly one element matches. |
 | `force` | Flutter-specific | Skip the Flutter hit-test check for covered targets. |
 | `index` | Portable | Which match to use. |

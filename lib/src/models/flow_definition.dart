@@ -274,6 +274,7 @@ final class FlowStepWhen {
     this.skipGroup = false,
 
     /// Seconds to wait for the condition (0 = current frame only).
+    /// Fractional values are allowed (e.g. `0.2`).
     this.timeoutSeconds = 0,
   });
 
@@ -281,7 +282,7 @@ final class FlowStepWhen {
   final Map<String, dynamic>? visible;
   final Map<String, dynamic>? notVisible;
   final bool skipGroup;
-  final int timeoutSeconds;
+  final num timeoutSeconds;
 
   /// True when [platforms] is null/empty or contains [platformId].
   bool matchesPlatform(String platformId) {
@@ -308,7 +309,7 @@ final class FlowStepWhen {
     Object? visible = _unset,
     Object? notVisible = _unset,
     bool? skipGroup,
-    int? timeoutSeconds,
+    num? timeoutSeconds,
   }) {
     return FlowStepWhen(
       platforms: identical(platforms, _unset)
@@ -358,7 +359,7 @@ extension FlowStepWhenJson on FlowStepWhen {
           ? Map<String, dynamic>.from(notVisible)
           : null,
       skipGroup: json['skipGroup'] as bool? ?? false,
-      timeoutSeconds: (json['timeoutSeconds'] as num?)?.toInt() ?? 0,
+      timeoutSeconds: (json['timeoutSeconds'] as num?) ?? 0,
     );
   }
 

@@ -41,11 +41,15 @@ Before any flow runs:
 | `description` | no | `""` | Human description |
 | `domain` | no | `"general"` | Feature grouping |
 | `layer` | no | `"mw"` | `"ui"` or `"mw"` |
-| `mutates` | no | `false` | Whether the flow changes data |
+| `mutates` | no | `false` | Flow-level metadata: whether the flow changes data |
 | `excludeFromRunAll` | no | `false` | Omit from batch runs |
 | `hidden` | no | `false` | Fragment only reachable via `ui.runFlow` |
 | `tags` | no | `[]` | Labels; a filter keeps flows that carry **every** listed tag |
 | `extensions` | no | | Platform namespaces |
+
+`mutates` is **metadata only**. A runner MAY ask a person to confirm before
+running a mutating flow; that prompt is optional, per runtime, and is
+**separate** from the explicit `ui.confirm` action.
 
 ## Flow lifecycle
 
@@ -55,21 +59,28 @@ Before any flow runs:
 2. **Run** steps from index `0` in order, unless a gate skips ahead.
 3. Each step produces one recorded outcome: `success`, `failed`, `blocked`,
    `skipped`, or `flaky`.
-4. After a `failed` or `blocked` step, the run **stops** unless that step
-   has `continueOnFail: true`. Remaining non-`alwaysRun` steps are then
-   marked `skipped` (or left unrun, depending on the host UI); every
-   `alwaysRun` step still executes.
-5. After an external stop, the same `alwaysRun` drain applies.
-6. The flow **completes** when every step has a recorded outcome and no
+4. After a `failed` or `blocked` step, the run **MUST** stop unless that
+   step has `continueOnFail: true`. Remaining non-`alwaysRun` steps are then
+   marked `skipped`; every `alwaysRun` step still executes (see
+   [Stop and alwaysRun](#stop-and-alwaysrun)).
+5. After an external stop or cancel, the same `alwaysRun` drain applies.
+6. With `continueOnFail: true`, a `failed` or `blocked` step does **not**
+   fail the flow: the run MAY end `pass` while the report still counts every
+   `failed` and `blocked` step.
+7. A step that is `blocked` by a failed `require` **without**
+   `continueOnFail` **MUST** fail the flow.
+8. The flow **completes** when every step has a recorded outcome and no
    unhandled failure stopped it.
 
 ### Step execution order (one attempt)
 
-1. Evaluate `require`. A failing rule records `blocked` and stops or
-   continues per `continueOnFail`.
+1. Evaluate `require` **before** `when` and the action. A failing rule
+   records `blocked`, does **not** run the action, and is **not** retried by
+   `retry`. The run then stops or continues per `continueOnFail`.
 2. Evaluate `when`. If the gate fails, record `skipped` and optionally skip
    the rest of the `group` (see [When](#when)).
-3. Resolve `$` tokens in `params` (and in `when` / `repeat` finders).
+3. Resolve `$` tokens in `params` (and in `when` / `repeat` finders that
+   still need resolution at this point).
 4. Enforce the step deadline (see [Timeouts](#timeouts)).
 5. Run the action, honouring `repeat` (see [Repeat](#repeat)).
 6. Apply `extract` into flow vars.
@@ -81,9 +92,20 @@ Before any flow runs:
 ### Retry
 
 `retry` is the number of **extra** attempts after the first failure
-(default `0`). Attempts stop when one succeeds or `continueOnFail` is set.
-Only the last attempt is kept in the run's step list; a success after a
-failed attempt is `flaky`.
+(default `0`). Attempts stop when one succeeds. `continueOnFail: true`
+**MUST** disable `retry` for that step (the first `failed` / `blocked`
+outcome is kept and the run continues). A `blocked` `require` failure is
+never retried, even when `retry` is set. Only the last attempt is kept in
+the run's step list; a success after a failed attempt is `flaky`.
+
+### Stop and alwaysRun
+
+A runner **MUST** check for stop/cancel before each step. Stop/cancel
+**MAY** also interrupt an in-flight UI wait or action; that interrupted
+step is marked `skipped`. Remaining `alwaysRun: true` steps then run in
+order (still evaluating `require` and `when`). Failures inside those
+cleanup steps are recorded on the step and **MUST NOT** cancel the rest of
+the drain. All other remaining steps are marked `skipped`.
 
 ## Step
 
@@ -99,7 +121,7 @@ failed attempt is `flaky`.
 | `continueOnFail` | no | `false` | Continue after `failed` / `blocked` |
 | `alwaysRun` | no | `false` | Run after stop / hard abort |
 | `retry` | no | `0` | Extra attempts after failure |
-| `timeoutSeconds` | no | none | Step deadline |
+| `timeoutSeconds` | no | none | Step deadline (fractional seconds allowed) |
 | `group` | no | | Name used by `when.skipGroup` |
 | `when` | no | | Gate |
 | `repeat` | no | | Repeat the action |
@@ -115,17 +137,17 @@ failed attempt is `flaky`.
 | `ui.tap` | Activate the matched element |
 | `ui.doubleTap` | Activate the matched element twice |
 | `ui.longPress` | Press and hold the matched element (`holdMs` optional) |
-| `ui.enterText` | Set the text of the matched field to `params.text` |
+| `ui.enterText` | Type `params.text` into the matched field. `params.text` is the text to type, **not** a finder; the target element is given by the other finder fields |
 | `ui.waitFor` | Wait until a match exists (and meets `visible` / `enabled`) |
 | `ui.waitUntilGone` | Wait until no match remains |
 | `ui.readText` | Read text under the match (`textIndex` selects among several) |
 | `ui.scrollUntilVisible` | Scroll until the match is visible (`direction` optional) |
-| `ui.swipe` | Swipe in `direction` (`up` / `down` / `left` / `right`; missing or unknown → `down`) |
+| `ui.swipe` | Swipe in `direction` (`up` / `down` / `left` / `right`; missing or unknown → `down`). Scrolls the nearest scrollable ancestor/container of the target, or the viewport/window when there is none (exact mechanics per runtime) |
 | `ui.confirm` | Ask the person Yes/No (`message` required). No fails the step |
 | `ui.ask` | Ask the person for text (`message` required). Result includes `value` |
 | `ui.hideKeyboard` | Dismiss the on-screen keyboard |
 | `ui.back` | Navigate back one level |
-| `ui.screenshot` | Capture a named image (`name` required) |
+| `ui.screenshot` | Capture a named image (`name` required). When the host offers no way to capture the screen, the step result status **MUST** be `unsupported` |
 | `ui.auditA11y` | Run accessibility checks |
 | `ui.runFlow` | Inline another flow (expand-time; see below) |
 
@@ -161,7 +183,7 @@ neither `true` nor `false`.
 | `visible` | | When `true`, require the element to be visible |
 | `ignoreCase` | `false` | Case-insensitive text / label compare |
 | `exactText` | `false` | Whole-string text match |
-| `timeoutSeconds` | runner default | How long to wait for a match |
+| `timeoutSeconds` | runner default | How long to wait for a match (fractional seconds allowed) |
 | `unique` | `false` | Fail unless exactly one match |
 | `index` | | Which match to use when several qualify (0-based) |
 | `below` / `above` | | Spatial relation to another finder |
@@ -179,6 +201,19 @@ neither `true` nor `false`.
 
 A wait (`ui.waitFor`, finder-driven actions) polls until success or
 `timeoutSeconds` elapses, then fails with a message that names the finder.
+
+### Visibility
+
+Whether an element is **visible** is runtime-defined. Every runner **MUST**
+treat an element as visible only when at least all of the following hold:
+
+1. It is rendered in the current tree.
+2. It has a non-zero size.
+3. It is not hidden (for example off-stage, zero opacity, or otherwise
+   suppressed by the host platform).
+
+A runtime MAY apply stricter rules (on-screen bounds, hit-testability, and
+so on).
 
 ## Variables and interpolation
 
@@ -262,18 +297,26 @@ A `require` `path` must be one whole `$vars` or `$steps[N]` token. An
 
 ## When
 
-All listed conditions are AND. Exactly one of `visible` / `notVisible` may
-be set. At least one of `platform`, `visible`, or `notVisible` is required.
+`when.visible`, `when.notVisible`, and `repeat.whileVisible` depend on the
+UI runtime. All listed conditions are AND. `visible` and `notVisible` are
+mutually exclusive: exactly one of them MAY be set, never both. At least
+one of `platform`, `visible`, or `notVisible` is required.
 
 | Field | Meaning |
 | --- | --- |
 | `platform` | Run only on these platforms (`ios`, `android`, `web`, `macos`, `windows`, `linux`) |
 | `visible` | Finder that must be visible |
 | `notVisible` | Finder that must not be visible |
-| `timeoutSeconds` | Wait budget for the finder (0 = current frame) |
+| `timeoutSeconds` | Wait budget for the finder (default `0` = current frame; fractional seconds allowed) |
 | `skipGroup` | When the gate fails, also skip later steps that share `group` |
 
-A failed gate records `skipped` and does not run the action.
+Evaluation order:
+
+1. Check `platform` first (no UI wait).
+2. Then check `visible` / `notVisible` against the UI, honouring
+   `timeoutSeconds`.
+
+An unmet gate records `skipped` and does not run the action.
 
 ## Repeat
 
@@ -283,7 +326,14 @@ Exactly one of `times` or `whileVisible` is required.
 | --- | --- |
 | `times` | Run the action this many times (≥ 1) |
 | `whileVisible` | Keep running while this finder is visible |
-| `max` | Cap for `whileVisible` (default 20) |
+| `max` | Cap for `whileVisible` (default `20`) |
+
+For `whileVisible`:
+
+1. Interpolate the finder **once** before the loop.
+2. Check visibility **before each** iteration, without waiting.
+3. `max` defaults to `20`. Reaching `max` is **not** an error.
+4. Zero iterations are allowed when the finder is already not visible.
 
 The step result includes `iterations`. `ui.runFlow` must not carry `repeat`.
 
@@ -307,6 +357,11 @@ The step result includes `iterations`. `ui.runFlow` must not carry `repeat`.
 | Finder `timeoutSeconds` | Waiting for a match |
 | `when.timeoutSeconds` | Waiting for a when finder |
 
+Timeout fields that take seconds **MUST** accept fractional values (for
+example `0.2`). Runners **MUST NOT** truncate fractions to whole seconds
+when converting to a duration (convert via milliseconds, e.g. round
+`seconds * 1000`).
+
 `ui.confirm` and `ui.ask` have no step deadline. A deadline that elapses
 fails the step and names the budget; the handler may still finish in the
 background.
@@ -315,9 +370,12 @@ background.
 
 - **blocked**: a `require` rule failed before the action.
 - **failed**: the action threw, timed out, or an `expect` rule failed.
-- **skipped**: `when` failed, or the step was left unrun after a stop /
-  skip-group / earlier hard failure.
+- **skipped**: `when` failed, the step was interrupted by stop/cancel, or
+  the step was left unrun after a stop / skip-group / earlier hard failure.
 - **flaky**: succeeded only after a `retry` attempt.
+
+Reports **MUST** count every `failed` and `blocked` step even when
+`continueOnFail` lets the flow end `pass`.
 
 Failure messages should name the step, the rule or finder, and the value
 observed when practical.

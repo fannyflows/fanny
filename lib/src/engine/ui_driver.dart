@@ -1198,11 +1198,11 @@ class UiDriver {
   /// True when [finder] is (or is not) visible, respecting [timeoutSeconds].
   ///
   /// Used by step `when` gates and `repeat.whileVisible`. Timeout 0 checks
-  /// the current frame only.
+  /// the current frame only. Fractional seconds are honoured (e.g. `0.2`).
   static Future<bool> probe({
     required Map<String, dynamic> finder,
     required bool expectVisible,
-    int timeoutSeconds = 0,
+    num timeoutSeconds = 0,
   }) async {
     var params = UiTextResolver.resolveParams(finder);
     params = {
@@ -1217,7 +1217,7 @@ class UiDriver {
       return expectVisible ? visible : !visible;
     }
 
-    final timeout = Duration(seconds: timeoutSeconds);
+    final timeout = Duration(milliseconds: (timeoutSeconds * 1000).round());
     final deadline = DateTime.now().add(timeout);
     while (true) {
       _throwIfStopped();
@@ -1272,7 +1272,7 @@ class UiDriver {
         if (DateTime.now().isAfter(deadline)) {
           final leftover = _findAll(params).where(_isOnStage).toList();
           throw TimeoutException(
-            'Timed out after ${timeout.inSeconds}s waiting for '
+            'Timed out after ${_formatTimeoutSeconds(timeout)}s waiting for '
             '${_describeMatch(params)} to disappear'
             '${_formatRejected(leftover)}',
             timeout,
@@ -2106,12 +2106,19 @@ class UiDriver {
         ? _scopeMissPart(params)
         : '';
     final enteredPart = _enteredFieldTimeoutHint(params, existsCount);
-    return 'Timed out after ${timeout.inSeconds}s waiting for '
+    return 'Timed out after ${_formatTimeoutSeconds(timeout)}s waiting for '
         '${_describeMatch(params)} '
         '(exists=$existsCount, visible=$visibleCount, needed $needed '
         'index $index, nearMiss=$reason$winnerPart$chainPart)$scopePart'
         '$enteredPart'
         '${_formatRejected(rejected)}';
+  }
+
+  static String _formatTimeoutSeconds(Duration timeout) {
+    final seconds = timeout.inMilliseconds / 1000;
+    return seconds == seconds.roundToDouble()
+        ? '${seconds.round()}'
+        : '$seconds';
   }
 
   static String _enteredFieldTimeoutHint(
@@ -3888,7 +3895,7 @@ class UiDriver {
   static Duration _occlusionWait(Map<String, dynamic> params) {
     final seconds = params['timeoutSeconds'];
     if (seconds is num && seconds > 0) {
-      return Duration(seconds: seconds.toInt());
+      return Duration(milliseconds: (seconds * 1000).round());
     }
     return UiFlowConfig.stepTimeout ?? const Duration(seconds: 5);
   }
@@ -4066,7 +4073,7 @@ class UiDriver {
   static Duration _timeoutFrom(Map<String, dynamic> params) {
     final seconds = params['timeoutSeconds'];
     if (seconds is num) {
-      return Duration(seconds: seconds.toInt());
+      return Duration(milliseconds: (seconds * 1000).round());
     }
     return UiFlowConfig.waitTimeout;
   }
