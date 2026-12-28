@@ -15,10 +15,10 @@ registerFannyServiceExtensions(); // ext.fanny.* on the Dart VM Service
 | --- | --- | --- |
 | `ext.fanny.ping` | — | Protocol, loaded flows, registered actions and what they take, whether a run is in progress |
 | `ext.fanny.outline` | — | The live screen as finder-ready rows — the same ones **Copy screen outline** copies |
-| `ext.fanny.catalog` | — | Every flow with `hidden`, `mutates` and `excludeFromRunAll` |
+| `ext.fanny.catalog` | — | Every flow with `hidden`, `mutates`, `excludeFromRunAll` and `tags` |
 | `ext.fanny.step` | `action`, `params` | One action against the live tree, no flow and no HUD. A miss answers with the outline |
 | `ext.fanny.run` | `flowId` or `json`, `confirm` | Starts a flow (a `json` catalog is linted first) and returns; it does not block |
-| `ext.fanny.runAll` | `only`, `confirm` | Starts the catalog the way **Run All** does, and returns; it does not block |
+| `ext.fanny.runAll` | `only`, `tag`, `confirm` | Starts the catalog the way **Run All** does, and returns; it does not block |
 | `ext.fanny.report` | `format`, `flowId` | The last run as `json`, `junit`, `failure` or `cucumber`, or the whole batch as `batch` |
 | `ext.fanny.close` | — | Takes the HUD down, the way its **Close** button does, archiving the run |
 | `ext.fanny.shot` | — | A PNG of the live frame |
@@ -89,7 +89,8 @@ Two things worth knowing before you wire it:
 every flow that is neither `hidden` nor `excludeFromRunAll` — through the same
 launcher, so each flow starts from Home with the HUD over the app. Name a
 different set with `only=a,b,c`: those ids, in that order, including ones the
-default set leaves out.
+default set leaves out. Narrow further with `tag=smoke,p0`: only flows that
+carry every listed tag remain.
 
 Poll it with `report` and `format=batch`, which is the one answer that
 describes the batch rather than a flow:

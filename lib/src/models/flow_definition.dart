@@ -24,6 +24,9 @@ final class FlowDefinition {
 
     /// Hidden from the list and Run All; still resolvable via ui.runFlow.
     this.hidden = false,
+
+    /// Optional labels for CI filters (`smoke`, `p0`, `quarantine`, …).
+    this.tags = const [],
     required this.steps,
   });
 
@@ -35,7 +38,15 @@ final class FlowDefinition {
   final bool mutates;
   final bool excludeFromRunAll;
   final bool hidden;
+  final List<String> tags;
   final List<FlowStep> steps;
+
+  /// True when every entry in [required] is present in [tags].
+  bool hasAllTags(Iterable<String> required) {
+    if (required.isEmpty) return true;
+    final have = tags.toSet();
+    return required.every(have.contains);
+  }
 
   FlowDefinition copyWith({
     String? id,
@@ -46,6 +57,7 @@ final class FlowDefinition {
     bool? mutates,
     bool? excludeFromRunAll,
     bool? hidden,
+    List<String>? tags,
     List<FlowStep>? steps,
   }) {
     return FlowDefinition(
@@ -57,6 +69,7 @@ final class FlowDefinition {
       mutates: mutates ?? this.mutates,
       excludeFromRunAll: excludeFromRunAll ?? this.excludeFromRunAll,
       hidden: hidden ?? this.hidden,
+      tags: tags ?? this.tags,
       steps: steps ?? this.steps,
     );
   }
@@ -73,6 +86,7 @@ final class FlowDefinition {
             other.mutates == mutates &&
             other.excludeFromRunAll == excludeFromRunAll &&
             other.hidden == hidden &&
+            listEquals(other.tags, tags) &&
             listEquals(other.steps, steps);
   }
 
@@ -86,6 +100,7 @@ final class FlowDefinition {
     mutates,
     excludeFromRunAll,
     hidden,
+    Object.hashAll(tags),
     Object.hashAll(steps),
   );
 }
@@ -105,10 +120,22 @@ extension FlowDefinitionJson on FlowDefinition {
       mutates: json['mutates'] as bool? ?? false,
       excludeFromRunAll: json['excludeFromRunAll'] as bool? ?? false,
       hidden: json['hidden'] as bool? ?? false,
+      tags: _tagsFromJson(json['tags']),
       steps: (json['steps'] as List<dynamic>)
           .map((s) => FlowStepJson.fromJson(s as Map<String, dynamic>))
           .toList(),
     );
+  }
+
+  static List<String> _tagsFromJson(Object? raw) {
+    if (raw == null) return const [];
+    if (raw is! List) {
+      throw const FormatException('tags must be a list of strings');
+    }
+    return [
+      for (final entry in raw)
+        if (entry is String && entry.trim().isNotEmpty) entry.trim(),
+    ];
   }
 }
 

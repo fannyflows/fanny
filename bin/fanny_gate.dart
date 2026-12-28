@@ -95,6 +95,7 @@ $hostImports
 ///
 /// Environment variables:
 /// - `FANNY_GATE_ONLY=smoke,sign_in`: narrow to a comma-separated list of ids.
+/// - `FANNY_GATE_TAGS=smoke,p0`: keep flows that carry every listed tag.
 /// - `FANNY_GATE_SHARD=1/4`: run shard `i` of `n` (1-based, round-robin on the
 ///   sorted list).
 /// - `FANNY_GATE_QUARANTINE=id1,id2`: run these flows and report them, without
@@ -107,10 +108,12 @@ List<FlowDefinition> _runnable(
   bool applyShard = true,
 }) {
   final only = _csvEnv('FANNY_GATE_ONLY');
+  final tags = _csvEnv('FANNY_GATE_TAGS');
   final selected = [
     for (final flow in flows)
       if (!flow.hidden && !flow.excludeFromRunAll)
-        if (only.isEmpty || only.contains(flow.id)) flow,
+        if (only.isEmpty || only.contains(flow.id))
+          if (flow.hasAllTags(tags)) flow,
   ]..sort((a, b) => a.id.compareTo(b.id));
   if (!applyShard) return selected;
   final shard = _parseShard(Platform.environment['FANNY_GATE_SHARD']);

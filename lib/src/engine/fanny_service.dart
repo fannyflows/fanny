@@ -215,6 +215,7 @@ abstract final class FannyService {
             'hidden': flow.hidden,
             'mutates': flow.mutates,
             'excludeFromRunAll': flow.excludeFromRunAll,
+            if (flow.tags.isNotEmpty) 'tags': flow.tags,
             'steps': flow.steps.length,
             'actions': {for (final step in flow.steps) step.action}.toList(),
           },
@@ -395,8 +396,13 @@ abstract final class FannyService {
         .map((id) => id.trim())
         .where((id) => id.isNotEmpty)
         .toList();
+    final tags = (params['tag'] ?? '')
+        .split(',')
+        .map((tag) => tag.trim())
+        .where((tag) => tag.isNotEmpty)
+        .toSet();
 
-    final List<FlowDefinition> flows;
+    List<FlowDefinition> flows;
     if (only.isEmpty) {
       flows = [
         for (final flow in FlowCatalog.all)
@@ -427,6 +433,16 @@ abstract final class FannyService {
         );
       }
       flows = resolved;
+    }
+
+    if (tags.isNotEmpty) {
+      flows = [for (final flow in flows) if (flow.hasAllTags(tags)) flow];
+      if (flows.isEmpty) {
+        return _fail(
+          'No flow matches tag=${tags.join(',')}. '
+          'Flows need every listed tag.',
+        );
+      }
     }
 
     // Run All behind the button has a person pressing it. Out here it does

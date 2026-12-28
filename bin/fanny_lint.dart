@@ -15,7 +15,7 @@ Future<int> _run(List<String> args) async {
   if (args.contains('-h') || args.contains('--help')) {
     stdout.writeln(
       'Usage: dart run fanny:fanny_lint [dir] [--served dir] '
-      '[--app-actions a,b] [--json]'
+      '[--app-actions a,b] [--tag a,b] [--json]'
       '\n\n'
       '  dir           catalog directory (default: $_defaultDir)\n'
       '  --served      a directory of catalogs you host instead of bundle,\n'
@@ -25,6 +25,8 @@ Future<int> _run(List<String> args) async {
       '  --app-actions comma-separated app.* handlers the host registers.\n'
       '                Given, any other app.* is reported; omitted, every\n'
       '                app.* is accepted.\n'
+      '  --tag         only report issues on flows that carry every listed\n'
+      '                tag (catalog-level issues still report).\n'
       '  --json        one JSON object on stdout, for a tool rather than a\n'
       '                person. Every outcome is JSON, failures included.',
     );
@@ -34,6 +36,7 @@ Future<int> _run(List<String> args) async {
   var dirPath = _defaultDir;
   final asJson = args.contains('--json');
   final appActions = <String>{};
+  final tags = <String>{};
   // Catalogs the app fetches rather than ships. They belong in the same lint
   // run as the bundled ones — one catalog is what the runner ends up with —
   // but not in the pubspec check, which they will never satisfy.
@@ -70,6 +73,22 @@ Future<int> _run(List<String> args) async {
       appActions.addAll(
         arg
             .substring('--app-actions='.length)
+            .split(',')
+            .map((a) => a.trim())
+            .where((a) => a.isNotEmpty),
+      );
+    } else if (arg == '--tag') {
+      if (i + 1 >= args.length) {
+        stderr.writeln('--tag needs a value.');
+        return 2;
+      }
+      tags.addAll(
+        args[++i].split(',').map((a) => a.trim()).where((a) => a.isNotEmpty),
+      );
+    } else if (arg.startsWith('--tag=')) {
+      tags.addAll(
+        arg
+            .substring('--tag='.length)
             .split(',')
             .map((a) => a.trim())
             .where((a) => a.isNotEmpty),
@@ -138,8 +157,19 @@ Future<int> _run(List<String> args) async {
     );
   }
 
-  final errors = issues.where((i) => i.isError).length;
-  final warnings = issues.length - errors;
+  final matchingFlowIds = tags.isEmpty
+      ? null
+      : _flowIdsWithTags(catalogs, tags);
+  final filtered = matchingFlowIds == null
+      ? issues
+      : [
+          for (final issue in issues)
+            if (issue.flowId == null || matchingFlowIds.contains(issue.flowId))
+              issue,
+        ];
+
+  final errors = filtered.where((i) => i.isError).length;
+  final warnings = filtered.length - errors;
 
   if (asJson) {
     stdout.writeln(
@@ -148,20 +178,48 @@ Future<int> _run(List<String> args) async {
         'checked': files.length,
         'errors': errors,
         'warnings': warnings,
-        'issues': [for (final issue in issues) issue.toJson()],
+        if (tags.isNotEmpty) 'tag': tags.toList()..sort(),
+        'issues': [for (final issue in filtered) issue.toJson()],
       }),
     );
     return errors > 0 ? 1 : 0;
   }
 
-  for (final issue in issues) {
+  for (final issue in filtered) {
     stdout.writeln('${issue.isError ? 'error ' : 'warn  '} ${issue.format()}');
   }
   stdout.writeln(
     '\n${files.length} catalog(s) checked: $errors error(s), '
-    '$warnings warning(s).',
+    '$warnings warning(s)'
+    '${tags.isEmpty ? '' : ' (tag=${tags.join(',')})'}.',
   );
   return errors > 0 ? 1 : 0;
+}
+
+/// Flow ids that carry every entry in [requiredTags].
+Set<String> _flowIdsWithTags(
+  Map<String, Object?> catalogs,
+  Set<String> requiredTags,
+) {
+  final ids = <String>{};
+  for (final raw in catalogs.values) {
+    if (raw is! Map) continue;
+    final flows = raw['flows'];
+    if (flows is! List) continue;
+    for (final entry in flows) {
+      if (entry is! Map) continue;
+      final id = entry['id'];
+      if (id is! String || id.isEmpty) continue;
+      final tags = entry['tags'];
+      final have = <String>{
+        if (tags is List)
+          for (final tag in tags)
+            if (tag is String && tag.trim().isNotEmpty) tag.trim(),
+      };
+      if (requiredTags.every(have.contains)) ids.add(id);
+    }
+  }
+  return ids;
 }
 
 /// Reports a failure that stopped the lint before it ran, on the channel the

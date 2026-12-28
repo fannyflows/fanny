@@ -21,6 +21,9 @@
 
 ### Added
 
+- Optional flow `tags` (schema + lint `invalid-tags`) with `--tag` /
+  `FANNY_GATE_TAGS` / `ext.fanny.runAll tag=` filters that keep flows carrying
+  every listed tag.
 - `fanny_gate` template environment options: `FANNY_GATE_SHARD=i/n`,
   `FANNY_REPORT_DIR` (exports per-flow JSON, `junit.xml`, `cucumber.ndjson`,
   and `batch.json`), and `FANNY_GATE_QUARANTINE`.
