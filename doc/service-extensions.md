@@ -2,8 +2,8 @@
 
 # Let a tool drive the build
 
-The routes above still hand the JSON back for a person to run. Register the
-service surface and a tool can read the screen, try one step, start a flow and
+Fanny's HUD and CI run flows that a person starts. Register the service
+surface and a tool can read the screen, try one step, start a flow and
 collect the report by itself:
 
 ```dart

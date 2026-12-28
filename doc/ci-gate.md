@@ -1,12 +1,10 @@
 # Run your flows in CI
 
-Fanny runs inside your app, and for a long time the honest answer to "can it
-fail a build?" was no. It is yes now, with one caveat worth reading first:
-this runs your flows under `flutter test`, in a widget test, against the real
-widget tree — not on a device. That is the fast gate, the one every pull
-request can afford, and it needs no new Fanny API: the example's whole gate is
-one test file. [On a real device](#on-a-real-device) below is the other half,
-for a nightly run.
+Fanny can fail a build. The fast gate runs your flows under `flutter test`,
+in a widget test, against the real widget tree — not on a device. Every pull
+request can afford it, and it needs no new Fanny API: the example's whole
+gate is one test file. [On a real device](#on-a-real-device) below is the
+other half, for a nightly run.
 
 The example ships it: [`example/test/flow_gate_test.dart`](../example/test/flow_gate_test.dart).
 It runs the same catalog the HUD's **Run All** runs — 18 flows — in about ten

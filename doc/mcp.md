@@ -6,7 +6,7 @@ Some tools put a model in every run: you pay per execution, and the same
 journey can behave differently each time. Fanny uses the agent to
 [author and repair](recording.md) flows, then replays them as plain JSON —
 deterministic, with no model and no per-run cost. Recording and exporting a
-flow from an agent needs **fanny 1.9.0 or later**.
+flow from an agent needs **fanny 1.8.0 or later**.
 
 [**`fanny_mcp`**](../packages/fanny_mcp) is Fanny's companion package. It
 turns the [service surface](service-extensions.md) into a standard
@@ -53,30 +53,41 @@ zero-dependency footprint, and nothing from `fanny_mcp` ships in your build.
    every restart:
    `flutter run --vmservice-out-file=.fanny-vm-uri`. Add `.fanny-vm-uri` to
    your `.gitignore`, because it holds the local VM Service token.
-3. Use Dart **3.8 or newer**. From the repository root, resolve the bridge's
-   dependencies once with `cd packages/fanny_mcp && dart pub get`. Then
-   register the server with your agent. For Copilot in VS Code, put this in
-   `.vscode/mcp.json`:
+3. Use Dart **3.8 or newer**. Install the bridge once, then register it with
+   your agent:
+
+   ```sh
+   dart pub global activate fanny_mcp
+   ```
+
+   For Copilot in VS Code, put this in `.vscode/mcp.json`:
 
    ```json
    {
      "servers": {
        "fanny": {
          "type": "stdio",
-         "command": "dart",
+         "command": "fanny_mcp",
          "args": [
-           "run",
-           "bin/fanny_mcp.dart",
            "--vm-service-uri-file",
-           "${workspaceFolder}/example/.fanny-vm-uri"
-         ],
-         "cwd": "${workspaceFolder}/packages/fanny_mcp"
+           "${workspaceFolder}/.fanny-vm-uri"
+         ]
        }
      }
    }
    ```
 
    Then ask: *"Use `fanny_ping` and tell me which actions and flows the app has."*
+
+   To run the bridge from a local checkout instead of pub.dev:
+
+   ```sh
+   dart pub global activate --source path /path/to/fanny/packages/fanny_mcp
+   ```
+
+   Or, from the repository root, resolve dependencies with
+   `cd packages/fanny_mcp && dart pub get` and point the client at
+   `dart run bin/fanny_mcp.dart` with `cwd` set to `packages/fanny_mcp`.
 
 **Safe by default.** The bridge starts **read-only**: it can inspect, but it
 cannot tap, type or run flows until you add `--allow-mutations`. `fanny_ping`
