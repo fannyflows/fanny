@@ -73,3 +73,22 @@ jobs:
           fail-on-flaky: 'true'
           report-dir: build/fanny-reports
           artifact-name: fanny-gate-reports
+
+  website:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install and build the docs site
+        run: |
+          npm ci
+          npm run build
+      - name: Verify site output
+        run: node scripts/verify-dist.mjs
