@@ -52,11 +52,11 @@ cd example && flutter analyze && flutter test
 
 ### README screenshots and demo GIF
 
-Stills under `doc/images/` and the pub.dev demo GIF at `doc/fanny_demo.gif`
-are produced by tagged Flutter tests (skipped by normal `flutter test`; see
+The stills in `doc/images/` and the demo GIF at `doc/fanny_demo.gif` come
+from tagged Flutter tests. Normal `flutter test` skips them (see
 `dart_test.yaml` and `.github/workflows/ci.yml`).
 
-From the package root (needs the Flutter SDK fonts under
+From the package root (needs Flutter SDK fonts under
 `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts`):
 
 ```bash
@@ -68,28 +68,31 @@ flutter pub get
 flutter test test/screenshots --tags screenshots
 ```
 
-The first command writes PNGs into `doc/images/`. The second overwrites
+The first command writes PNGs into `doc/images/`. The second rebuilds
 `doc/fanny_demo.gif` from a full Demo-pace `guided_tour` run of Field desk
-(kept under 4 MB by lowering fps/colors/scale).
+(kept under 4 MB by lowering fps, colors, and scale).
 
 [`.github/workflows/screenshots.yml`](.github/workflows/screenshots.yml)
-regenerates on `workflow_dispatch` and on pushes to `main` that touch HUD /
-example / harness paths. When outputs change it opens or updates a
+runs on `workflow_dispatch` and on pushes to `main` that touch HUD /
+example / harness paths. When outputs change, it opens or updates a
 `docs/readme-screenshots` pull request.
 
 ### Sync the AI flow prompt mirror
 
-[`doc/ai-flow-prompt.md`](doc/ai-flow-prompt.md) is the authoritative flow
-prompt. After editing it, regenerate the skill copy:
+[`doc/ai-flow-prompt.md`](doc/ai-flow-prompt.md) is the source of truth for
+the flow prompt. After you edit it, refresh the skill copy:
 
 ```bash
 dart run tool/sync_flow_prompt.dart
 ```
 
-That updates [`skills/fanny-flow/reference/flow-rules.md`](skills/fanny-flow/reference/flow-rules.md)
-(and keep [`claude-code-plugin/skills/fanny-flow/reference/flow-rules.md`](claude-code-plugin/skills/fanny-flow/reference/flow-rules.md)
-in sync with it). `test/src/docs/ai_prompt_sync_test.dart` asserts the action
-list matches `fannyUiActions` and that the skill mirror matches the source.
+That updates
+[`skills/fanny-flow/reference/flow-rules.md`](skills/fanny-flow/reference/flow-rules.md).
+Keep
+[`claude-code-plugin/skills/fanny-flow/reference/flow-rules.md`](claude-code-plugin/skills/fanny-flow/reference/flow-rules.md)
+in sync with it.
+`test/src/docs/ai_prompt_sync_test.dart` checks that the action list matches
+`fannyUiActions` and that the skill copy matches the source.
 
 ### Change the published schema URL
 

@@ -2,9 +2,9 @@
 
 # Let a tool drive the build
 
-Fanny's HUD and CI run flows that a person starts. Register the service
-surface and a tool can read the screen, try one step, start a flow and
-collect the report by itself:
+You can start flows from the HUD or CI by hand. Register the service
+surface and a tool can do that work for you: read the screen, try one step,
+start a flow, and collect the report.
 
 ```dart
 registerFannyUiHandlers(FlowHandlerRegistry.instance);

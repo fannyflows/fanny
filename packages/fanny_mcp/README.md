@@ -163,7 +163,7 @@ Install the executable once:
 
 ```sh
 dart pub global activate fanny_mcp
-# or, from a local checkout:
+# or from a local copy:
 dart pub global activate --source path /path/to/fanny/packages/fanny_mcp
 ```
 

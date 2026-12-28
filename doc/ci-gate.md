@@ -1,10 +1,9 @@
 # Run your flows in CI
 
-Fanny can fail a build. The fast gate runs your flows under `flutter test`,
-in a widget test, against the real widget tree — not on a device. Every pull
-request can afford it, and it needs no new Fanny API: the example's whole
-gate is one test file. [On a real device](#on-a-real-device) below is the
-other half, for a nightly run.
+Fanny can fail a build. The fast path runs your flows under `flutter test`
+against the real widget tree — not on a device. It is cheap enough for every
+pull request, and the example ships it as one test file. For a nightly run on
+a real device, see [On a real device](#on-a-real-device).
 
 The example ships it: [`example/test/flow_gate_test.dart`](../example/test/flow_gate_test.dart).
 It runs the same catalog the HUD's **Run All** runs — 18 flows — in about ten
