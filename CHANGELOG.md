@@ -31,6 +31,7 @@
   untrusted data. See the
   [`fanny_mcp` README](https://github.com/lovemydocs/fanny/blob/main/packages/fanny_mcp/README.md#outline-diff).
 - The live demo, the flow format schema, and both package homepages are at [fannyflows.dev](https://fannyflows.dev/).
+- View results can export a finished run as a [step-by-step guide](https://github.com/lovemydocs/fanny/blob/main/doc/reports.md#step-by-step-guide) in Markdown or HTML, with each step screenshot and a highlight on the target widget.
 
 ## 1.8.0
 
