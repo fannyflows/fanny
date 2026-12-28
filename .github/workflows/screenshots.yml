@@ -53,7 +53,7 @@ jobs:
         run: flutter test test/screenshots --tags screenshots
 
       # Org setting "Allow GitHub Actions to create and approve pull requests"
-      # is off for lovemydocs, so GITHUB_TOKEN cannot open a PR. The action
+      # is off for this repository, so GITHUB_TOKEN cannot open a PR. The action
       # still force-pushes docs/readme-screenshots with the new images; treat
       # a blocked create as a warning so regenerate stays green.
       - name: Open or update screenshots PR
