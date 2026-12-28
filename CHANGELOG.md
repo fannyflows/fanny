@@ -13,12 +13,10 @@
   `notEmpty` trimming, non-null `equals` / `notEquals`, and web finder /
   action mapping.
 
-- Docs and website consistency: demo links point at `/demo/`, Flow Format
-  1.0 naming, schema examples use `https://fannyflows.dev/schema/1.0.json`,
-  MCP setup prefers `dart pub global activate fanny_mcp`, CI repair copy
-  matches `--apply-repairs`, maintainer notes moved to `CONTRIBUTING.md`,
-  docs entry at `/docs/`, robots.txt and default share images for Starlight
-  pages, and a reduced-motion still for the landing demo GIF.
+- Docs and site polish: live demo links, Flow Format 1.0 naming, schema URL
+  in examples, clearer MCP setup, optional CI repair wording, docs home at
+  `/docs/`, robots.txt, share images, and a still image when motion is
+  reduced.
 
 ## 1.9.0
 

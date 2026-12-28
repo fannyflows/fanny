@@ -1,8 +1,8 @@
 # Fanny documentation
 
-Guides for installing Fanny, writing and recording flows, driving them from
-MCP or CI, and reading Flow Format 1.0. Start with [Why Fanny](why-fanny.md)
-or the [Quick start](quickstart.md).
+Install Fanny, write flows, run them in CI or with an agent, and read
+Flow Format 1.0. Start with [Why Fanny](why-fanny.md) or the
+[Quick start](quickstart.md).
 
 ## Start here
 
@@ -50,7 +50,7 @@ or the [Quick start](quickstart.md).
 - [`spec/`](../spec/README.md) — Flow Format 1.0 (SPEC, schema, conformance, changelog)
 - [`example/`](../example/) — Field desk, the demo app that wires every host hook
 - [`packages/fanny_mcp`](../packages/fanny_mcp) — MCP companion for coding agents
-- [fanny-web](https://github.com/fannyflows/fanny-web) — web SDK (early development; not on npm yet)
+- [fanny-web](https://github.com/fannyflows/fanny-web) — web SDK (early work; not on npm yet)
 - [`skills/`](../skills) — the skills the package ships
 - [Claude Code plugin](claude-code-plugin.md) — install those skills with `/plugin marketplace add fannyflows/fanny`
 - [`CHANGELOG.md`](../CHANGELOG.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md)
