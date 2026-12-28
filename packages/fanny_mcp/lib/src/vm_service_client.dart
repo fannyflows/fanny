@@ -16,25 +16,36 @@ const _requiredMethods = [
   'recording',
 ];
 
+/// Error from a VM Service URI lookup, connection, or Fanny RPC.
 class VmServiceException implements Exception {
+  /// Creates an exception with a user-facing [message].
   const VmServiceException(this.message, {this.timedOut = false});
 
+  /// Human-readable description of the failure.
   final String message;
+
+  /// Whether the failure was a timeout rather than a hard error.
   final bool timedOut;
 
   @override
   String toString() => message;
 }
 
+/// Source of the Dart VM Service URI used by [FannyVmClient].
 abstract interface class VmServiceUriSource {
+  /// Short label for diagnostics (for example `file` or `uri`).
   String get label;
 
+  /// Returns the current VM Service URI string.
   Future<String> read();
 }
 
+/// [VmServiceUriSource] that always returns a fixed [uri].
 class FixedVmServiceUri implements VmServiceUriSource {
+  /// Uses [uri] on every [read].
   const FixedVmServiceUri(this.uri, {required this.label});
 
+  /// Loopback VM Service URI, including its auth token path.
   final String uri;
 
   @override
@@ -44,9 +55,15 @@ class FixedVmServiceUri implements VmServiceUriSource {
   Future<String> read() async => uri;
 }
 
+/// [VmServiceUriSource] that rereads a URI file on every [read].
+///
+/// Useful with `flutter run --vmservice-out-file=…`, so the bridge survives
+/// app restarts that rotate the URI.
 class FileVmServiceUri implements VmServiceUriSource {
+  /// Reads the URI from [path] whenever the client reconnects.
   const FileVmServiceUri(this.path);
 
+  /// Path to a file whose contents are a single VM Service URI.
   final String path;
 
   @override
@@ -54,7 +71,8 @@ class FileVmServiceUri implements VmServiceUriSource {
 
   @override
   Future<String> read() async {
-    final hint = 'Start the app with `flutter run --vmservice-out-file="$path"`.';
+    final hint =
+        'Start the app with `flutter run --vmservice-out-file="$path"`.';
     try {
       final value = (await File(path).readAsString()).trim();
       if (value.isEmpty) {
@@ -62,9 +80,7 @@ class FileVmServiceUri implements VmServiceUriSource {
       }
       return value;
     } on FileSystemException {
-      throw VmServiceException(
-        'VM Service URI file is unavailable. $hint',
-      );
+      throw VmServiceException('VM Service URI file is unavailable. $hint');
     }
   }
 }
@@ -132,15 +148,27 @@ bool _isLoopback(InternetAddress address) {
       address.rawAddress.last == 1;
 }
 
+/// Client for Fanny's `ext.fanny.*` service extensions over the VM Service.
+///
+/// Reads a loopback URI from [uriSource], verifies the Fanny protocol, then
+/// exposes [call] for each extension method (`ping`, `outline`, `step`, …).
 class FannyVmClient {
+  /// Creates a client that resolves its target from [uriSource].
+  ///
+  /// Pass [isolateId] when the VM has multiple isolates and no unique `main`.
   FannyVmClient({
     required this.uriSource,
     this.isolateId,
     this.rpcTimeout = _rpcTimeout,
   });
 
+  /// Where the client reads the current VM Service URI.
   final VmServiceUriSource uriSource;
+
+  /// Optional isolate id; otherwise the unique `main` isolate is selected.
   final String? isolateId;
+
+  /// Default budget for each RPC when [call] does not pass [timeout].
   final Duration rpcTimeout;
 
   _VmConnection? _connection;
@@ -155,6 +183,10 @@ class FannyVmClient {
     return _features.contains(feature);
   }
 
+  /// Invokes `ext.fanny.[method]` on the selected isolate.
+  ///
+  /// Reconnects when the URI changes unless [sameConnection] is `true`.
+  /// Action methods are never retried if the connection drops mid-call.
   Future<Map<String, Object?>> call(
     String method, {
     Map<String, String> params = const {},
@@ -193,6 +225,7 @@ class FannyVmClient {
     }
   }
 
+  /// Closes the VM Service connection and rejects later [call]s.
   Future<void> close() async {
     _closed = true;
     final connection = _connection;
@@ -235,11 +268,9 @@ class FannyVmClient {
         timeout: _remainingTimeout(timeout, watch),
       );
       final selected = await _selectIsolate(vm);
-      final isolate = await connection.rpc(
-        'getIsolate',
-        {'isolateId': selected},
-        timeout: _remainingTimeout(timeout, watch),
-      );
+      final isolate = await connection.rpc('getIsolate', {
+        'isolateId': selected,
+      }, timeout: _remainingTimeout(timeout, watch));
       if (isolate['id'] != selected) {
         throw const VmServiceException(
           'The VM Service returned a different isolate than requested.',
@@ -458,11 +489,10 @@ class _VmConnection {
     Map<String, String> params, {
     Duration? timeout,
   }) async {
-    final response = await rpc(
-      'ext.fanny.$method',
-      {'isolateId': isolate, ...params},
-      timeout: timeout,
-    );
+    final response = await rpc('ext.fanny.$method', {
+      'isolateId': isolate,
+      ...params,
+    }, timeout: timeout);
     if (response['ok'] is! bool) {
       throw const VmServiceException(
         'Fanny returned an invalid extension response.',
@@ -497,7 +527,9 @@ class _VmConnection {
         completer.complete(result);
       } else {
         completer.completeError(
-          const VmServiceException('The VM Service returned an invalid result.'),
+          const VmServiceException(
+            'The VM Service returned an invalid result.',
+          ),
         );
       }
     } on FormatException {

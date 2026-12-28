@@ -6,6 +6,8 @@
 
 ### Added
 
+- `fanny_mcp` package example, public API dartdoc, and a CI `dart format`
+  check so its pub.dev score can reach 160/160.
 - Official docs and landing site at [fannyflows.dev](https://fannyflows.dev)
   (Astro Starlight), including the open flow-format schema at
   `/schema/1.0.json`.
