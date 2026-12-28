@@ -1,5 +1,7 @@
 ## Unreleased
 
+- README leads with “Explore with AI. Replay without it.” — the agent authors
+  flows; HUD and CI replay them without a model.
 - `fanny_recording` records the agent's `fanny_step` calls and exports them as
   a Fanny flow with `action: "export"`. `fanny_step` accepts `expect` checks.
 - Tools return `structuredContent` with a declared `outputSchema`.
