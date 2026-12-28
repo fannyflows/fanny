@@ -46,8 +46,16 @@ void main() {
     expect(schema[r'$id'], FannyFlowFormat.schemaUrl);
     expect(FannyFlowFormat.schemaUrl, endsWith('/schema/1.0.json'));
     expect(
-      File('.github/workflows/deploy-pages.yml').readAsStringSync(),
-      contains('cp spec/schema/*.json example/build/web/schema/'),
+      File('website/scripts/sync-docs.mjs').readAsStringSync(),
+      contains("const SCHEMA_OUT = path.join(websiteRoot, 'public/schema');"),
+    );
+    expect(
+      File('website/scripts/verify-dist.mjs').readAsStringSync(),
+      contains("'schema/1.0.json'"),
+    );
+    expect(
+      File('.github/workflows/deploy-website.yml').readAsStringSync(),
+      contains('pages deploy website/dist'),
     );
   });
 
