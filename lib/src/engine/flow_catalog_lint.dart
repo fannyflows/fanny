@@ -558,18 +558,20 @@ abstract final class FlowCatalogLint {
         }
       }
 
-      // $vars must already be extracted by an earlier step.
+      // $vars must already be extracted by an earlier step. Host-seeded
+      // secrets such as $vars.password are recorded for obscureText fields
+      // and provided at run time — see fannyHostSeededVars.
       for (final name in _referencesIn(step.interpolated, FlowTokenKind.vars)) {
-        if (!definedVars.contains(name)) {
-          add(
-            'unknown-var',
-            FlowLintSeverity.error,
-            '\$vars.$name is not extracted by any earlier step. Add '
-                '"extract": {"$name": "<result path>"} to the step that '
-                'produces it.',
-            step.id,
-          );
-        }
+        if (definedVars.contains(name)) continue;
+        if (fannyHostSeededVars.contains(name)) continue;
+        add(
+          'unknown-var',
+          FlowLintSeverity.error,
+          '\$vars.$name is not extracted by any earlier step. Add '
+              '"extract": {"$name": "<result path>"} to the step that '
+              'produces it.',
+          step.id,
+        );
       }
 
       if (step.action == fannyRunFlowAction) {

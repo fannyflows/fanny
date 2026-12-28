@@ -45,7 +45,9 @@ final class FlowRecorder {
     _lastTapStepIndex = null;
     _inServiceStep = true;
     _serviceParams = null;
-    if (RecordedStep.stabilizes(action, params)) {
+    // enterText always listens so obscureText can become $vars.password
+    // even when the finder is already a ValueKey (no stabilize rewrite).
+    if (action == 'ui.enterText' || RecordedStep.stabilizes(action, params)) {
       UiDriver.onTargetResolved = (element) {
         UiDriver.onTargetResolved = null;
         _serviceParams = RecordedStep.stabilize(action, params, element);
@@ -422,7 +424,13 @@ final class FlowRecorder {
     if (text.isEmpty) return;
     if (text == tracked.textAtAttach) return;
 
-    final params = <String, dynamic>{...tracked.finder, 'text': text};
+    final recordedText = _isObscured(tracked.element)
+        ? RecordedStep.passwordVar
+        : text;
+    final params = <String, dynamic>{
+      ...tracked.finder,
+      'text': recordedText,
+    };
     // enterText finder is the field; typed string is params.text.
     final nameParams = Map<String, dynamic>.from(tracked.finder);
     _emitStep(
@@ -430,6 +438,11 @@ final class FlowRecorder {
       name: _finderName(nameParams),
       params: params,
     );
+  }
+
+  static bool _isObscured(Element editable) {
+    final widget = editable.widget;
+    return widget is EditableText && widget.obscureText;
   }
 
   void _refreshLabel({String? message}) {

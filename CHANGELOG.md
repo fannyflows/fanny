@@ -7,6 +7,9 @@
   hit-tests it, recentres under a pinned bottom bar / FAB when needed, then
   waits for overlays to clear (or fails naming the covering widget).
   Per-step `"force": true` or `UiFlowConfig.forcePointer` skips the check.
+- Recording writes `"$vars.password"` for `obscureText` fields instead of
+  the typed text. Seed `password` via extract (`ui.ask` or an `app.*`
+  handler); the linter treats `$vars.password` as host-seeded.
 
 ## 1.8.0
 

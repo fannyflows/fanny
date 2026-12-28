@@ -13,6 +13,9 @@ import 'package:fanny/src/engine/ui_text_resolver.dart';
 /// finder carries one literal selector and no `index`, which is the shape
 /// `selectorRepair` can repair later.
 abstract final class RecordedStep {
+  /// Written instead of typed text when the field has `obscureText: true`.
+  static const passwordVar = fannyPasswordVar;
+
   static const _stabilized = {
     'ui.tap',
     'ui.doubleTap',
@@ -91,11 +94,20 @@ abstract final class RecordedStep {
     if (fannyHumanGatedActions.contains(action)) {
       return '$action waits for a person, so it is left out of the flow.';
     }
-    if (_hasToken(params)) {
+    if (_hasDisallowedToken(params)) {
       return 'A param contains a \$ token that a replay would substitute.';
     }
     return null;
   }
+
+  /// Whether [value] holds a `$` token other than [passwordVar].
+  static bool _hasDisallowedToken(Object? value) => switch (value) {
+    final String text =>
+      text != passwordVar && FlowTokenResolver.pattern.hasMatch(text),
+    final Map<dynamic, dynamic> map => map.values.any(_hasDisallowedToken),
+    final List<dynamic> list => list.any(_hasDisallowedToken),
+    _ => false,
+  };
 
   static bool _hasToken(Object? value) => switch (value) {
     final String text => FlowTokenResolver.pattern.hasMatch(text),
@@ -103,6 +115,17 @@ abstract final class RecordedStep {
     final List<dynamic> list => list.any(_hasToken),
     _ => false,
   };
+
+  /// Replaces typed text with [passwordVar] when [target] is obscure.
+  static Map<String, dynamic> maskObscuredEnterText(
+    Map<String, dynamic> params,
+    Element target,
+  ) {
+    final editable = UiDriver.editableFor(target);
+    if (editable == null || !editable.widget.obscureText) return params;
+    if (params['text'] == passwordVar) return params;
+    return {...params, 'text': passwordVar};
+  }
 
   /// Whether [action] names its target with a finder worth rewriting.
   static bool stabilizes(String action, Map<String, dynamic> params) {
@@ -228,8 +251,16 @@ abstract final class RecordedStep {
     Element target,
   ) {
     final original = normalize(action, params);
-    if (!stabilizes(action, params) || !target.mounted) return original;
-    if (UiDriver.finderShapeMatters(target)) return original;
+    if (!stabilizes(action, params) || !target.mounted) {
+      return action == 'ui.enterText'
+          ? maskObscuredEnterText(original, target)
+          : original;
+    }
+    if (UiDriver.finderShapeMatters(target)) {
+      return action == 'ui.enterText'
+          ? maskObscuredEnterText(original, target)
+          : original;
+    }
 
     final isText = action == 'ui.enterText';
     final isScroll = action == 'ui.scrollUntilVisible';
@@ -307,12 +338,16 @@ abstract final class RecordedStep {
     for (final candidate in candidates) {
       if (_hasToken(candidate)) continue;
       final match = uniqueMatch(candidate);
-      if (match != null) return finish(candidate, match)!;
+      if (match != null) {
+        return maskObscuredEnterText(finish(candidate, match)!, target);
+      }
       final kind = candidate.keys.single;
       if (kind == 'label' || kind == 'text') {
         final exact = {...candidate, 'exactText': true};
         final exactMatch = uniqueMatch(exact);
-        if (exactMatch != null) return finish(exact, exactMatch)!;
+        if (exactMatch != null) {
+          return maskObscuredEnterText(finish(exact, exactMatch)!, target);
+        }
       }
     }
 
@@ -324,12 +359,15 @@ abstract final class RecordedStep {
           if (_hasToken(candidate)) continue;
           final scoped = {...candidate, 'withinKey': ancestorKey};
           if (uniqueMatch(scoped) != null) {
-            return _ordered({...kept, ...scoped});
+            return maskObscuredEnterText(
+              _ordered({...kept, ...scoped}),
+              target,
+            );
           }
         }
       }
     }
-    return original;
+    return maskObscuredEnterText(original, target);
   }
 
   static Map<String, dynamic>? _contentSelector(Map<String, dynamic> params) {
