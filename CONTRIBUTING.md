@@ -26,7 +26,7 @@ Things that help a change land:
   unlikely to be merged.
 - **Do not break existing catalogs.** New actions, parameters and finders
   are additive; anything that changes the meaning of an existing flow waits
-  for a major release. See *Versioning and support* in the README.
+  for a major release. See *Versioning and support* in the README (footer).
 - **Teach, do not hardcode.** Host apps describe their own widgets through
   the `UiDriver` hooks. Material-specific behaviour belongs behind a hook,
   not in the driver.
