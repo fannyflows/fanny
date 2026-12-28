@@ -633,7 +633,8 @@ and
 | [Cucumber reports](https://github.com/lovemydocs/fanny/blob/main/doc/reports.md) | Export a run with failure screenshots and the calls each step made, and read it as HTML |
 | [Let a tool drive the build](https://github.com/lovemydocs/fanny/blob/main/doc/service-extensions.md) | The `ext.fanny.*` methods an agent drives |
 | [`fanny_mcp`](https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp) | The MCP companion: agent setup, tools, safety, and eight recipes on the example app |
-| [Run your flows in CI](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md) | Driving the catalog from `flutter test`, and what a gate does not cover |
+| [Run your flows in CI](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md) | Driving the catalog from `flutter test`, GitHub Action, and what a gate does not cover |
+| [CI recipes](https://github.com/lovemydocs/fanny/blob/main/doc/ci-recipes.md) | Drop-in gate snippets with JUnit publishing for GitLab CI, Azure DevOps, Codemagic, and Bitrise |
 
 ## What it does not do
 
