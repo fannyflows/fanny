@@ -1,3 +1,4 @@
+import 'package:fanny/src/engine/fanny_secrets.dart';
 import 'package:fanny/src/engine/flow_token_resolver.dart';
 import 'package:fanny/src/models/step_result.dart';
 
@@ -20,6 +21,7 @@ class FlowExecutionContext {
     for (final entry in result.extracted.entries) {
       if (entry.value != null) {
         vars[entry.key] = entry.value;
+        FannySecrets.considerVar(entry.key, entry.value);
       }
     }
   }

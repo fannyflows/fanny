@@ -10,6 +10,10 @@
 - Recording writes `"$vars.password"` for `obscureText` fields instead of
   the typed text. Seed `password` via extract (`ui.ask` or an `app.*`
   handler); the linter treats `$vars.password` as host-seeded.
+- `FannySecrets`: register secret values (and auto-pick password-like
+  extract names); JSON, JUnit, Cucumber, failure reports, curl copies and
+  exports replace them — including URL-encoded and base64 forms — with
+  `***`.
 
 ## 1.8.0
 

@@ -61,6 +61,9 @@ UiFlowConfig.configure(
 generate NDJSON or consolidated JUnit XML programmatically. Flaky steps in
 JUnit XML carry `<property name="flaky" value="true"/>` and `<flakyFailure>`.
 
+Registered secrets are replaced with `***` in every report and export —
+see [Secret masking](secrets.md).
+
 ## Read the report in a browser
 
 With Node.js 22 or later, run this once in a scratch directory to install

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fanny/src/engine/fanny_named_screenshots.dart';
+import 'package:fanny/src/engine/fanny_secrets.dart';
 import 'package:fanny/src/engine/ui_flow_config.dart';
 import 'package:fanny/src/ui/fanny_palette.dart';
 import 'package:fanny/src/cubit/flow_runner_state.dart';
@@ -360,7 +361,7 @@ class StepCurlSection extends StatelessWidget {
         for (final (index, curl) in curlCommands.indexed)
           StepScrollableCodeBlock(
             title: curlCommands.length > 1 ? 'cURL ($index)' : 'cURL',
-            content: curl,
+            content: FannySecrets.mask(curl),
             onCopy: () => copyStepClipboard(context, curl, 'cURL copied'),
           ),
       ],
@@ -375,7 +376,9 @@ class StepResultSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final json = const JsonEncoder.withIndent('  ').convert(result.rawResult);
+    final json = FannySecrets.mask(
+      const JsonEncoder.withIndent('  ').convert(result.rawResult),
+    );
     return StepScrollableCodeBlock(
       title: 'Result',
       content: json,
@@ -987,7 +990,8 @@ Future<void> exportRunFileToHost(
   final export = UiFlowConfig.exportRunFile;
   if (export == null) return;
   final payload =
-      bytes ?? Uint8List.fromList(utf8.encode(contents ?? ''));
+      bytes ??
+      Uint8List.fromList(utf8.encode(FannySecrets.mask(contents ?? '')));
   var failed = false;
   try {
     await export(fileName, payload);
@@ -1045,7 +1049,7 @@ Future<void> copyStepClipboard(
   String text,
   String message,
 ) async {
-  await Clipboard.setData(ClipboardData(text: text));
+  await Clipboard.setData(ClipboardData(text: FannySecrets.mask(text)));
   if (!context.mounted) return;
   showFannyNotice(
     context,

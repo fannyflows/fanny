@@ -6,6 +6,7 @@ import 'package:fanny/src/models/flow_definition.dart';
 import 'package:fanny/src/models/step_outcome.dart';
 import 'package:fanny/src/models/step_result.dart';
 import 'package:fanny/src/engine/fanny_named_screenshots.dart';
+import 'package:fanny/src/engine/fanny_secrets.dart';
 import 'package:fanny/src/engine/ui_flow_config.dart';
 import 'package:fanny/src/ui/flow_cucumber_report.dart';
 import 'package:fanny/src/ui/flow_failure_report.dart';
@@ -724,7 +725,9 @@ class _Header extends StatelessWidget {
         await exportNamedScreenshotsToHost(context);
       case _ExportAction.curl:
         await Clipboard.setData(
-          ClipboardData(text: curlCommands.join('\n\n')),
+          ClipboardData(
+            text: FannySecrets.mask(curlCommands.join('\n\n')),
+          ),
         );
         if (!context.mounted) return;
         showFannyNotice(
