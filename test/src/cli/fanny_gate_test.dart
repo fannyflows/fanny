@@ -27,6 +27,8 @@ void main() {
       expect(out, contains('FANNY_REPORT_DIR'));
       expect(out, contains('FANNY_GATE_QUARANTINE'));
       expect(out, contains('FANNY_GATE_FAIL_ON_FLAKY'));
+      expect(out, contains('FANNY_GATE_FAIL_ON_REPAIR'));
+      expect(out, contains('selector-repairs.patch'));
       expect(out, contains('FlowJunitReport.forBatch'));
       expect(out, contains('FlowCucumberReport.forBatch'));
       expect(out, contains('FlowBatchReport.forBatch'));

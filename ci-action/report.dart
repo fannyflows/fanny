@@ -55,6 +55,28 @@ class StepProblem {
   final String? selectorRepair;
 }
 
+class SelectorRepairSummary {
+  const SelectorRepairSummary({
+    required this.flowId,
+    required this.flowFile,
+    required this.stepId,
+    required this.stepIndex,
+    required this.finder,
+    required this.previousValue,
+    required this.replacement,
+    this.line,
+  });
+
+  final String flowId;
+  final String flowFile;
+  final String stepId;
+  final int stepIndex;
+  final String finder;
+  final String previousValue;
+  final String replacement;
+  final int? line;
+}
+
 class FlowReportSummary {
   const FlowReportSummary({
     required this.flowId,
@@ -129,6 +151,10 @@ int runCiActionReport(List<String> args) {
 
   final junitFile = File('${reportDir.path}/junit.xml');
   final hasJunit = junitFile.existsSync();
+  final repairsFile = File('${reportDir.path}/selector-repairs.json');
+  final patchFile = File('${reportDir.path}/selector-repairs.patch');
+  final repairs = loadSelectorRepairs(repairsFile);
+  final hasPatch = patchFile.existsSync() && patchFile.lengthSync() > 0;
 
   final flows = loadFlowReports(reportDir, quarantined: quarantined);
   final sources = flowsDirPath.isNotEmpty
@@ -136,12 +162,16 @@ int runCiActionReport(List<String> args) {
       : FlowSourceIndex(flows: const {}, steps: const {});
 
   if (emitAnnotations) {
-    for (final line in buildAnnotations(flows, sources: sources)) {
+    for (final line in buildAnnotations(
+      flows,
+      sources: sources,
+      repairs: repairs,
+    )) {
       stdout.writeln(line);
     }
   }
 
-  if (summaryFile.isNotEmpty && flows.isNotEmpty) {
+  if (summaryFile.isNotEmpty && (flows.isNotEmpty || repairs.isNotEmpty)) {
     final markdown = buildStepSummary(
       flows,
       mode: mode,
@@ -150,6 +180,8 @@ int runCiActionReport(List<String> args) {
       artifactName: artifactName,
       hasHtml: hasHtml,
       hasJunit: hasJunit,
+      repairs: repairs,
+      hasRepairPatch: hasPatch,
     );
     File(summaryFile).writeAsStringSync(
       '$markdown\n',
@@ -165,6 +197,10 @@ int runCiActionReport(List<String> args) {
       ..writeln('passed=$passed')
       ..writeln('failed=$failed')
       ..writeln('flaky=$flaky')
+      ..writeln('repaired-count=${repairs.length}')
+      ..writeln(
+        'repair-patch=${hasPatch ? _posix(patchFile.path) : ''}',
+      )
       ..writeln('html-report=${hasHtml ? _posix(htmlFile.path) : ''}')
       ..writeln('junit-report=${hasJunit ? _posix(junitFile.path) : ''}');
     File(githubOutput).writeAsStringSync(
@@ -174,6 +210,42 @@ int runCiActionReport(List<String> args) {
   }
 
   return 0;
+}
+
+/// Reads `selector-repairs.json` written by the gate or `fanny_ci`.
+List<SelectorRepairSummary> loadSelectorRepairs(File file) {
+  if (!file.existsSync()) return const [];
+  try {
+    final decoded = jsonDecode(file.readAsStringSync());
+    if (decoded is! Map) return const [];
+    final list = decoded['repairs'];
+    if (list is! List) return const [];
+    final out = <SelectorRepairSummary>[];
+    for (final raw in list) {
+      if (raw is! Map) continue;
+      final map = raw.cast<String, Object?>();
+      final flowId = '${map['flowId'] ?? ''}';
+      final flowFile = '${map['flowFile'] ?? ''}';
+      final previous = '${map['previousValue'] ?? ''}';
+      final replacement = '${map['replacement'] ?? ''}';
+      if (flowId.isEmpty || flowFile.isEmpty || replacement.isEmpty) continue;
+      out.add(
+        SelectorRepairSummary(
+          flowId: flowId,
+          flowFile: flowFile,
+          stepId: '${map['stepId'] ?? ''}',
+          stepIndex: (map['stepIndex'] as num?)?.toInt() ?? 0,
+          finder: '${map['finder'] ?? ''}',
+          previousValue: previous,
+          replacement: replacement,
+          line: (map['line'] as num?)?.toInt(),
+        ),
+      );
+    }
+    return out;
+  } on FormatException {
+    return const [];
+  }
 }
 
 /// Scans `*.json` files under [flowsDir] to map flow/step ids to file + line.
@@ -462,6 +534,8 @@ String buildStepSummary(
   String artifactName = '',
   bool hasHtml = false,
   bool hasJunit = false,
+  List<SelectorRepairSummary> repairs = const [],
+  bool hasRepairPatch = false,
 }) {
   final passed = flows.where((f) => f.ok).length;
   final failed = flows.where((f) => !f.ok && !f.quarantined).length;
@@ -547,10 +621,36 @@ String buildStepSummary(
     }
   }
 
+  if (repairs.isNotEmpty) {
+    buf
+      ..writeln()
+      ..writeln('### Selector repairs')
+      ..writeln()
+      ..writeln('| Flow file | Step | Old selector | New selector |')
+      ..writeln('| --- | --- | --- | --- |');
+    for (final repair in repairs) {
+      final stepLabel = repair.stepId.isEmpty
+          ? '${repair.stepIndex}'
+          : '`${_mdEscape(repair.stepId)}`';
+      buf.writeln(
+        '| `${_mdEscape(repair.flowFile)}` | $stepLabel | '
+        '`${_mdEscape(repair.finder)}` `${_mdEscape(repair.previousValue)}` | '
+        '`${_mdEscape(repair.finder)}` `${_mdEscape(repair.replacement)}` |',
+      );
+    }
+    if (hasRepairPatch) {
+      buf
+        ..writeln()
+        ..writeln('Apply with: `git apply selector-repairs.patch`');
+    }
+  }
+
   final files = <String>[
     if (hasHtml) '`cucumber.html`',
     if (hasJunit) '`junit.xml`',
     if (hasHtml) '`cucumber.ndjson`',
+    if (repairs.isNotEmpty) '`selector-repairs.json`',
+    if (hasRepairPatch) '`selector-repairs.patch`',
   ];
   if (artifactName.isNotEmpty || files.isNotEmpty) {
     buf.writeln();
@@ -568,6 +668,7 @@ String buildStepSummary(
 List<String> buildAnnotations(
   List<FlowReportSummary> flows, {
   FlowSourceIndex? sources,
+  List<SelectorRepairSummary> repairs = const [],
 }) {
   final lines = <String>[];
 
@@ -609,6 +710,19 @@ List<String> buildAnnotations(
         ),
       );
     }
+  }
+
+  for (final repair in repairs) {
+    lines.add(
+      _workflowCommand(
+        'notice',
+        title: 'Selector repaired',
+        message:
+            '${repair.flowId} ${repair.finder} '
+            '"${repair.previousValue}" -> "${repair.replacement}"',
+        location: SourceLocation(file: repair.flowFile, line: repair.line),
+      ),
+    );
   }
 
   return lines;

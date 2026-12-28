@@ -35,6 +35,7 @@ export 'src/engine/flow_session_overrides.dart';
 export 'src/engine/json_patch.dart';
 export 'src/engine/selector_repair.dart' show SelectorRepair;
 export 'src/engine/selector_repair_apply.dart';
+export 'src/engine/selector_repair_export.dart';
 export 'src/engine/ui_driver.dart';
 export 'src/engine/ui_flow_config.dart';
 export 'src/engine/ui_text_resolver.dart';

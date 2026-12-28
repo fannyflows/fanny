@@ -49,8 +49,11 @@ import 'package:fanny_example/main.dart';
 /// - `FANNY_GATE_ONLY=smoke,theme_tour`: narrow to listed flow ids.
 /// - `FANNY_GATE_QUARANTINE=id1,id2`: run and report without failing the build.
 /// - `FANNY_GATE_FAIL_ON_FLAKY=1`: fail when a step passes only after retry.
+/// - `FANNY_GATE_FAIL_ON_REPAIR=1`: fail when a failed step suggested a repair.
+/// - `FANNY_GATE_APPLY_REPAIRS=1`: write repaired finders into flow JSON files.
 /// - `FANNY_REPORT_DIR=build/reports`: write per-flow JSON, `junit.xml`,
-///   `cucumber.ndjson`, and `batch.json`.
+///   `cucumber.ndjson`, `batch.json`, and when needed `selector-repairs.json`
+///   / `selector-repairs.patch`.
 
 /// A stand-in for jsonplaceholder.typicode.com.
 ///
@@ -135,6 +138,65 @@ void _writeReports(
     total: total,
   );
   File('${dir.path}/batch.json').writeAsStringSync(batch);
+  _writeSelectorRepairs(dirPath, runs);
+}
+
+/// Writes `selector-repairs.json` and a unified `selector-repairs.patch` when
+/// any failed step carried a `selectorRepair` suggestion. Returns how many
+/// repairs were exported.
+int _writeSelectorRepairs(
+  String dirPath,
+  Map<FlowDefinition, FlowRunnerState> runs,
+) {
+  final reports = <Map<String, dynamic>>[];
+  for (final entry in runs.entries) {
+    final raw = FlowRunReport.forRun(entry.key, entry.value);
+    if (raw == null) continue;
+    final decoded = jsonDecode(raw);
+    if (decoded is Map<String, dynamic>) {
+      reports.add(decoded);
+    } else if (decoded is Map) {
+      reports.add(decoded.cast<String, dynamic>());
+    }
+  }
+  final collected = SelectorRepairExport.collectFromReports(reports);
+  if (collected.isEmpty) return 0;
+
+  final sources = <String, String>{};
+  final usable = <SelectorRepairRecord>[];
+  for (final repair in collected) {
+    if (!sources.containsKey(repair.flowFile)) {
+      final file = File(repair.flowFile);
+      if (!file.existsSync()) {
+        debugPrint(
+          'selector repair skipped: missing ${repair.flowFile}',
+        );
+        continue;
+      }
+      sources[repair.flowFile] = file.readAsStringSync();
+    }
+    usable.add(repair);
+  }
+  if (usable.isEmpty) return 0;
+
+  final updated = SelectorRepairExport.applyAll(
+    repairs: usable,
+    sourcesByPath: sources,
+  );
+  final withLines = SelectorRepairExport.withLines(usable, updated);
+  File('$dirPath/selector-repairs.json').writeAsStringSync(
+    SelectorRepairExport.repairsJson(withLines),
+  );
+  File('$dirPath/selector-repairs.patch').writeAsStringSync(
+    SelectorRepairExport.unifiedPatch(before: sources, after: updated),
+  );
+  if (_envFlag('FANNY_GATE_APPLY_REPAIRS')) {
+    for (final entry in updated.entries) {
+      File(entry.key).writeAsStringSync(entry.value);
+    }
+  }
+  debugPrint('selector repairs: ${withLines.length}');
+  return withLines.length;
 }
 
 /// Drives [cubit] to a terminal state, pumping frames the whole way.
@@ -295,6 +357,7 @@ void main() {
 
   testWidgets('every Run All flow passes', (tester) async {
     final failOnFlaky = _envFlag('FANNY_GATE_FAIL_ON_FLAKY');
+    final failOnRepair = _envFlag('FANNY_GATE_FAIL_ON_REPAIR');
     final quarantine = _csvEnv('FANNY_GATE_QUARANTINE');
     final reportDir = (Platform.environment['FANNY_REPORT_DIR'] ?? '').trim();
     final runnable = _runnable(flows);
@@ -327,10 +390,26 @@ void main() {
       await cubit.close();
     }
 
+    var repairCount = 0;
     if (reportDir.isNotEmpty) {
       _writeReports(reportDir, runs, runnable.length);
+      final patch = File('$reportDir/selector-repairs.json');
+      if (patch.existsSync()) {
+        final decoded = jsonDecode(patch.readAsStringSync());
+        final list = decoded is Map ? decoded['repairs'] : null;
+        repairCount = list is List ? list.length : 0;
+      }
     }
 
     expect(broken, isEmpty, reason: broken.join('\n'));
+    if (failOnRepair) {
+      expect(
+        repairCount,
+        0,
+        reason:
+            'FANNY_GATE_FAIL_ON_REPAIR: $repairCount step(s) suggested a '
+            'selector repair',
+      );
+    }
   }, timeout: const Timeout(Duration(minutes: 6)));
 }

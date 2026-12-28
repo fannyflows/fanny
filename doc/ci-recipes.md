@@ -176,3 +176,65 @@ dart run fanny:fanny_ci \
   --junit \
   --cucumber
 ```
+
+## Selector repairs in CI
+
+When a failed step includes a `selectorRepair` suggestion, the gate and
+`fanny_ci` write two extra files under the report directory:
+
+| File | Contents |
+| --- | --- |
+| `selector-repairs.json` | Flow file, step, old finder → new finder |
+| `selector-repairs.patch` | Unified diff you can apply with `git apply` |
+
+The failed step still fails the run. The patch is the suggested fix for the
+catalog on disk.
+
+### `fanny_ci` flags
+
+| Flag | |
+| --- | --- |
+| `--repair-patch <path>` | Write the unified diff here (default `<report-dir>/selector-repairs.patch`) |
+| `--apply-repairs` | Write the repaired finders into the flow JSON files |
+| `--fail-on-repair` | Exit 1 when any failed step suggested a repair (including quarantined flows) |
+
+```sh
+dart run fanny:fanny_ci \
+  --vm-service-uri "$VM_URI" \
+  --report-dir build/fanny-reports \
+  --junit \
+  --fail-on-repair
+```
+
+### Widget-test gate
+
+| Variable | |
+| --- | --- |
+| `FANNY_GATE_FAIL_ON_REPAIR=1` | Same as `--fail-on-repair` |
+| `FANNY_GATE_APPLY_REPAIRS=1` | Same as `--apply-repairs` |
+
+### GitHub Action
+
+The composite action uploads the repair files with the rest of `report-dir`,
+adds a **Selector repairs** table to the job summary, emits
+`::notice file=…,title=Selector repaired::…` annotations on the flow JSON, and
+exposes outputs:
+
+| Output | |
+| --- | --- |
+| `repaired-count` | Number of suggested repairs |
+| `repair-patch` | Path to `selector-repairs.patch` when one was written |
+
+```yaml
+- uses: lovemydocs/fanny/ci-action@main
+  id: fanny
+  with:
+    mode: gate
+    working-directory: example
+    fail-on-repair: 'true'
+- run: |
+    echo "repairs=${{ steps.fanny.outputs.repaired-count }}"
+    if [ -n "${{ steps.fanny.outputs.repair-patch }}" ]; then
+      git apply "${{ steps.fanny.outputs.repair-patch }}"
+    fi
+```

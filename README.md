@@ -130,7 +130,7 @@ not a stack trace.
 | [Claude Code plugin](https://github.com/lovemydocs/fanny/blob/main/doc/claude-code-plugin.md) | Install the four skills with `/plugin marketplace add lovemydocs/fanny` |
 | [AI agents over MCP](https://github.com/lovemydocs/fanny/blob/main/doc/mcp.md) | Explore with [`fanny_mcp`](https://github.com/lovemydocs/fanny/tree/main/packages/fanny_mcp); later steps return an [outline diff](https://github.com/lovemydocs/fanny/blob/main/packages/fanny_mcp/README.md#outline-diff), and app text is marked untrusted |
 | [Service extensions](https://github.com/lovemydocs/fanny/blob/main/doc/service-extensions.md) | Live `ext.fanny.*` surface an agent can drive |
-| [CI](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md) | Same flows under `flutter test` or `fanny_ci` (`--exclude-tag`, `--plan`, `--history`, `--watch`); [recipes](https://github.com/lovemydocs/fanny/blob/main/doc/ci-recipes.md) |
+| [CI](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md) | Same flows under `flutter test` or `fanny_ci` (`--exclude-tag`, `--plan`, `--history`, `--watch`); [recipes](https://github.com/lovemydocs/fanny/blob/main/doc/ci-recipes.md) (including [selector repairs](https://github.com/lovemydocs/fanny/blob/main/doc/ci-recipes.md#selector-repairs-in-ci)) |
 | [Reports](https://github.com/lovemydocs/fanny/blob/main/doc/reports.md) | Cucumber HTML, step-by-step guides, screenshots, request curls, optional app logs |
 | [Demo mode](https://github.com/lovemydocs/fanny/blob/main/doc/demo-mode.md) | Narrated walkthroughs for demos and onboarding |
 | [HUD controls](https://github.com/lovemydocs/fanny/blob/main/doc/hud.md) | Tools, pace, ghost finger, results |
