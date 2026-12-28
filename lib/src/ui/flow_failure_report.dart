@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fanny/src/cubit/flow_runner_state.dart';
+import 'package:fanny/src/engine/fanny_secrets.dart';
 import 'package:fanny/src/models/flow_definition.dart';
 import 'package:fanny/src/models/step_outcome.dart';
 import 'package:fanny/src/models/step_result.dart';
@@ -161,6 +162,6 @@ abstract final class FlowFailureReport {
           : 'not run';
       buffer.writeln('${i + 1}. $name — $outcome');
     }
-    return buffer.toString().trimRight();
+    return FannySecrets.mask(buffer.toString().trimRight());
   }
 }

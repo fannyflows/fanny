@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fanny/src/cubit/flow_runner_state.dart';
+import 'package:fanny/src/engine/fanny_secrets.dart';
 import 'package:fanny/src/models/flow_definition.dart';
 import 'package:fanny/src/models/step_outcome.dart';
 import 'package:fanny/src/models/step_result.dart';
@@ -94,7 +95,9 @@ abstract final class FlowBatchReport {
       if (left.isNotEmpty) 'pending': left,
     };
 
-    return const JsonEncoder.withIndent('  ').convert(payload);
+    return FannySecrets.mask(
+      const JsonEncoder.withIndent('  ').convert(payload),
+    );
   }
 
   /// The steps a person would have to look at, in the words the HUD uses.
