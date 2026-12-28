@@ -23,7 +23,7 @@ class FlowParameterInterpolator {
     );
   }
 
-  /// The run's scope: `$vars`, `$steps[N]`, `$today` and `$timestamp`.
+  /// The run's scope: `$vars`, `$steps[N]`, `$today`, `$timestamp`, `$random`.
   static FlowTokenScope scopeFor(
     FlowExecutionContext context, {
     String? where,
@@ -31,6 +31,7 @@ class FlowParameterInterpolator {
     vars: context.vars,
     steps: [for (final step in context.steps) step.extracted],
     timestamp: context.timestamp,
+    random: context.random,
     where: where,
   );
 }

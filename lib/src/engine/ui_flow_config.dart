@@ -201,6 +201,13 @@ class UiFlowConfig {
   /// Opens Fanny flow again after the HUD is dismissed.
   static void Function(BuildContext context)? reopenFannyFlow;
 
+  /// Seed for the next flow runs' `$random.*` values.
+  ///
+  /// Null draws a fresh seed for each run. A run that passes its own seed
+  /// uses that seed instead. The seed that was used is written on the run
+  /// report.
+  static int? randomSeed;
+
   /// Hands a finished run to the host as a file (Cucumber Messages NDJSON).
   ///
   /// Fanny builds the bytes and never touches the filesystem: the host
@@ -220,6 +227,7 @@ class UiFlowConfig {
     double? hudOpacity,
     bool? showGhostFinger,
     bool? demoLoop,
+    int? randomSeed,
     Iterable<String>? flowFolders,
     Future<void> Function(BuildContext context)? leaveRunnerShell,
     Future<void> Function()? resetToHome,
@@ -254,6 +262,9 @@ class UiFlowConfig {
     }
     if (demoLoop != null) {
       UiFlowConfig.demoLoop = demoLoop;
+    }
+    if (randomSeed != null) {
+      UiFlowConfig.randomSeed = randomSeed;
     }
     if (flowFolders != null) {
       FannyAssets.setPrefixes(flowFolders);

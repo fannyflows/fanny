@@ -66,8 +66,11 @@ abstract final class FlowFailureReport {
       ..writeln()
       ..writeln('Flow: ${flow.name}')
       ..writeln('id: ${flow.id}')
-      ..writeln('layer: ${flow.layer} · domain: ${flow.domain}')
-      ..writeln();
+      ..writeln('layer: ${flow.layer} · domain: ${flow.domain}');
+    if (state.seed != null) {
+      buffer.writeln('seed: ${state.seed}');
+    }
+    buffer.writeln();
 
     for (final index in indexes) {
       final step = flow.steps[index];

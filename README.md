@@ -140,7 +140,7 @@ not a stack trace.
 | [Time Machine](https://github.com/lovemydocs/fanny/blob/main/doc/time-machine.md) | Before/after frames from View results |
 | [Named screenshots](https://github.com/lovemydocs/fanny/blob/main/doc/named-screenshots.md) | `ui.screenshot` for demo PNGs |
 | [Flow format](https://github.com/lovemydocs/fanny/blob/main/spec/README.md) | Portable `1.0` JSON contract, schema, conformance |
-| [Flow reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) | Every `ui.*` action, finders (`identifier`, `label`, …), occluded-tap check, lint rules |
+| [Flow reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) | Every `ui.*` action, finders (`identifier`, `label`, …), `$random.*` values, occluded-tap check, lint rules |
 | [Field desk](https://github.com/lovemydocs/fanny/blob/main/doc/field-desk-demo.md) | The example app and live demo entry points |
 | [All docs](https://github.com/lovemydocs/fanny/blob/main/doc/README.md) | Full documentation index |
 

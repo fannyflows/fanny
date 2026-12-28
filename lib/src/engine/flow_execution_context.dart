@@ -1,8 +1,23 @@
 import 'package:fanny/src/engine/fanny_secrets.dart';
+import 'package:fanny/src/engine/flow_random.dart';
 import 'package:fanny/src/engine/flow_token_resolver.dart';
 import 'package:fanny/src/models/step_result.dart';
 
 class FlowExecutionContext {
+  FlowExecutionContext({int? seed, FlowRandom? random})
+    : random = random ?? FlowRandom(seed ?? FlowRandom.freshSeed());
+
+  /// Continues [previous] so a rerun from a later step keeps drawing from
+  /// the same generator.
+  FlowExecutionContext.continueFrom(FlowExecutionContext previous)
+    : random = previous.random;
+
+  /// The run's `$random.*` generator. Its [FlowRandom.seed] is recorded on
+  /// the run.
+  final FlowRandom random;
+
+  int get seed => random.seed;
+
   final List<StepResult> steps = [];
 
   /// Flow-scoped values from step `extract` maps. Later extracts with the

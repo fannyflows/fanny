@@ -23,6 +23,7 @@ abstract final class FlowRunReport {
         'domain': flow.domain,
       },
       'status': _statusName(state),
+      if (state.seed != null) 'seed': state.seed,
       'steps': [
         for (var i = 0; i < flow.steps.length; i++)
           _stepPayload(

@@ -8,6 +8,7 @@ import 'package:fanny/src/engine/fanny_named_screenshots.dart';
 import 'package:fanny/src/engine/fanny_step_capture.dart';
 import 'package:fanny/src/engine/flow_traffic.dart';
 import 'package:fanny/src/engine/flow_execution_context.dart';
+import 'package:fanny/src/engine/flow_random.dart';
 import 'package:fanny/src/engine/flow_handler_registry.dart';
 import 'package:fanny/src/engine/flow_parameter_interpolator.dart';
 import 'package:fanny/src/engine/flow_precondition_evaluator.dart';
@@ -30,6 +31,7 @@ class FlowRunnerCubit extends ChangeNotifier {
   bool _stopRequested = false;
   FlowDefinition? _lastFlow;
   FlowExecutionContext? _lastContext;
+  int? _runSeed;
 
   /// True as soon as [stop] is called; HUD shows "Stopping…" immediately.
   final ValueNotifier<bool> stopSignal = ValueNotifier(false);
@@ -69,7 +71,7 @@ class FlowRunnerCubit extends ChangeNotifier {
     dispose();
   }
 
-  Future<void> runFlow(FlowDefinition flow) async {
+  Future<void> runFlow(FlowDefinition flow, {int? seed}) async {
     _clearStop();
     // Not in rerunFrom or continueAfterFailure: those continue this run, and
     // the field someone just typed into is part of its state.
@@ -79,7 +81,8 @@ class FlowRunnerCubit extends ChangeNotifier {
     } catch (e) {
       UiDriver.resetRunState();
       FannyNamedScreenshots.clearForNewFlow();
-      final context = FlowExecutionContext();
+      final context = FlowExecutionContext(seed: _seedFor(seed));
+      _runSeed = context.seed;
       _lastFlow = flow;
       _lastContext = context;
       _emit(
@@ -88,6 +91,7 @@ class FlowRunnerCubit extends ChangeNotifier {
           failedStepIndex: 0,
           completedSteps: const [],
           errorMessage: e.toString(),
+          seed: context.seed,
         ),
       );
       return;
@@ -98,7 +102,8 @@ class FlowRunnerCubit extends ChangeNotifier {
     while (true) {
       UiDriver.resetRunState();
       FannyNamedScreenshots.clearForNewFlow();
-      final context = FlowExecutionContext();
+      final context = FlowExecutionContext(seed: _seedFor(seed));
+      _runSeed = context.seed;
       await _runFrom(expanded, context, startIndex: 0);
       final shouldLoop =
           UiFlowConfig.isDemo &&
@@ -118,7 +123,8 @@ class FlowRunnerCubit extends ChangeNotifier {
 
     _clearStop();
     UiDriver.resume();
-    final context = FlowExecutionContext();
+    final context = FlowExecutionContext.continueFrom(previousContext);
+    _runSeed = context.seed;
     for (var i = 0; i < startIndex && i < previousContext.steps.length; i++) {
       context.addResult(previousContext.steps[i]);
     }
@@ -154,6 +160,7 @@ class FlowRunnerCubit extends ChangeNotifier {
     FlowDefinition flow, {
     required int startIndex,
     List<StepResult> priorSteps = const [],
+    int? seed,
   }) async {
     _clearStop();
     final FlowDefinition expanded;
@@ -161,25 +168,34 @@ class FlowRunnerCubit extends ChangeNotifier {
       expanded = FlowStepExpander.expand(flow);
     } catch (e) {
       _lastFlow = flow;
-      _lastContext = FlowExecutionContext();
+      final context = FlowExecutionContext(seed: _seedFor(seed));
+      _runSeed = context.seed;
+      _lastContext = context;
       _emit(
         FlowRunnerState.error(
           flow: flow,
           failedStepIndex: 0,
           completedSteps: const [],
           errorMessage: e.toString(),
+          seed: context.seed,
         ),
       );
       return;
     }
     if (startIndex < 0 || startIndex >= expanded.steps.length) return;
 
-    final context = FlowExecutionContext();
+    final context = FlowExecutionContext(seed: _seedFor(seed));
+    _runSeed = context.seed;
     for (final step in priorSteps) {
       context.addResult(step);
     }
     await _runFrom(expanded, context, startIndex: startIndex);
   }
+
+  /// Seed for a new run: the caller's, else [UiFlowConfig.randomSeed], else
+  /// a fresh one.
+  static int _seedFor(int? seed) =>
+      seed ?? UiFlowConfig.randomSeed ?? FlowRandom.freshSeed();
 
   Future<void> _runFrom(
     FlowDefinition flow,
@@ -187,6 +203,8 @@ class FlowRunnerCubit extends ChangeNotifier {
     required int startIndex,
   }) async {
     _lastFlow = flow;
+    _lastContext = context;
+    _runSeed = context.seed;
     final completed = List<StepResult>.from(context.steps);
 
     for (var i = startIndex; i < flow.steps.length; i++) {
@@ -336,6 +354,8 @@ class FlowRunnerCubit extends ChangeNotifier {
         flow: flow,
         currentStepIndex: index,
         completedSteps: List.unmodifiable(completed),
+        seed: _runSeed,
+        randomDraws: context.random.draws,
       ),
     );
 
@@ -1021,6 +1041,8 @@ class FlowRunnerCubit extends ChangeNotifier {
         flow: flow,
         completedStepIndex: index,
         completedSteps: List.unmodifiable(completed),
+        seed: _runSeed,
+        randomDraws: _lastContext?.random.draws ?? const [],
       ),
     );
   }
@@ -1041,6 +1063,8 @@ class FlowRunnerCubit extends ChangeNotifier {
           failedStepIndex: failedIndex!,
           completedSteps: List.unmodifiable(completed),
           errorMessage: halt.message,
+          seed: context.seed,
+          randomDraws: context.random.draws,
         ),
       );
       return;
@@ -1049,6 +1073,8 @@ class FlowRunnerCubit extends ChangeNotifier {
       FlowRunnerState.flowCompleted(
         flow: flow,
         completedSteps: List.unmodifiable(completed),
+        seed: context.seed,
+        randomDraws: context.random.draws,
       ),
     );
   }
@@ -1082,7 +1108,10 @@ class FlowRunnerCubit extends ChangeNotifier {
 
     _clearStop();
     _lastFlow = flow;
-    final context = FlowExecutionContext();
+    final seed = state.seed ?? FlowRandom.freshSeed();
+    _runSeed = seed;
+    final context = FlowExecutionContext(seed: seed);
+    context.random.replay(state.randomDraws);
     for (final step in steps) {
       context.addResult(step);
     }
@@ -1099,6 +1128,8 @@ class FlowRunnerCubit extends ChangeNotifier {
         :final failedStepIndex,
         :final completedSteps,
         :final errorMessage,
+        :final seed,
+        :final randomDraws,
       ):
         _emit(
           FlowRunnerState.error(
@@ -1106,35 +1137,51 @@ class FlowRunnerCubit extends ChangeNotifier {
             failedStepIndex: failedStepIndex,
             completedSteps: completedSteps,
             errorMessage: errorMessage,
+            seed: seed,
+            randomDraws: randomDraws,
           ),
         );
-      case FlowRunnerStateFlowCompleted(:final completedSteps):
+      case FlowRunnerStateFlowCompleted(
+        :final completedSteps,
+        :final seed,
+        :final randomDraws,
+      ):
         _emit(
           FlowRunnerState.flowCompleted(
             flow: flow,
             completedSteps: completedSteps,
+            seed: seed,
+            randomDraws: randomDraws,
           ),
         );
       case FlowRunnerStateRunning(
         :final currentStepIndex,
         :final completedSteps,
+        :final seed,
+        :final randomDraws,
       ):
         _emit(
           FlowRunnerState.running(
             flow: flow,
             currentStepIndex: currentStepIndex,
             completedSteps: completedSteps,
+            seed: seed,
+            randomDraws: randomDraws,
           ),
         );
       case FlowRunnerStateStepCompleted(
         :final completedStepIndex,
         :final completedSteps,
+        :final seed,
+        :final randomDraws,
       ):
         _emit(
           FlowRunnerState.stepCompleted(
             flow: flow,
             completedStepIndex: completedStepIndex,
             completedSteps: completedSteps,
+            seed: seed,
+            randomDraws: randomDraws,
           ),
         );
       case FlowRunnerStateIdle():

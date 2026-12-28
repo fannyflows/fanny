@@ -11,6 +11,8 @@
 // decoded JSON and must run under the plain Dart VM.
 library;
 
+import 'package:fanny/src/engine/flow_random.dart';
+
 /// What a token reads from.
 enum FlowTokenKind {
   /// `$params.name` — a value the calling `ui.runFlow` step passed.
@@ -27,6 +29,9 @@ enum FlowTokenKind {
 
   /// `$timestamp` — one millisecond stamp, stable for the whole run.
   timestamp,
+
+  /// `$random.uuid`, `$random.email`, … — the next value from the run seed.
+  random,
 }
 
 /// One token found in a string.
@@ -109,6 +114,7 @@ final class FlowTokenScope {
     this.vars = const {},
     this.steps = const [],
     this.timestamp = '',
+    this.random,
     this.where,
   });
 
@@ -127,17 +133,20 @@ final class FlowTokenScope {
     required Map<String, dynamic> vars,
     required List<Map<String, dynamic>> steps,
     required String timestamp,
+    FlowRandom? random,
     String? where,
   }) => FlowTokenScope._(
-    owns: const {
+    owns: {
       FlowTokenKind.vars,
       FlowTokenKind.steps,
       FlowTokenKind.today,
       FlowTokenKind.timestamp,
+      if (random != null) FlowTokenKind.random,
     },
     vars: vars,
     steps: steps,
     timestamp: timestamp,
+    random: random,
     where: where,
   );
 
@@ -146,6 +155,7 @@ final class FlowTokenScope {
   final Map<String, dynamic> vars;
   final List<Map<String, dynamic>> steps;
   final String timestamp;
+  final FlowRandom? random;
 
   /// Where the token was written, `step "open_job"`, for the error text.
   final String? where;
@@ -158,7 +168,26 @@ final class FlowTokenScope {
     FlowTokenKind.steps => _fromStep(token),
     FlowTokenKind.today => FlowTokenValue.resolved(_today(token)),
     FlowTokenKind.timestamp => FlowTokenValue.resolved(timestamp),
+    FlowTokenKind.random => _fromRandom(token),
   };
+
+  FlowTokenValue _fromRandom(FlowToken token) {
+    final generator = random;
+    if (generator == null || token.path != token.name) {
+      return FlowTokenValue.missing(
+        '${token.raw}${_at()}: unknown \$random token '
+        '(available: ${FlowRandom.names.join(', ')})',
+      );
+    }
+    final value = generator.next(token.name);
+    if (value == null) {
+      return FlowTokenValue.missing(
+        '${token.raw}${_at()}: unknown \$random token '
+        '(available: ${FlowRandom.names.join(', ')})',
+      );
+    }
+    return FlowTokenValue.resolved(value);
+  }
 
   FlowTokenValue _fromMap(
     FlowToken token,
@@ -237,7 +266,7 @@ abstract final class FlowTokenResolver {
   static final RegExp pattern = RegExp(
     r'\$(?:'
     // Not raw: $_path is interpolated into these two.
-    '(params|vars)\\.($_path)'
+    '(params|vars|random)\\.($_path)'
     '|steps\\[(\\d+)\\]\\.($_path)'
     r'|(today)(?:([+-]\d+)d)?(?:\.(day|month|year|iso))?'
     r'|(timestamp)'
@@ -253,7 +282,11 @@ abstract final class FlowTokenResolver {
     final prefix = match.group(1);
     if (prefix != null) {
       return FlowToken(
-        kind: prefix == 'params' ? FlowTokenKind.params : FlowTokenKind.vars,
+        kind: switch (prefix) {
+          'params' => FlowTokenKind.params,
+          'random' => FlowTokenKind.random,
+          _ => FlowTokenKind.vars,
+        },
         raw: match.group(0)!,
         path: match.group(2)!,
         start: match.start,
