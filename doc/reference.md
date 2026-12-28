@@ -23,7 +23,7 @@ Optional flow field `tags` is a list of strings (`smoke`, `p0`,
 
 | Action | Role |
 | --- | --- |
-| `ui.tap` | Tap a matched widget; after `ui.enterText`, a tap with the same `text` skips the field and prefers another match |
+| `ui.tap` | Tap a matched widget; after `ui.enterText`, a tap with the same `text` skips the field and prefers another match. Scrolls into view first, then fails if another widget still covers the target (name it in the error). `"force": true` skips that check |
 | `ui.waitFor` | Wait until a widget exists (optionally visible / enabled) |
 | `ui.waitUntilGone` | Wait until a match disappears |
 | `ui.assertAbove` | Fail unless `key` is drawn higher than `thanKey` |
