@@ -5,7 +5,7 @@ no matches, Fanny may attach a deterministic `selectorRepair` suggestion to the
 failed step (see [Flow reference · Evidence](reference.md#evidence)).
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/selector-repair.png?v=1.8.0" alt="Selector repair on a failed step" width="280" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/selector-repair.png?v=1.9.0" alt="Selector repair on a failed step" width="280" />
 </p>
 
 The step detail view (both in the live HUD step sheet and in **View results**)

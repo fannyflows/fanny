@@ -1,52 +1,41 @@
 ## Unreleased
 
-### Changed
-
-- Update repository URLs to `fannyflows/fanny`.
+## 1.9.0
 
 ### Added
 
-- `fanny_mcp` package example, public API dartdoc, and a CI `dart format`
-  check so its pub.dev score can reach 160/160.
 - Official docs and landing site at [fannyflows.dev](https://fannyflows.dev)
   (Astro Starlight), including the open flow-format schema at
   `/schema/1.0.json`.
-- Occluded-tap check: before a tap, long-press, or other pointer action,
-  Fanny scrolls the target into view (offscreen never counts as covered),
-  hit-tests it, recentres under a pinned bottom bar / FAB when needed, then
-  waits for overlays to clear (or fails naming the covering widget).
-  Per-step `"force": true` or `UiFlowConfig.forcePointer` skips the check.
-- Recording writes `"$vars.password"` for `obscureText` fields instead of
-  the typed text. Seed `password` via extract (`ui.ask` or an `app.*`
-  handler); the linter treats `$vars.password` as host-seeded.
-- `FannySecrets`: register secret values (and auto-pick password-like
-  extract names); JSON, JUnit, Cucumber, failure reports, curl copies and
-  exports replace them — including URL-encoded and base64 forms — with
-  `***`.
-- Versioned flow format in `spec/`: optional top-level `"fannyFlow": "1.0"`
-  (unsupported majors are rejected, newer minors warn), a key inventory,
-  and a JSON Schema at `spec/schema/1.0.json`.
-- Flow format `1.0` behaviour spec (`spec/SPEC.md`), namespaced
-  `extensions` for platform fields, conformance fixtures under
-  `spec/conformance/`, and SemVer evolution rules in `spec/CHANGELOG.md`.
-- Finder `identifier`: match a widget by `Semantics(identifier: …)`
-  (exact). Recording, Inspect finders, and the screen outline use it when
-  present.
-- Optional per-step app logs and uncaught errors
-  (`UiFlowConfig.captureAppLogs`, `failOnAppError`). Host error handlers
-  stay in place; secrets in those lines are masked in results and reports.
-- [`fanny_mcp`](https://github.com/fannyflows/fanny/tree/main/packages/fanny_mcp): after the first screen, each step
-  returns an outline diff; app labels, logs and errors are marked as
-  untrusted data. See the
-  [`fanny_mcp` README](https://github.com/fannyflows/fanny/blob/main/packages/fanny_mcp/README.md#outline-diff).
-- The live demo, the flow format schema, and both package homepages are at [fannyflows.dev](https://fannyflows.dev/).
-- View results can export a finished run as a [step-by-step guide](https://github.com/fannyflows/fanny/blob/main/doc/reports.md#step-by-step-guide) in Markdown or HTML, with each step screenshot and a highlight on the target widget.
-- Flows can use [`$random.*`](https://github.com/fannyflows/fanny/blob/main/doc/reference.md#parameter-interpolation) values (`uuid`, `email`, `int`, `digits`, `word`, `name`). Each run records its seed so the same seed repeats the same values.
-- Finders can match [`leftOf` / `rightOf`](https://github.com/fannyflows/fanny/blob/main/doc/reference.md#find-widgets), `checked` and `selected` state, and `textRegex` patterns. An invalid `textRegex` fails the step.
-- [`fanny_ci`](https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md#on-a-real-device) and the GitHub Action accept `--exclude-tag` and named plans, and `fanny_ci` can append `--history` and re-run on save with `--watch`.
-- Claude Code can install the four skills from this repository: [Claude Code plugin](https://github.com/fannyflows/fanny/blob/main/doc/claude-code-plugin.md).
-- Gate and `fanny_ci` export `selector-repairs.json` / `selector-repairs.patch` when a failed step suggested a repair (`--repair-patch`, `--apply-repairs`, `--fail-on-repair`; see [CI recipes](https://github.com/fannyflows/fanny/blob/main/doc/ci-recipes.md#selector-repairs-in-ci)).
-- `FannyCaptureHost` accepts optional `boundaryKey` and `enabled` for release-safe PNG screenshots (Time Machine, `ui.screenshot`, guide export) via `RepaintBoundary`.
+- Occluded-tap check: before a pointer action, Fanny scrolls the target into
+  view, hit-tests coverage, recentres under pinned bars / FABs, then waits for
+  overlays (or fails naming the cover). Per-step `"force": true` or
+  `UiFlowConfig.forcePointer` skips the check.
+- Recording writes `"$vars.password"` for `obscureText` fields; seed via
+  extract. `FannySecrets` masks secrets in reports, exports, and curl copies.
+- Versioned flow format `1.0` in `spec/` (`"fannyFlow": "1.0"`, JSON Schema,
+  behaviour spec, extensions, conformance fixtures).
+- Finder `identifier` for `Semantics(identifier: …)`; recording and Inspect
+  use it when present.
+- Optional per-step app logs and uncaught errors (`captureAppLogs`,
+  `failOnAppError`); secrets in those lines are masked.
+- `fanny_mcp` outline diffs after the first screen; app text marked untrusted.
+  Package example, public API dartdoc, and a CI format check.
+- View results can export a step-by-step Markdown/HTML guide with screenshots.
+- Seeded `$random.*` values (`uuid`, `email`, `int`, `digits`, `word`, `name`).
+- Finders: `leftOf` / `rightOf`, `checked`, `selected`, and `textRegex`.
+- `fanny_ci` / GitHub Action: `--exclude-tag`, named plans, `--history`,
+  `--watch`.
+- Claude Code plugin for the four repository skills.
+- Gate / `fanny_ci` selector-repair JSON and patch export (`--repair-patch`,
+  `--apply-repairs`, `--fail-on-repair`).
+- `FannyCaptureHost` optional `boundaryKey` and `enabled` for release-safe
+  PNG screenshots via `RepaintBoundary`.
+
+### Changed
+
+- Repository URLs point at `fannyflows/fanny`.
+- Demo login keeps the Sign In form centered on wide viewports.
 
 ## 1.8.0
 
@@ -79,8 +68,6 @@
 
 ### Changed
 
-- Demo login keeps the Sign In form centered on wide viewports (no left
-  `finish_job.json` panel).
 - README is a short intro; longer sections live under `doc/`. Leads with
   “Explore with AI. Replay without it.” Demo GIF covers the full Guided tour.
 - Watch Fanny work: Start demo is primary; All flows opens the panel without
