@@ -910,7 +910,7 @@ class UiFlowLauncher {
     await WidgetsBinding.instance.endOfFrame;
 
     final outline = UiDriver.screenOutline();
-    final empty = outline == 'No key, text, or label on screen';
+    final empty = outline == 'No key, text, label, or identifier on screen';
     var notice = empty ? outline : 'Screen copied';
     try {
       await Clipboard.setData(ClipboardData(text: outline));

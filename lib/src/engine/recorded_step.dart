@@ -33,6 +33,7 @@ abstract final class RecordedStep {
     'key',
     'text',
     'label',
+    'identifier',
     'type',
     'icon',
     'l10n',
@@ -57,6 +58,7 @@ abstract final class RecordedStep {
 
   static const _paramOrder = [
     'key',
+    'identifier',
     'label',
     'l10n',
     'text',
@@ -207,6 +209,7 @@ abstract final class RecordedStep {
     }
     final target = [
       'key',
+      'identifier',
       'label',
       'l10n',
       if (action != 'ui.enterText') 'text',
@@ -309,6 +312,8 @@ abstract final class RecordedStep {
     final candidates = <Map<String, dynamic>>[];
     final key = _keyIn(region, target);
     if (key != null) candidates.add({'key': key});
+    final identifier = _identifierIn(region, target);
+    if (identifier != null) candidates.add({'identifier': identifier});
     final label = _labelIn(region, target);
     if (label != null) candidates.add({'label': label});
     if (!isText) {
@@ -599,6 +604,30 @@ abstract final class RecordedStep {
 
     target.visitChildren(visitor);
     return inner;
+  }
+
+  static String? _identifierOf(Widget widget) {
+    if (widget is! Semantics) return null;
+    final identifier = widget.properties.identifier?.trim();
+    if (identifier == null || identifier.isEmpty) return null;
+    return identifier;
+  }
+
+  static String? _identifierIn(Element region, Element target) {
+    for (final element in _path(region, target)) {
+      final identifier = _identifierOf(element.widget);
+      if (identifier != null) return identifier;
+    }
+    final identifiers = <String>{};
+    void visitor(Element element) {
+      if (_isHud(element.widget)) return;
+      final identifier = _identifierOf(element.widget);
+      if (identifier != null) identifiers.add(identifier);
+      element.visitChildren(visitor);
+    }
+
+    visitor(region);
+    return identifiers.length == 1 ? identifiers.single : null;
   }
 
   static String? _labelOf(Widget widget) {

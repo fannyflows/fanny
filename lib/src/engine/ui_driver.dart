@@ -280,8 +280,8 @@ class UiDriver {
   /// Cupertino from Flutter 3.47 on. Name those widgets here.
   ///
   /// Affects the screen outline and what **Record** treats as tappable.
-  /// Finders are unaffected: a step still matches by `key`, `text`, `label`
-  /// or a [registerWidgetType] name.
+  /// Finders are unaffected: a step still matches by `key`, `text`, `label`,
+  /// `identifier` or a [registerWidgetType] name.
   static bool Function(Widget widget)? controlTest;
 
   /// Routes counted as dialogs rather than as an open dropdown menu.
@@ -653,8 +653,11 @@ class UiDriver {
     final lines = _screenOutlineLines(onScreen: (element) {
       final widget = element.widget;
       final key = widget.key;
-      if (key is! ValueKey<String> ||
-          key.value.isEmpty ||
+      final keyValue = key is ValueKey<String> && key.value.isNotEmpty
+          ? key.value
+          : null;
+      final identifier = _semanticsIdentifierOf(widget);
+      if ((keyValue == null && identifier == null) ||
           (type != null && !_matchesType(widget, type)) ||
           (icon != null && !_matchesIcon(widget, icon)) ||
           !_isOnStage(element) ||
@@ -666,9 +669,10 @@ class UiDriver {
       final text = _outlineTextUnder(element);
       final label = _semanticsLabelOf(widget);
       candidates.add({
-        'key': key.value,
+        if (keyValue != null) 'key': keyValue,
         if (text != null) 'text': text,
         if (label != null) 'label': label,
+        if (identifier != null) 'identifier': identifier,
         if (type != null) 'sameType': true,
         if (icon != null) 'sameIcon': true,
       });
@@ -696,6 +700,7 @@ class UiDriver {
       'key',
       'text',
       'label',
+      'identifier',
       'type',
       'icon',
       'timeoutSeconds',
@@ -714,7 +719,7 @@ class UiDriver {
       return null;
     }
 
-    final selectors = ['key', 'text', 'label']
+    final selectors = ['key', 'text', 'label', 'identifier']
         .where(
           (key) => finder[key] is String && (finder[key] as String).isNotEmpty,
         )
@@ -724,7 +729,10 @@ class UiDriver {
 
   static bool _matchesRepair(Map<String, dynamic> finder, SelectorRepair repair) {
     if (FlowTokenResolver.pattern.hasMatch(repair.replacement)) return false;
-    final candidateRoots = _findAll({'key': repair.candidateKey});
+    var candidateRoots = _findAll({'key': repair.candidateKey});
+    if (candidateRoots.isEmpty) {
+      candidateRoots = _findAll({'identifier': repair.candidateKey});
+    }
     final proposedMatches = _findAll({
       ...finder,
       repair.finder: repair.replacement,
@@ -757,12 +765,13 @@ class UiDriver {
 
   /// Plain-text screen map for the AI prompt / clipboard (no coordinates).
   ///
-  /// One line per on-screen control with a key, text, semantics label, or
-  /// registered [widgetTypes] name. Empty screen → a single notice line.
+  /// One line per on-screen control with a key, text, semantics label,
+  /// identifier, or registered [widgetTypes] name. Empty screen → a single
+  /// notice line.
   static String screenOutline() {
     final lines = screenOutlineLines();
     if (lines.isEmpty) {
-      return 'No key, text, or label on screen';
+      return 'No key, text, label, or identifier on screen';
     }
     return lines.join('\n');
   }
@@ -807,17 +816,23 @@ class UiDriver {
 
     final typeName = _registeredTypeName(widget);
     final label = _semanticsLabelOf(widget);
+    final identifier = _semanticsIdentifierOf(widget);
     final isShell = _isOutlineShell(widget);
     if (!hasKey &&
         !isShell &&
         label == null &&
+        identifier == null &&
         typeName == null &&
         widget is! EditableText) {
       return null;
     }
 
     final text = _outlineTextUnder(element);
-    if (!hasKey && text == null && label == null && typeName == null) {
+    if (!hasKey &&
+        text == null &&
+        label == null &&
+        identifier == null &&
+        typeName == null) {
       return null;
     }
 
@@ -828,6 +843,9 @@ class UiDriver {
     }
     if (label != null) {
       bits.add('label="${_quoteOutline(label)}"');
+    }
+    if (identifier != null) {
+      bits.add('identifier="${_quoteOutline(identifier)}"');
     }
     if (typeName != null) bits.add('type=$typeName');
     return bits.join(' ');
@@ -893,6 +911,14 @@ class UiDriver {
     final tooltip = properties.tooltip?.trim();
     if (tooltip != null && tooltip.isNotEmpty) return tooltip;
     return null;
+  }
+
+  /// [Semantics.identifier] / [SemanticsProperties.identifier], trimmed.
+  static String? _semanticsIdentifierOf(Widget widget) {
+    if (widget is! Semantics) return null;
+    final identifier = widget.properties.identifier?.trim();
+    if (identifier == null || identifier.isEmpty) return null;
+    return identifier;
   }
 
   static String _quoteOutline(String value) {
@@ -1902,6 +1928,7 @@ class UiDriver {
           params['key'] != null ||
           params['text'] != null ||
           params['label'] != null ||
+          params['identifier'] != null ||
           params['type'] != null ||
           params['icon'] != null;
       if (hasFinder) {
@@ -2382,6 +2409,7 @@ class UiDriver {
     final type = params['type'] as String?;
     final icon = params['icon'] as String?;
     final label = params['label'] as String?;
+    final identifier = params['identifier'] as String?;
     final withinType = params['withinType'] as String?;
     final withinKey = params['withinKey'] as String?;
     final ignoreCase = params['ignoreCase'] as bool? ?? false;
@@ -2442,6 +2470,15 @@ class UiDriver {
           return;
         }
       }
+      if (identifier != null) {
+        final identifierOk = key != null || type != null
+            ? _matchesSemanticsIdentifierInScope(element, identifier)
+            : _matchesSemanticsIdentifier(element, identifier);
+        if (!identifierOk) {
+          element.visitChildren(visitor);
+          return;
+        }
+      }
       if (type != null && !_matchesType(widget, type)) {
         element.visitChildren(visitor);
         return;
@@ -2454,7 +2491,8 @@ class UiDriver {
           text == null &&
           type == null &&
           icon == null &&
-          label == null) {
+          label == null &&
+          identifier == null) {
         element.visitChildren(visitor);
         return;
       }
@@ -2948,6 +2986,61 @@ class UiDriver {
       ignoreCase: ignoreCase,
       exact: exact,
     );
+  }
+
+  /// Exact match on [Semantics.identifier]. Accessibility identifiers are
+  /// opaque ids, not display text, so substring and case folding do not apply.
+  static bool _matchesSemanticsIdentifier(Element element, String expected) {
+    final data = _semanticsIdentifierOn(element);
+    if (data == null || data.isEmpty) return false;
+    return data == expected.trim();
+  }
+
+  static bool _matchesSemanticsIdentifierOrDescendant(
+    Element root,
+    String expected,
+  ) {
+    if (_matchesSemanticsIdentifier(root, expected)) return true;
+    var found = false;
+    void visitor(Element element) {
+      if (found) return;
+      if (_matchesSemanticsIdentifier(element, expected)) {
+        found = true;
+        return;
+      }
+      element.visitChildren(visitor);
+    }
+
+    root.visitChildren(visitor);
+    return found;
+  }
+
+  /// Combined with `key` or `type`, the identifier may sit on a wrapping
+  /// [Semantics] ancestor or on a descendant of the typed control.
+  static bool _matchesSemanticsIdentifierInScope(
+    Element element,
+    String expected,
+  ) {
+    if (_matchesSemanticsIdentifierOrDescendant(element, expected)) {
+      return true;
+    }
+    var found = false;
+    element.visitAncestorElements((ancestor) {
+      if (found) return false;
+      if (_isFannyHudMeta(ancestor.widget)) return false;
+      if (_matchesSemanticsIdentifier(ancestor, expected)) {
+        found = true;
+        return false;
+      }
+      return true;
+    });
+    return found;
+  }
+
+  /// Identifier from the [Semantics] widget. The same value is what Flutter
+  /// copies onto [SemanticsData.identifier] when the semantics tree is built.
+  static String? _semanticsIdentifierOn(Element element) {
+    return _semanticsIdentifierOf(element.widget);
   }
 
   static bool _matchesSemanticsLabelOrDescendant(
@@ -3806,6 +3899,7 @@ class UiDriver {
       if (params['key'] != null) 'key=${params['key']}',
       if (params['text'] != null) 'text=${params['text']}',
       if (params['label'] != null) 'label=${params['label']}',
+      if (params['identifier'] != null) 'identifier=${params['identifier']}',
       if (params['type'] != null) 'type=${params['type']}',
       if (params['icon'] != null) 'icon=${params['icon']}',
       if (params['withinType'] != null) 'within=${params['withinType']}',

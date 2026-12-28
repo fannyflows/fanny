@@ -6,11 +6,11 @@ void main() {
     test('orders known fields without changing values or row order', () {
       expect(
         compactOutline([
-          r'key=save text="Save \"now\"" label="Save action" type=ElevatedButton',
+          r'key=save text="Save \"now\"" label="Save action" identifier="saveButton" type=ElevatedButton',
           r'text="Name" type=TextField key=name',
         ]),
         [
-          r'type=ElevatedButton text="Save \"now\"" label="Save action" key=save',
+          r'type=ElevatedButton text="Save \"now\"" label="Save action" identifier="saveButton" key=save',
           r'type=TextField text="Name" key=name',
         ].join('\n'),
       );

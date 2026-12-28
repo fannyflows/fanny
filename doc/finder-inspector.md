@@ -17,6 +17,7 @@ does **not** run its own handler — and Fanny highlights that widget’s
 The inspector card lists every useful finder for the tapped widget:
 
 - `key` — nearest `ValueKey`
+- `identifier` — nearest `Semantics.identifier`
 - `text` — visible label under the finger (or the sole text in the control)
 - `label` — semantics label or tooltip
 - `type` — a host-registered widget type (`UiDriver.registerWidgetType`)

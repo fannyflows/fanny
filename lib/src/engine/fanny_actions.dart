@@ -86,6 +86,7 @@ const fannyFinderParams = <String>{
   'key',
   'text',
   'label',
+  'identifier',
   'type',
   'icon',
   'l10n',

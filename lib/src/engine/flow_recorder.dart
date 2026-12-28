@@ -467,6 +467,8 @@ final class FlowRecorder {
   static String _finderName(Map<String, dynamic> finder) {
     final key = finder['key'] as String?;
     if (key != null && key.isNotEmpty) return key;
+    final identifier = finder['identifier'] as String?;
+    if (identifier != null && identifier.isNotEmpty) return identifier;
     final text = finder['text'] as String?;
     if (text != null && text.isNotEmpty) return text;
     final label = finder['label'] as String?;
@@ -476,6 +478,7 @@ final class FlowRecorder {
 
   static bool _finderEquals(Map<String, dynamic> a, Map<String, dynamic> b) {
     return a['key'] == b['key'] &&
+        a['identifier'] == b['identifier'] &&
         a['text'] == b['text'] &&
         a['label'] == b['label'] &&
         a['index'] == b['index'];
@@ -657,13 +660,19 @@ final class FlowRecorder {
       return _withIndex({'key': key}, start);
     }
 
-    // 2. Text under the finger, or the sole text inside the control.
+    // 2. Semantics identifier (stable automation id).
+    final identifier = _closestSemanticsIdentifier(start);
+    if (identifier != null) {
+      return _withIndex({'identifier': identifier}, start);
+    }
+
+    // 3. Text under the finger, or the sole text inside the control.
     final text = _textUnderFinger(start) ?? _soleTextInControl(start);
     if (text != null) {
       return _withIndex({'text': text}, start);
     }
 
-    // 3. Semantics label / tooltip.
+    // 4. Semantics label / tooltip.
     final label = _closestSemanticsLabel(start);
     if (label != null) {
       return _withIndex({'label': label}, start);
@@ -744,6 +753,50 @@ final class FlowRecorder {
     visitor(scope);
     if (texts.length == 1) return texts.first;
     return null;
+  }
+
+  static String? _closestSemanticsIdentifier(Element start) {
+    final self = _semanticsIdentifierOf(start.widget);
+    if (self != null) return self;
+    String? found;
+    start.visitAncestorElements((ancestor) {
+      if (_isFannyHudMeta(ancestor.widget)) return false;
+      if (_isRouteBoundary(ancestor)) return false;
+      final identifier = _semanticsIdentifierOf(ancestor.widget);
+      if (identifier != null) {
+        found = identifier;
+        return false;
+      }
+      return true;
+    });
+    if (found != null) return found;
+
+    Element? shell;
+    start.visitAncestorElements((ancestor) {
+      if (_isInteractiveShell(ancestor.widget)) {
+        shell = ancestor;
+        return false;
+      }
+      return true;
+    });
+    final scope = shell ?? start;
+    String? childIdentifier;
+    void visitor(Element element) {
+      if (childIdentifier != null) return;
+      childIdentifier = _semanticsIdentifierOf(element.widget);
+      if (childIdentifier != null) return;
+      element.visitChildren(visitor);
+    }
+
+    visitor(scope);
+    return childIdentifier;
+  }
+
+  static String? _semanticsIdentifierOf(Widget widget) {
+    if (widget is! Semantics) return null;
+    final identifier = widget.properties.identifier?.trim();
+    if (identifier == null || identifier.isEmpty) return null;
+    return identifier;
   }
 
   static String? _closestSemanticsLabel(Element start) {

@@ -118,6 +118,37 @@ void main() {
     );
   });
 
+  testWidgets('candidatesFor offers Semantics.identifier', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Semantics(
+              identifier: 'saveButton',
+              button: true,
+              child: ElevatedButton(
+                onPressed: () {},
+                child: const Text('Save'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final element = tester.element(find.byType(ElevatedButton));
+    final candidates = FinderInspector.candidatesFor(element);
+    expect(
+      candidates.any(
+        (c) =>
+            c.kind == FinderKind.identifier &&
+            c.params['identifier'] == 'saveButton',
+      ),
+      isTrue,
+    );
+  });
+
   test('stepJson builds tap waitFor and readText snippets', () {
     const params = {'key': 'saveBtn'};
     final tap = FinderInspector.stepJson(action: 'ui.tap', params: params);

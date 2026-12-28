@@ -102,6 +102,10 @@
               "type": "string",
               "description": "Semantics.label, or Semantics.tooltip when label is empty."
             },
+            "identifier": {
+              "type": "string",
+              "description": "Semantics.identifier. Exact match on the accessibility identifier."
+            },
             "below": { "$ref": "#/$defs/finder" },
             "above": { "$ref": "#/$defs/finder" },
             "withinKey": { "type": "string" },
@@ -292,6 +296,7 @@
         "type": { "type": "string" },
         "icon": { "type": "string" },
         "label": { "type": "string" },
+        "identifier": { "type": "string" },
         "l10n": { "type": "string" }
       }
     },
