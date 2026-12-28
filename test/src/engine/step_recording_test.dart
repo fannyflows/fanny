@@ -232,6 +232,85 @@ void main() {
     expect(step['params'], {'key': 'go', 'type': 'Primary'});
   });
 
+  testWidgets('obscureText entry records \$vars.password, not the typed text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app([
+        const TextField(
+          key: ValueKey('passwordField'),
+          obscureText: true,
+        ),
+      ]),
+    );
+    recorder.start();
+
+    final typed = _recorded(
+      await _step(tester, 'ui.enterText', {
+        'key': 'passwordField',
+        'text': 'super-secret',
+      }),
+    );
+
+    expect(typed['params'], {
+      'key': 'passwordField',
+      'text': r'$vars.password',
+    });
+    expect(jsonEncode(recorder.steps), isNot(contains('super-secret')));
+    expect(
+      FlowCatalogLint.run({
+        'recorded.json': {
+          'flows': [
+            {
+              'id': 'recorded',
+              'name': 'Recorded',
+              'steps': recorder.steps,
+            },
+          ],
+        },
+      }),
+      isEmpty,
+    );
+  });
+
+  testWidgets('live typing into obscureText also records \$vars.password', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app([
+        TextField(
+          key: const ValueKey('passwordField'),
+          obscureText: true,
+          controller: controller,
+        ),
+        ElevatedButton(
+          key: const ValueKey('next'),
+          onPressed: () {},
+          child: const Text('Next'),
+        ),
+      ]),
+    );
+    recorder.start();
+
+    await tester.tap(find.byKey(const ValueKey('passwordField')));
+    await tester.pump();
+    controller.text = 'typed-secret';
+    controller.notifyListeners();
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('next')));
+    await tester.pump();
+
+    final enter = recorder.steps.where((s) => s['action'] == 'ui.enterText');
+    expect(enter, hasLength(1));
+    expect(enter.single['params'], {
+      'key': 'passwordField',
+      'text': r'$vars.password',
+    });
+    expect(jsonEncode(recorder.steps), isNot(contains('typed-secret')));
+  });
+
   testWidgets('text entry, waits, scrolls and expects are recorded', (
     tester,
   ) async {

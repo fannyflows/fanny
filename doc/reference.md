@@ -225,7 +225,7 @@ Twenty-one rules come from the linter itself
 | `bad-enum-param` | error | A value outside the allowed set; the message names the fallback it would silently take |
 | `repeat-on-runflow` | error | `repeat` on a `ui.runFlow` step, which does not support it |
 | `unknown-param` | error | `$params.x` that the `ui.runFlow` step calling this fragment never passes |
-| `unknown-var` | error | `$vars.x` that no earlier step extracts |
+| `unknown-var` | error | `$vars.x` that no earlier step extracts. Exception: `$vars.password`, which recording writes for `obscureText` fields and the host seeds at run time |
 | `invalid-regex` | error | A `matches` pattern Dart cannot parse, so the rule can never pass |
 | `require-path-token` | error | A `require` path that is not one whole token — it resolves to nothing, and before 1.6.0 it was compared as its own text, so `{"path": "status", "contains": "s"}` passed for the wrong reason. `expect` is the one that takes a plain result path |
 | `unknown-flow-id` | error | `ui.runFlow` into an `id` nothing defines |
