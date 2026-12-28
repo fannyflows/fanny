@@ -82,7 +82,7 @@ export default defineConfig({
 					],
 				},
 				{
-					label: 'Open Flow Format',
+					label: 'Flow Format',
 					items: [
 						{ label: 'Spec Overview', slug: 'spec' },
 						{ label: 'Specification 1.0', slug: 'spec/specification' },

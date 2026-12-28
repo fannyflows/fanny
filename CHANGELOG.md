@@ -4,7 +4,10 @@
 
 - Redesign the fannyflows.dev launch page with a custom Astro landing
   experience and matching Starlight docs/spec theming (shared dark default
-  and `starlight-theme` toggle).
+  and `starlight-theme` toggle). Landing copy uses Flow Format 1.0 /
+  Apache 2.0, and published flow examples include required step `name`
+  fields.
+
 - Clarify Fanny Flow Format 1.0 for web runtimes: seeded `$random`
   same-runtime determinism, `$today` / `$today.iso` local date formats,
   `notEmpty` trimming, non-null `equals` / `notEquals`, and web finder /

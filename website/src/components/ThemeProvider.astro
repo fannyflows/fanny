@@ -2,8 +2,13 @@
 <script is:inline>
 	(() => {
 		const key = 'starlight-theme';
-		let stored =
-			typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+		let stored = null;
+		try {
+			stored =
+				typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+		} catch {
+			/* private mode / blocked storage */
+		}
 		if (stored === null) {
 			try {
 				localStorage.setItem(key, 'dark');

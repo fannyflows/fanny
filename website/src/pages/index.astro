@@ -6,46 +6,63 @@ const description =
 	'Run QA journeys, interactive demos, AI-authored flows, and CI gates inside debug, profile, and release builds — no external test drivers.';
 const site = 'https://fannyflows.dev';
 
+/** Canonical sign_in catalog shown on the hero (also scraped by docs tests). */
+const signInFlowJson = `{
+  "$schema": "https://fannyflows.dev/schema/1.0.json",
+  "fannyFlow": "1.0",
+  "flows": [
+    {
+      "id": "sign_in",
+      "name": "Sign in",
+      "steps": [
+        {
+          "id": "email",
+          "name": "Enter email",
+          "action": "ui.enterText",
+          "params": { "key": "emailField", "text": "ada@field.test" }
+        },
+        {
+          "id": "submit",
+          "name": "Tap sign in",
+          "action": "ui.tap",
+          "params": { "key": "signInButton" }
+        },
+        {
+          "id": "landed",
+          "name": "Home is visible",
+          "action": "ui.waitFor",
+          "params": { "key": "homeTitle", "visible": true }
+        }
+      ]
+    }
+  ]
+}`;
+
 const k = (text: string) => `<span class="tok-key">${text}</span>`;
-const str = (text: string) => `<span class="tok-str">${text}</span>`;
+const strTok = (text: string) => `<span class="tok-str">${text}</span>`;
 const punct = (text: string) => `<span class="tok-punct">${text}</span>`;
 const num = (text: string) => `<span class="tok-num">${text}</span>`;
-const braceOpen = punct('&#123;');
-const braceClose = punct('&#125;');
 
-const signInHighlight = `${braceOpen}
-  ${k('"$schema"')}${punct(':')} ${str('"https://fannyflows.dev/schema/1.0.json"')}${punct(',')}
-  ${k('"fannyFlow"')}${punct(':')} ${str('"1.0"')}${punct(',')}
-  ${k('"flows"')}${punct(':')} ${punct('[')}
-    ${braceOpen}
-      ${k('"id"')}${punct(':')} ${str('"sign_in"')}${punct(',')}
-      ${k('"name"')}${punct(':')} ${str('"Sign in"')}${punct(',')}
-      ${k('"steps"')}${punct(':')} ${punct('[')}
-        ${braceOpen}
-          ${k('"id"')}${punct(':')} ${str('"email"')}${punct(',')}
-          ${k('"action"')}${punct(':')} ${str('"ui.enterText"')}${punct(',')}
-          ${k('"params"')}${punct(':')} ${braceOpen}
-            ${k('"key"')}${punct(':')} ${str('"emailField"')}${punct(',')}
-            ${k('"text"')}${punct(':')} ${str('"ada@field.test"')}
-          ${braceClose}
-        ${braceClose}${punct(',')}
-        ${braceOpen}
-          ${k('"id"')}${punct(':')} ${str('"submit"')}${punct(',')}
-          ${k('"action"')}${punct(':')} ${str('"ui.tap"')}${punct(',')}
-          ${k('"params"')}${punct(':')} ${braceOpen} ${k('"key"')}${punct(':')} ${str('"signInButton"')} ${braceClose}
-        ${braceClose}${punct(',')}
-        ${braceOpen}
-          ${k('"id"')}${punct(':')} ${str('"landed"')}${punct(',')}
-          ${k('"action"')}${punct(':')} ${str('"ui.waitFor"')}${punct(',')}
-          ${k('"params"')}${punct(':')} ${braceOpen}
-            ${k('"key"')}${punct(':')} ${str('"homeTitle"')}${punct(',')}
-            ${k('"visible"')}${punct(':')} ${num('true')}
-          ${braceClose}
-        ${braceClose}
-      ${punct(']')}
-    ${braceClose}
-  ${punct(']')}
-${braceClose}`;
+/** Lightweight JSON highlighter for the hero code card. */
+function highlightJson(raw: string): string {
+	return raw.replace(
+		/("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[{}\[\],]/g,
+		(match, stringLiteral: string | undefined, isKey: string | undefined, literal: string | undefined) => {
+			if (stringLiteral !== undefined) {
+				return isKey ? `${k(stringLiteral)}${isKey}` : strTok(stringLiteral);
+			}
+			if (literal !== undefined) {
+				return literal === 'true' || literal === 'false' || literal === 'null'
+					? num(literal)
+					: match;
+			}
+			if (/^-?\d/.test(match)) return num(match);
+			return punct(match === '{' || match === '}' ? `&#${match === '{' ? 123 : 125};` : match);
+		},
+	);
+}
+
+const signInHighlight = highlightJson(signInFlowJson);
 ---
 
 <!doctype html>
@@ -73,12 +90,21 @@ ${braceClose}`;
 		<script is:inline>
 			(() => {
 				const key = 'starlight-theme';
-				let stored =
-					typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+				let stored = null;
+				try {
+					stored =
+						typeof localStorage !== 'undefined'
+							? localStorage.getItem(key)
+							: null;
+				} catch {
+					/* private mode / blocked storage */
+				}
 				if (stored === null) {
 					try {
 						localStorage.setItem(key, 'dark');
-					} catch {}
+					} catch {
+						/* private mode / blocked storage */
+					}
 					stored = 'dark';
 				}
 				const theme =
@@ -102,7 +128,8 @@ ${braceClose}`;
 
 				<nav class="lp-nav__links" aria-label="Primary">
 					<a href="/docs/quickstart/">Docs</a>
-					<a href="/spec/">Open Format</a>
+					<a href="/docs/quickstart/">Search docs</a>
+					<a href="/spec/">Flow Format</a>
 					<a href="/demo/">Live Demo</a>
 				</nav>
 
@@ -171,7 +198,8 @@ ${braceClose}`;
 			</div>
 			<div class="lp-shell lp-menu-panel" id="mobile-menu">
 				<a href="/docs/quickstart/">Docs</a>
-				<a href="/spec/">Open Format</a>
+				<a href="/docs/quickstart/">Search docs</a>
+				<a href="/spec/">Flow Format</a>
 				<a href="/demo/">Live Demo</a>
 				<a href="https://pub.dev/packages/fanny" target="_blank" rel="noopener noreferrer"
 					>pub.dev</a
@@ -189,7 +217,7 @@ ${braceClose}`;
 				<div class="lp-hero__copy">
 					<span class="lp-pill">
 						<span class="lp-pill__dot" aria-hidden="true"></span>
-						Open Flow Format 1.0 · MIT
+						Flow Format 1.0 · Apache 2.0
 					</span>
 					<h1>In-app JSON UI flows for Flutter</h1>
 					<p class="lp-hero__sub">
@@ -240,7 +268,7 @@ ${braceClose}`;
 						rel="noopener noreferrer">GitHub</a
 					>
 				</li>
-				<li><a href="/spec/">Open Flow Format</a></li>
+				<li><a href="/spec/">Flow Format</a></li>
 			</ul>
 
 			<section class="lp-shell lp-section">
@@ -373,7 +401,7 @@ ${braceClose}`;
 			<section class="lp-shell lp-section">
 				<div class="lp-format">
 					<div>
-						<h2>Open Flow Format 1.0</h2>
+						<h2>Flow Format 1.0</h2>
 						<p>
 							A portable JSON format with a published schema, conformance suite,
 							and clear Flutter bindings — so flows stay readable, reviewable,
@@ -408,7 +436,7 @@ ${braceClose}`;
 						>
 					</li>
 					<li><a href="/docs/quickstart/">Docs</a></li>
-					<li><a href="/spec/">Open Format</a></li>
+					<li><a href="/spec/">Flow Format</a></li>
 					<li><a href="/demo/">Live Demo</a></li>
 					<li>
 						<a
@@ -426,18 +454,31 @@ ${braceClose}`;
 			(() => {
 				const storageKey = 'starlight-theme';
 
+				const readTheme = () => {
+					try {
+						return typeof localStorage !== 'undefined'
+							? localStorage.getItem(storageKey)
+							: null;
+					} catch {
+						return null;
+					}
+				};
+
 				const applyTheme = (theme) => {
 					document.documentElement.dataset.theme = theme;
 					try {
 						localStorage.setItem(storageKey, theme);
-					} catch {}
+					} catch {
+						/* private mode / blocked storage */
+					}
 				};
 
 				const toggle = document.getElementById('theme-toggle');
 				toggle?.addEventListener('click', () => {
-					const next =
-						document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-					applyTheme(next);
+					const current =
+						document.documentElement.dataset.theme ||
+						(readTheme() === 'light' ? 'light' : 'dark');
+					applyTheme(current === 'light' ? 'dark' : 'light');
 				});
 
 				const menuBtn = document.getElementById('menu-toggle');
