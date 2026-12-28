@@ -1,6 +1,16 @@
 ## Unreleased
 
+### Fixed
+
+- Finder and other `timeoutSeconds` values keep fractional seconds
+  (for example `0.2`) instead of truncating them to whole seconds.
+
 ### Changed
+
+- Document runner semantics in the Flow Format 1.0 spec: `continueOnFail`,
+  `require` / `when` order, stop/`alwaysRun`, visibility gates,
+  `mutates`, fractional timeouts, `ui.enterText`, `ui.screenshot`,
+  `ui.swipe`, and visibility.
 
 - Redesign the fannyflows.dev launch page with a custom Astro landing
   experience and matching Starlight docs/spec theming (shared dark default

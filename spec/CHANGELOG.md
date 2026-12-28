@@ -29,6 +29,13 @@ must ignore namespaces it does not implement.
 
 ### Clarifications
 
+- Runner semantics for `continueOnFail` (flow may end `pass`; disables
+  `retry`; reports still count `failed` / `blocked`), `require` before
+  `when` (blocked, not retried), stop/cancel with `alwaysRun` drain,
+  `when` / `repeat.whileVisible` gates, flow-level `mutates` metadata,
+  fractional `timeoutSeconds`, `ui.enterText` text vs finder, 
+  `ui.screenshot` `unsupported`, `ui.swipe` scroll target, and the
+  minimum visibility contract.
 - `$random.*` with a seed is deterministic within one runtime; cross-runtime
   identical values are not required.
 - `$today` and `$today.iso` are local `YYYY-MM-DD`; date parts are unpadded.
