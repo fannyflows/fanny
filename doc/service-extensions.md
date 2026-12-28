@@ -17,8 +17,8 @@ registerFannyServiceExtensions(); // ext.fanny.* on the Dart VM Service
 | `ext.fanny.outline` | — | The live screen as finder-ready rows — the same ones **Copy screen outline** copies |
 | `ext.fanny.catalog` | — | Every flow with `hidden`, `mutates`, `excludeFromRunAll` and `tags` |
 | `ext.fanny.step` | `action`, `params`, `expect` | One action against the live tree, no flow and no HUD. A miss answers with the outline. Recorded while a recording runs |
-| `ext.fanny.run` | `flowId` or `json`, `confirm` | Starts a flow (a `json` catalog is linted first) and returns; it does not block |
-| `ext.fanny.runAll` | `only`, `tag`, `confirm` | Starts the catalog the way **Run All** does, and returns; it does not block |
+| `ext.fanny.run` | `flowId` or `json`, `confirm`, `seed` | Starts a flow (a `json` catalog is linted first) and returns; it does not block. `seed` repeats that run's `$random.*` values |
+| `ext.fanny.runAll` | `only`, `tag`, `confirm`, `seed` | Starts the catalog the way **Run All** does, and returns; it does not block. `seed` is reused for every flow |
 | `ext.fanny.report` | `format`, `flowId` | The last run as `json`, `junit`, `failure` or `cucumber`, or the whole batch as `batch` |
 | `ext.fanny.close` | — | Takes the HUD down, the way its **Close** button does, archiving the run |
 | `ext.fanny.shot` | — | A PNG of the live frame |

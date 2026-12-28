@@ -34,7 +34,7 @@ three-step quick start, and where to go next. Everything else lives here.
 | Page | What it covers |
 | --- | --- |
 | [Flow format spec](../spec/README.md) | Portable `1.0` contract: [behaviour](../spec/SPEC.md), [inventory](../spec/inventory.md), [schema](../spec/schema/1.0.json), [conformance](../spec/conformance/) |
-| [Flow reference](reference.md) | Every `ui.*` action, the finder parameters, `require` / `expect`, evidence, `$` interpolation, and every lint rule with its severity |
+| [Flow reference](reference.md) | Every `ui.*` action, the finder parameters, `require` / `expect`, evidence, `$` interpolation including `$random.*`, and every lint rule with its severity |
 | [Selector repair](selector-repair.md) | One-tap apply of a `selectorRepair` suggestion to a session flow copy in the HUD |
 | [Host hooks](host-hooks.md) | Teaching Fanny your design system: widget types, dialogs, loaders, translations, a host-fetched catalog, the HTTP interceptor |
 | [Demo mode](demo-mode.md) | Polished walkthroughs with narration |

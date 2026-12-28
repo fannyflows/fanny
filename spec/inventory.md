@@ -160,6 +160,12 @@ Every key a flow catalog accepts in format 1.0.
 | `$params.name` | Portable | Value passed by the calling `ui.runFlow` step. |
 | `$today`, `$today+Nd`, `$today-Nd` | Portable | Date, optionally with `.day`, `.month`, `.year` or `.iso`. |
 | `$timestamp` | Portable | Millisecond stamp shared by the whole run. |
+| `$random.uuid` | Portable | UUID from the run seed. |
+| `$random.email` | Portable | Email address from the run seed. |
+| `$random.int` | Portable | Integer from 0 to 999999, from the run seed. |
+| `$random.digits` | Portable | Six decimal digits from the run seed, as text. |
+| `$random.word` | Portable | One lowercase word from the run seed. |
+| `$random.name` | Portable | A first name and a last name from the run seed. |
 | `name.field`, `name[0]` | Portable | Path into an object or list value. |
 
 ## Actions

@@ -247,8 +247,8 @@ dart run fanny:fanny_ci --vm-service-uri http://127.0.0.1:PORT/TOKEN= \
 `--vm-service-uri-file` reads the URI from a file (first non-empty line).
 `--only=id,id`, `--tag=smoke,p0` (requires every listed label), and
 `--shard=i/n` (1-based round-robin) narrow the set, `--timeout=180` is the
-per-flow budget, and `--report-dir` writes each
-run's JSON report. With `--junit` it writes a consolidated `junit.xml` (flaky
+per-flow budget, `--seed` repeats each flow's `$random.*` values, and
+`--report-dir` writes each run's JSON report, including the seed. With `--junit` it writes a consolidated `junit.xml` (flaky
 steps include `<property name="flaky" value="true"/>` and `<flakyFailure>`).
 With `--cucumber` it writes `cucumber.ndjson` and extracts before/after PNGs
 plus `requests.sh` under `evidence/`. Pass `--fail-on-flaky` (or

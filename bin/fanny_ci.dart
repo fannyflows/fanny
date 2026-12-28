@@ -73,6 +73,7 @@ class FannyCiOptions {
     this.junit = false,
     this.cucumber = false,
     this.failOnFlaky = false,
+    this.seed,
   });
 
   final String vmServiceUri;
@@ -84,10 +85,10 @@ class FannyCiOptions {
   final bool junit;
   final bool cucumber;
   final bool failOnFlaky;
+  final int? seed;
 }
 
-const _usage =
-    '''
+const _usage = '''
 Runs Fanny flows against a live app over the Dart VM Service.
 
   dart run fanny:fanny_ci --vm-service-uri <uri> [options]
@@ -105,6 +106,7 @@ Options:
   --cucumber                    write cucumber.ndjson under --report-dir,
                                 and extract before/after PNGs and requests.sh
   --fail-on-flaky               exit 1 when any step passed only after retry
+  --seed <int>                  reuse this seed for every flow's \$random.* values
 
 Exit codes: 0 passed, 1 failed, 2 usage error.''';
 
@@ -147,6 +149,12 @@ Object parseFannyCiArgs(List<String> args) {
   if (timeoutRaw != null && int.tryParse(timeoutRaw) == null) {
     return '--timeout needs an integer number of seconds.';
   }
+  final seedRaw = _option(args, 'seed');
+  int? seed;
+  if (seedRaw != null) {
+    seed = int.tryParse(seedRaw);
+    if (seed == null) return '--seed needs an integer.';
+  }
 
   var uri = _option(args, 'vm-service-uri');
   final uriFile = _option(args, 'vm-service-uri-file');
@@ -185,6 +193,7 @@ Object parseFannyCiArgs(List<String> args) {
     'junit',
     'cucumber',
     'fail-on-flaky',
+    'seed',
     'help',
     'h',
   });
@@ -209,6 +218,7 @@ Object parseFannyCiArgs(List<String> args) {
     junit: args.contains('--junit'),
     cucumber: args.contains('--cucumber'),
     failOnFlaky: args.contains('--fail-on-flaky'),
+    seed: seed,
   );
 }
 
@@ -294,6 +304,7 @@ Future<int> _gate(FannyCiOptions options) async {
         reportDir: reportDir,
         junit: options.junit,
         junitDocs: junitDocs,
+        seed: options.seed,
       );
       flakyCount += outcome.flaky;
       stdout.writeln(
@@ -368,12 +379,14 @@ Future<RunOutcome> _runFlow(
   String? reportDir,
   required bool junit,
   required List<String> junitDocs,
+  int? seed,
 }) async {
   final watch = Stopwatch()..start();
 
   final started = await client.extension('run', isolateId, {
     'flowId': flow.id,
     if (flow.mutates) 'confirm': 'true',
+    if (seed != null) 'seed': '$seed',
   });
   if (started['ok'] != true) {
     return RunOutcome(
