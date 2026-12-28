@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add a package example, document the public VM client API, and enforce
+  `dart format` in CI.
 - Depends on Fanny ^1.8.0.
 - README leads with “Explore with AI. Replay without it.” — the agent authors
   flows; HUD and CI replay them without a model.
