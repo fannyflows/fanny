@@ -108,6 +108,26 @@
             },
             "below": { "$ref": "#/$defs/finder" },
             "above": { "$ref": "#/$defs/finder" },
+            "leftOf": {
+              "$ref": "#/$defs/finder",
+              "description": "Finder for an element this one sits to the left of."
+            },
+            "rightOf": {
+              "$ref": "#/$defs/finder",
+              "description": "Finder for an element this one sits to the right of."
+            },
+            "textRegex": {
+              "type": "string",
+              "description": "Regular expression matched against visible text and the accessibility label."
+            },
+            "checked": {
+              "type": "boolean",
+              "description": "Match a checkbox, switch, or radio by its checked state."
+            },
+            "selected": {
+              "type": "boolean",
+              "description": "Match a chip, tab, or list tile by its selected state."
+            },
             "withinKey": { "type": "string" },
             "withinType": { "type": "string" },
             "enabled": { "type": "boolean" },
@@ -297,7 +317,10 @@
         "icon": { "type": "string" },
         "label": { "type": "string" },
         "identifier": { "type": "string" },
-        "l10n": { "type": "string" }
+        "l10n": { "type": "string" },
+        "textRegex": { "type": "string" },
+        "checked": { "type": "boolean" },
+        "selected": { "type": "boolean" }
       }
     },
     "assertion": {

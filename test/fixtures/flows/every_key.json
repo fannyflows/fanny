@@ -34,7 +34,10 @@
               "icon": "value",
               "label": "value",
               "identifier": "value",
-              "l10n": "value"
+              "l10n": "value",
+              "textRegex": "value",
+              "checked": true,
+              "selected": false
             },
             "above": {
               "text": "value",
@@ -43,8 +46,38 @@
               "icon": "value",
               "label": "value",
               "identifier": "value",
-              "l10n": "value"
+              "l10n": "value",
+              "textRegex": "value",
+              "checked": true,
+              "selected": false
             },
+            "leftOf": {
+              "text": "value",
+              "key": "value",
+              "type": "value",
+              "icon": "value",
+              "label": "value",
+              "identifier": "value",
+              "l10n": "value",
+              "textRegex": "value",
+              "checked": true,
+              "selected": false
+            },
+            "rightOf": {
+              "text": "value",
+              "key": "value",
+              "type": "value",
+              "icon": "value",
+              "label": "value",
+              "identifier": "value",
+              "l10n": "value",
+              "textRegex": "value",
+              "checked": true,
+              "selected": false
+            },
+            "textRegex": "value",
+            "checked": true,
+            "selected": false,
             "withinKey": "value",
             "withinType": "value",
             "enabled": true,

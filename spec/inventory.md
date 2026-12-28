@@ -64,6 +64,11 @@ Every key a flow catalog accepts in format 1.0.
 | `identifier` | Portable | Accessibility identifier. Exact match. |
 | `below` | Portable | Finder for an element this one sits below. |
 | `above` | Portable | Finder for an element this one sits above. |
+| `leftOf` | Portable | Finder for an element this one sits to the left of. |
+| `rightOf` | Portable | Finder for an element this one sits to the right of. |
+| `textRegex` | Portable | Regular expression matched against visible text and the accessibility label. |
+| `checked` | Portable | Match a checkbox, switch, or radio by checked state. |
+| `selected` | Portable | Match a chip, tab, or list tile by selected state. |
 | `withinKey` | Flutter-specific | Search inside the widget with this `ValueKey`. |
 | `withinType` | Flutter-specific | Search inside a widget of this registered type. |
 | `enabled` | Portable | Wait until the element is enabled. |
@@ -117,6 +122,9 @@ Every key a flow catalog accepts in format 1.0.
 | `label` | Portable | Accessibility label or tooltip. |
 | `identifier` | Portable | Accessibility identifier. Exact match. |
 | `l10n` | Portable | Translation key resolved by the host. |
+| `textRegex` | Portable | Regular expression matched against visible text and the accessibility label. |
+| `checked` | Portable | Match by checked state. |
+| `selected` | Portable | Match by selected state. |
 
 ## Assertions
 

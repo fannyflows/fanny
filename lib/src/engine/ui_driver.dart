@@ -2414,12 +2414,19 @@ class UiDriver {
     final withinKey = params['withinKey'] as String?;
     final ignoreCase = params['ignoreCase'] as bool? ?? false;
     final exactText = params['exactText'] as bool? ?? false;
+    final checked = params['checked'] as bool?;
+    final selected = params['selected'] as bool?;
+    final textRegex = _compileTextRegex(params['textRegex'], ignoreCase);
 
     Rect? belowOf;
     Rect? aboveOf;
+    Rect? leftOf;
+    Rect? rightOf;
     if (applyRelative) {
       belowOf = _relativeAnchorRect(params['below']);
       aboveOf = _relativeAnchorRect(params['above']);
+      leftOf = _relativeAnchorRect(params['leftOf']);
+      rightOf = _relativeAnchorRect(params['rightOf']);
     }
 
     final results = <Element>[];
@@ -2427,13 +2434,16 @@ class UiDriver {
       // Fanny HUD is test chrome only — never a flow target.
       if (_isFannyHudMeta(element.widget)) return;
       final widget = element.widget;
+      // State and key/type name a container; text then matches inside it.
+      final scoped =
+          key != null || type != null || checked != null || selected != null;
       if (key != null && !_matchesKey(widget.key, key)) {
         element.visitChildren(visitor);
         return;
       }
       if (text != null) {
         // key/type containers match via nested text (e.g. list tiles).
-        final textOk = key != null || type != null
+        final textOk = scoped
             ? _matchesTextOrDescendant(
                 element,
                 text,
@@ -2452,7 +2462,7 @@ class UiDriver {
         }
       }
       if (label != null) {
-        final labelOk = key != null || type != null
+        final labelOk = scoped
             ? _matchesSemanticsLabelOrDescendant(
                 element,
                 label,
@@ -2471,13 +2481,36 @@ class UiDriver {
         }
       }
       if (identifier != null) {
-        final identifierOk = key != null || type != null
+        final identifierOk = scoped
             ? _matchesSemanticsIdentifierInScope(element, identifier)
             : _matchesSemanticsIdentifier(element, identifier);
         if (!identifierOk) {
           element.visitChildren(visitor);
           return;
         }
+      }
+      if (textRegex != null) {
+        final regexOk = _matchesTextRegex(
+          element,
+          textRegex,
+          descendants: scoped,
+        );
+        if (!regexOk) {
+          element.visitChildren(visitor);
+          return;
+        }
+      }
+      if (checked != null &&
+          _checkedState(element, descendants: key != null || type != null) !=
+              checked) {
+        element.visitChildren(visitor);
+        return;
+      }
+      if (selected != null &&
+          _selectedState(element, descendants: key != null || type != null) !=
+              selected) {
+        element.visitChildren(visitor);
+        return;
       }
       if (type != null && !_matchesType(widget, type)) {
         element.visitChildren(visitor);
@@ -2492,7 +2525,10 @@ class UiDriver {
           type == null &&
           icon == null &&
           label == null &&
-          identifier == null) {
+          identifier == null &&
+          textRegex == null &&
+          checked == null &&
+          selected == null) {
         element.visitChildren(visitor);
         return;
       }
@@ -2504,7 +2540,10 @@ class UiDriver {
         element.visitChildren(visitor);
         return;
       }
-      if (belowOf != null || aboveOf != null) {
+      if (belowOf != null ||
+          aboveOf != null ||
+          leftOf != null ||
+          rightOf != null) {
         final rect = _globalRectOf(element);
         if (rect == null) {
           element.visitChildren(visitor);
@@ -2515,6 +2554,14 @@ class UiDriver {
           return;
         }
         if (aboveOf != null && rect.bottom > aboveOf.top) {
+          element.visitChildren(visitor);
+          return;
+        }
+        if (leftOf != null && rect.right > leftOf.left) {
+          element.visitChildren(visitor);
+          return;
+        }
+        if (rightOf != null && rect.left < rightOf.right) {
           element.visitChildren(visitor);
           return;
         }
@@ -2589,7 +2636,21 @@ class UiDriver {
     return wrapsField;
   }
 
-  /// Resolves a nested `below` / `above` finder to its first match rect.
+  /// Compiles `textRegex`, or throws a step failure that names the pattern.
+  static RegExp? _compileTextRegex(Object? raw, bool ignoreCase) {
+    if (raw is! String || raw.isEmpty) return null;
+    try {
+      return RegExp(raw, caseSensitive: !ignoreCase);
+    } on FormatException catch (error) {
+      throw StateError(
+        'textRegex "$raw" is not a valid regular expression '
+        '(${error.message})',
+      );
+    }
+  }
+
+  /// Resolves a nested `below` / `above` / `leftOf` / `rightOf` finder to
+  /// its first match rect.
   static Rect? _relativeAnchorRect(Object? raw) {
     if (raw is! Map) return null;
     final anchors = _findAll(
@@ -3188,6 +3249,102 @@ class UiDriver {
 
     root.visitChildren(visitor);
     return found;
+  }
+
+  /// Whether [element] or, when [descendants] is set, a child matches [pattern].
+  /// Matches visible text and semantics label / tooltip.
+  static bool _matchesTextRegex(
+    Element element,
+    RegExp pattern, {
+    required bool descendants,
+  }) {
+    if (_widgetMatchesTextRegex(element.widget, pattern)) return true;
+    if (!descendants) return false;
+    var found = false;
+    void visitor(Element child) {
+      if (found) return;
+      if (_widgetMatchesTextRegex(child.widget, pattern)) {
+        found = true;
+        return;
+      }
+      child.visitChildren(visitor);
+    }
+
+    element.visitChildren(visitor);
+    return found;
+  }
+
+  static bool _widgetMatchesTextRegex(Widget widget, RegExp pattern) {
+    final text = _textOf(widget);
+    if (text != null &&
+        (pattern.hasMatch(text) ||
+            pattern.hasMatch(_normalizeVisibleText(text)))) {
+      return true;
+    }
+    final label = _semanticsLabelOf(widget);
+    return label != null && pattern.hasMatch(label);
+  }
+
+  /// `checked` from semantics, or from a checkbox, switch, or radio.
+  /// `null` when the widget carries no checked state.
+  static bool? _checkedState(Element element, {bool descendants = false}) {
+    final own = _checkedOn(element.widget);
+    if (own != null || !descendants) return own;
+    bool? found;
+    void visitor(Element current) {
+      if (found != null) return;
+      found = _checkedOn(current.widget);
+      if (found != null) return;
+      current.visitChildren(visitor);
+    }
+
+    element.visitChildren(visitor);
+    return found;
+  }
+
+  static bool? _checkedOn(Widget widget) {
+    if (widget is Semantics) {
+      final checked = widget.properties.checked;
+      if (checked != null) return checked;
+    }
+    if (widget is Checkbox) return widget.value;
+    if (widget is CupertinoCheckbox) return widget.value;
+    if (widget is Switch) return widget.value;
+    if (widget is CupertinoSwitch) return widget.value;
+    if (widget is CheckboxListTile) return widget.value;
+    if (widget is SwitchListTile) return widget.value;
+    if (widget is RadioListTile) return widget.checked;
+    return null;
+  }
+
+  /// `selected` from semantics, or from a chip, tab, or list tile.
+  /// `null` when the widget carries no selected state.
+  static bool? _selectedState(Element element, {bool descendants = false}) {
+    final own = _selectedOn(element.widget);
+    if (own != null || !descendants) return own;
+    bool? found;
+    void visitor(Element current) {
+      if (found != null) return;
+      found = _selectedOn(current.widget);
+      if (found != null) return;
+      current.visitChildren(visitor);
+    }
+
+    element.visitChildren(visitor);
+    return found;
+  }
+
+  static bool? _selectedOn(Widget widget) {
+    if (widget is Semantics) {
+      final selected = widget.properties.selected;
+      if (selected != null) return selected;
+    }
+    if (widget is RawChip) return widget.selected;
+    if (widget is ListTile) return widget.selected;
+    if (widget is CheckboxListTile) return widget.selected;
+    if (widget is SwitchListTile) return widget.selected;
+    if (widget is RadioListTile) return widget.selected;
+    return null;
   }
 
   /// Release (dart2js) minifies [Object.runtimeType] names. Prefer `is`

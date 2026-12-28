@@ -90,6 +90,9 @@ const fannyFinderParams = <String>{
   'type',
   'icon',
   'l10n',
+  'textRegex',
+  'checked',
+  'selected',
 };
 
 /// Actions that drive the screen as a whole, the person watching, or a
