@@ -23,6 +23,9 @@
 - Finder `identifier`: match a widget by `Semantics(identifier: …)`
   (exact). Recording, Inspect finders, and the screen outline use it when
   present.
+- Optional per-step app logs and uncaught errors
+  (`UiFlowConfig.captureAppLogs`, `failOnAppError`). Host error handlers
+  stay in place; secrets in those lines are masked in results and reports.
 
 ## 1.8.0
 

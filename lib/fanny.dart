@@ -14,6 +14,7 @@ export 'src/engine/fanny_flow_folders.dart';
 export 'src/engine/fanny_flow_format.dart';
 export 'src/engine/fanny_named_screenshots.dart';
 export 'src/engine/fanny_secrets.dart';
+export 'src/engine/fanny_step_capture.dart';
 export 'src/engine/fanny_service.dart';
 export 'src/engine/fanny_ui_handlers.dart';
 export 'src/engine/flow_catalog.dart';

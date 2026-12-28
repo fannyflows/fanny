@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:fanny/src/engine/fanny_assets.dart';
+import 'package:fanny/src/engine/fanny_step_capture.dart';
 import 'package:fanny/src/models/flow_definition.dart';
 
 /// How fast the live UI driver paces highlights / settle / screenshots.
@@ -134,6 +135,28 @@ class UiFlowConfig {
   /// When true, tap once more if the UI signature did not change.
   static bool retryTapIfNoChange = true;
 
+  /// Capture app logs and uncaught errors on each step result.
+  ///
+  /// Off by default. When on, Fanny records `print` / `debugPrint`, lines
+  /// passed to [recordAppLog], and uncaught [FlutterError] /
+  /// [PlatformDispatcher] errors while the step handler runs. Host error
+  /// handlers stay in the chain.
+  static bool captureAppLogs = false;
+
+  /// Fail a step that saw an uncaught app error.
+  ///
+  /// Implies capture for that step even when [captureAppLogs] is false.
+  /// Off by default: the error is still recorded when capture is on, and
+  /// the step keeps the outcome its handler returned.
+  static bool failOnAppError = false;
+
+  /// Records [message] on the current step when log capture is active.
+  ///
+  /// Use this for host loggers that do not go through `print`.
+  static void recordAppLog(String message) {
+    FannyStepCapture.recordLog(message);
+  }
+
   /// When true, pointer actions skip the occluded-tap check.
   ///
   /// Per-step `"force": true` does the same for one step. Prefer clearing
@@ -192,6 +215,8 @@ class UiFlowConfig {
     Duration? waitTimeout,
     bool? retryTapIfNoChange,
     bool? forcePointer,
+    bool? captureAppLogs,
+    bool? failOnAppError,
     double? hudOpacity,
     bool? showGhostFinger,
     bool? demoLoop,
@@ -213,6 +238,12 @@ class UiFlowConfig {
     }
     if (forcePointer != null) {
       UiFlowConfig.forcePointer = forcePointer;
+    }
+    if (captureAppLogs != null) {
+      UiFlowConfig.captureAppLogs = captureAppLogs;
+    }
+    if (failOnAppError != null) {
+      UiFlowConfig.failOnAppError = failOnAppError;
     }
     if (hudOpacity != null) {
       UiFlowConfig.hudOpacity = hudOpacity.clamp(0.0, 1.0);

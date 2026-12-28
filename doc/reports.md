@@ -64,6 +64,10 @@ JUnit XML carry `<property name="flaky" value="true"/>` and `<flakyFailure>`.
 Registered secrets are replaced with `***` in every report and export —
 see [Secret masking](secrets.md).
 
+When `UiFlowConfig.captureAppLogs` is on, each step's app logs and
+uncaught errors are attached to the JSON result, JUnit `<system-out>`,
+a Cucumber `<step-id>-app-logs.txt` file, and the failure report.
+
 ## Read the report in a browser
 
 With Node.js 22 or later, run this once in a scratch directory to install

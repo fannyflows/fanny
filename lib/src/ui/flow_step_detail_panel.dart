@@ -115,19 +115,13 @@ class FlowStepDetailPanel extends StatelessWidget {
                     padding: const EdgeInsets.only(right: 4),
                     child: Text(
                       StepPresentation.formatDuration(result!.duration!),
-                      style: FannyStyles.caption.copyWith(
-                        color: colors.muted,
-                      ),
+                      style: FannyStyles.caption.copyWith(color: colors.muted),
                     ),
                   ),
                 IconButton(
                   tooltip: 'Close',
                   onPressed: onClose,
-                  icon: Icon(
-                    Icons.close,
-                    size: 18,
-                    color: colors.ink,
-                  ),
+                  icon: Icon(Icons.close, size: 18, color: colors.ink),
                 ),
               ],
             ),
@@ -150,10 +144,7 @@ class FlowStepDetailPanel extends StatelessWidget {
                 // Failure inspector hierarchy:
                 // 1) Error → 2) screenshots → 3) Copy failure → 4) collapsibles.
                 if (hasReason)
-                  StepMessageSection(
-                    message: reason,
-                    outcome: result!.outcome,
-                  ),
+                  StepMessageSection(message: reason, outcome: result!.outcome),
                 if (result?.selectorRepair != null && flow != null)
                   SelectorRepairSection(
                     flow: flow,
@@ -207,7 +198,10 @@ class FlowStepDetailPanel extends StatelessWidget {
                   ),
                 if (result != null && result.curlCommands.isNotEmpty)
                   StepCurlSection(curlCommands: result.curlCommands),
-                if (result != null && result.rawResult.isNotEmpty)
+                if (result != null &&
+                    (result.rawResult.isNotEmpty ||
+                        result.appLogs.isNotEmpty ||
+                        result.appErrors.isNotEmpty))
                   StepResultSection(result: result),
               ],
             ),

@@ -210,3 +210,30 @@ report like a credential before you attach it to a public issue — and
 consider redacting them in the interceptor, which is the only place that can.
 And keep the recording cheap: it runs on every step of every flow.
 
+## App logs and uncaught errors
+
+Off by default. Turn capture on when a failing step needs the app's own
+output:
+
+```dart
+UiFlowConfig.configure(
+  captureAppLogs: true,
+  failOnAppError: false,
+);
+
+// For a logger that does not call print / debugPrint:
+UiFlowConfig.recordAppLog('checkout started');
+```
+
+While a step's handler runs, Fanny records `print`, `debugPrint`, and
+`recordAppLog` lines, plus uncaught `FlutterError` and
+`PlatformDispatcher` errors. Your existing error handler (Crashlytics,
+Sentry, or your own) still runs, and it is restored when the step ends.
+`failOnAppError: true` fails the step if any of those errors occurred;
+capture turns on for that check even if `captureAppLogs` is false.
+
+The lines land on the step result (masked when they contain a registered
+secret) and show under **View results**. JSON, JUnit, Cucumber, and the
+failure report include them. Capture keeps at most 200 log lines and 20
+errors per step.
+

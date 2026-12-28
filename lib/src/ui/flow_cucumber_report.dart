@@ -290,6 +290,28 @@ abstract final class FlowCucumberReport {
     // The calls do ride along for every step. They are a few hundred bytes,
     // and the request that caused a failure is usually the thing a backend
     // developer asks for first -- as is the one before it that succeeded.
+    if (result.appLogs.isNotEmpty || result.appErrors.isNotEmpty) {
+      final buffer = StringBuffer();
+      if (result.appErrors.isNotEmpty) {
+        buffer.writeln('App errors:');
+        buffer.writeln(result.appErrors.join('\n\n'));
+      }
+      if (result.appLogs.isNotEmpty) {
+        if (buffer.isNotEmpty) buffer.writeln();
+        buffer.writeln('App logs:');
+        buffer.write(result.appLogs.join('\n'));
+      }
+      out.add({
+        'body': FannySecrets.mask(buffer.toString()),
+        'contentEncoding': 'IDENTITY',
+        'fileName': '${_slug(step.id)}-app-logs.txt',
+        'mediaType': 'text/plain',
+        'testCaseStartedId': testCaseStartedId,
+        'testStepId': testStepId,
+        'timestamp': _timestamp(at),
+      });
+    }
+
     if (result.curlCommands.isNotEmpty) {
       out.add({
         'body': FannySecrets.mask(result.curlCommands.join('\n\n')),
