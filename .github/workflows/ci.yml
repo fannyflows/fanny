@@ -33,6 +33,8 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Run tests
         run: flutter test --exclude-tags screenshots
+      - name: Check the Claude Code plugin manifests
+        run: flutter test test/src/docs/claude_plugin_test.dart
       - name: Run flow format 1.0 conformance
         run: flutter test test/src/spec/flow_format_conformance_test.dart
       - name: Validate flows against the spec schema
