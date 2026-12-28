@@ -28,6 +28,10 @@ final class FlowDefinition {
     /// Optional labels for CI filters (`smoke`, `p0`, `quarantine`, …).
     this.tags = const [],
     required this.steps,
+
+    /// Platform namespaces under `extensions`. Unknown namespaces are kept
+    /// and ignored at run time.
+    this.extensions = const {},
   });
 
   final String id;
@@ -40,6 +44,7 @@ final class FlowDefinition {
   final bool hidden;
   final List<String> tags;
   final List<FlowStep> steps;
+  final Map<String, Map<String, dynamic>> extensions;
 
   /// True when every entry in [required] is present in [tags].
   bool hasAllTags(Iterable<String> required) {
@@ -59,6 +64,7 @@ final class FlowDefinition {
     bool? hidden,
     List<String>? tags,
     List<FlowStep>? steps,
+    Map<String, Map<String, dynamic>>? extensions,
   }) {
     return FlowDefinition(
       id: id ?? this.id,
@@ -71,6 +77,7 @@ final class FlowDefinition {
       hidden: hidden ?? this.hidden,
       tags: tags ?? this.tags,
       steps: steps ?? this.steps,
+      extensions: extensions ?? this.extensions,
     );
   }
 
@@ -87,7 +94,8 @@ final class FlowDefinition {
             other.excludeFromRunAll == excludeFromRunAll &&
             other.hidden == hidden &&
             listEquals(other.tags, tags) &&
-            listEquals(other.steps, steps);
+            listEquals(other.steps, steps) &&
+            mapEquals(other.extensions, extensions);
   }
 
   @override
@@ -102,6 +110,7 @@ final class FlowDefinition {
     hidden,
     Object.hashAll(tags),
     Object.hashAll(steps),
+    _mapHash(extensions),
   );
 }
 
@@ -121,6 +130,7 @@ extension FlowDefinitionJson on FlowDefinition {
       excludeFromRunAll: json['excludeFromRunAll'] as bool? ?? false,
       hidden: json['hidden'] as bool? ?? false,
       tags: _tagsFromJson(json['tags']),
+      extensions: _extensionsFromJson(json['extensions']),
       steps: (json['steps'] as List<dynamic>)
           .map((s) => FlowStepJson.fromJson(s as Map<String, dynamic>))
           .toList(),
@@ -473,6 +483,10 @@ final class FlowStep {
     /// Demo-only lower-third subtitle. Ignored in Follow and Fast.
     /// When omitted, Demo narrates [name] instead.
     this.caption,
+
+    /// Platform namespaces under `extensions`. Unknown namespaces are kept
+    /// and ignored at run time.
+    this.extensions = const {},
   });
 
   final String id;
@@ -490,6 +504,7 @@ final class FlowStep {
   final FlowStepRepeat? repeat;
   final num? timeoutSeconds;
   final String? caption;
+  final Map<String, Map<String, dynamic>> extensions;
 
   FlowStep copyWith({
     String? id,
@@ -507,6 +522,7 @@ final class FlowStep {
     Object? repeat = _unset,
     Object? timeoutSeconds = _unset,
     Object? caption = _unset,
+    Object? extensions = _unset,
   }) {
     return FlowStep(
       id: id ?? this.id,
@@ -528,6 +544,9 @@ final class FlowStep {
           ? this.timeoutSeconds
           : timeoutSeconds as num?,
       caption: identical(caption, _unset) ? this.caption : caption as String?,
+      extensions: identical(extensions, _unset)
+          ? this.extensions
+          : extensions as Map<String, Map<String, dynamic>>,
     );
   }
 
@@ -549,7 +568,8 @@ final class FlowStep {
             other.when == when &&
             other.repeat == repeat &&
             other.timeoutSeconds == timeoutSeconds &&
-            other.caption == caption;
+            other.caption == caption &&
+            mapEquals(other.extensions, extensions);
   }
 
   @override
@@ -569,6 +589,7 @@ final class FlowStep {
     repeat,
     timeoutSeconds,
     caption,
+    _mapHash(extensions),
   );
 }
 
@@ -609,7 +630,20 @@ extension FlowStepJson on FlowStep {
     ),
     timeoutSeconds: json['timeoutSeconds'] as num?,
     caption: json['caption'] as String?,
+    extensions: _extensionsFromJson(json['extensions']),
   );
+}
+
+Map<String, Map<String, dynamic>> _extensionsFromJson(Object? raw) {
+  if (raw is! Map) return const {};
+  final out = <String, Map<String, dynamic>>{};
+  for (final entry in raw.entries) {
+    final key = entry.key;
+    final value = entry.value;
+    if (key is! String || key.isEmpty || value is! Map) continue;
+    out[key] = Map<String, dynamic>.from(value);
+  }
+  return out;
 }
 
 const Object _unset = Object();

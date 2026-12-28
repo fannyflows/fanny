@@ -17,6 +17,9 @@
 - Versioned flow format in `spec/`: optional top-level `"fannyFlow": "1.0"`
   (unsupported majors are rejected, newer minors warn), a key inventory,
   and a JSON Schema at `spec/schema/1.0.json`.
+- Flow format `1.0` behaviour spec (`spec/SPEC.md`), namespaced
+  `extensions` for platform fields, conformance fixtures under
+  `spec/conformance/`, and SemVer evolution rules in `spec/CHANGELOG.md`.
 
 ## 1.8.0
 

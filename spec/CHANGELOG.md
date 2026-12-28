@@ -1,0 +1,36 @@
+# Flow format changelog
+
+How the **portable flow JSON format** evolves. Package releases that only
+change Fanny's Flutter runner live in the root
+[`CHANGELOG.md`](../CHANGELOG.md).
+
+## Evolution rules
+
+The format version is the top-level `fannyFlow` field (`major.minor`).
+Catalogs without it are read as `1.0`.
+
+| Change | Version bump | Runner expectation |
+| --- | --- | --- |
+| Optional key, optional action, or optional namespace under `extensions` | **minor** | A `1.0` runner loads the catalog and ignores unknown optional keys |
+| Remove a key, change an existing key's meaning, or rename an action | **major** | Runners that only implement the previous major **reject** the catalog |
+| Clarification that does not change runtime behaviour | none | Documented here under the current version |
+
+Deprecation:
+
+1. Mark the key or action as deprecated in [inventory.md](inventory.md) and
+   [SPEC.md](SPEC.md) while it still works.
+2. Keep it through at least one minor after the replacement exists.
+3. Remove it only in a **major** bump.
+
+Unknown `extensions` namespaces are never a version break: every 1.x runner
+must ignore namespaces it does not implement.
+
+## 1.0
+
+Initial portable contract:
+
+- Catalog / flow / step shape in [schema/1.0.json](schema/1.0.json)
+- Runtime semantics in [SPEC.md](SPEC.md)
+- Key and action inventory in [inventory.md](inventory.md)
+- Platform data under `extensions` (`{ "flutter": { … }, "web": { … } }`)
+- Conformance fixtures in [conformance/](conformance/)
