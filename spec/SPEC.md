@@ -190,8 +190,12 @@ fields that hold values.
 | `$vars.name` | Value stored by an earlier `extract` |
 | `$steps[N].name` | Value extracted by completed step `N` |
 | `$params.name` | Value passed by the calling `ui.runFlow` (expand time) |
-| `$today` | Run date as `YYYY-MM-DD` |
-| `$today+Nd` / `$today-Nd` | Date offset; optional `.day`, `.month`, `.year`, `.iso` |
+| `$today` | Local calendar date as `YYYY-MM-DD` (no time or zone) |
+| `$today.iso` | Same as `$today`: local `YYYY-MM-DD` |
+| `$today.day` | Day of month as an unpadded integer string (`1`–`31`) |
+| `$today.month` | Month as an unpadded integer string (`1`–`12`) |
+| `$today.year` | Year as an unpadded integer string (e.g. `2026`) |
+| `$today+Nd` / `$today-Nd` | Date offset in local time; optional `.day`, `.month`, `.year`, `.iso` |
 | `$timestamp` | One millisecond stamp for the whole run |
 | `$random.uuid` | UUID from the run seed |
 | `$random.email` | Email address from the run seed |
@@ -210,8 +214,15 @@ Rules:
 - Paths walk into maps and lists: `$vars.user.name`, `$steps[0].items[2].id`.
 - A missing `$vars` / `$steps` / `$params` value fails the step (except a
   `require` path, which fails the rule with its own message).
-- Each run has a seed. The same seed repeats the same `$random.*` values, in
-  the order the tokens are resolved. The seed is part of the run result.
+- `$today` and `$today.iso` both resolve to the device's local calendar
+  date as `YYYY-MM-DD` (zero-padded month and day). They never include a
+  time-of-day or timezone suffix. `$today.day`, `$today.month`, and
+  `$today.year` are unpadded integer strings in that same local calendar.
+- Each run has a seed. With a seed set, `$random.*` values are
+  **deterministic and repeatable within the same runtime**, in the order
+  the tokens are resolved. The same seed is **not** required to produce
+  identical values across different runtimes (for example Dart/Flutter vs
+  JavaScript/Web). The seed is part of the run result.
 - `extract` copies fields from the step result into `$vars`. Later extracts
   with the same name overwrite earlier ones. Null extracted values are not
   stored.
@@ -224,14 +235,27 @@ first failure wins.
 
 | Field | Passes when |
 | --- | --- |
-| `equals` | Value equals it |
-| `notEquals` | Value differs |
-| `notEmpty` | Value is not null, `""`, `[]`, or `{}` |
+| `equals` | Value equals the given non-null value |
+| `notEquals` | Value differs from the given non-null value |
+| `notEmpty` | Value is present and non-empty (see below) |
 | `min` / `max` | Value is a number within the bound |
 | `oneOf` | Value is one of the listed values |
 | `contains` | Text contains it, or any list entry does |
 | `matches` | Value's text matches the regular expression |
 | `message` | Replaces the generated failure text |
+
+`equals` and `notEquals` require a non-null value (string, number, boolean,
+array, or object). The schema rejects `equals: null` and `notEquals: null`.
+To assert that a value is present and non-empty, use `notEmpty: true`.
+Format 1.0 has no matcher that asserts a value is null or missing.
+
+`notEmpty` (`true`):
+
+- Fails for `null` or a missing path.
+- On strings, trims whitespace first (`value.trim()`); whitespace-only
+  strings such as `"   "` fail.
+- Requires a non-empty array/list or object/map.
+- Passes for numbers and booleans.
 
 A `require` `path` must be one whole `$vars` or `$steps[N]` token. An
 `expect` `path` is a dotted path into the step result.
@@ -346,3 +370,16 @@ Rules:
 
 Fanny accepts any namespace and currently ignores all of them at run time.
 Existing catalogs without `extensions` stay valid.
+
+## Web runtime mapping
+
+How format `1.0` maps when a runner targets the web (for example a
+browser DOM host):
+
+| Concern | Web behaviour |
+| --- | --- |
+| `identifier` | Matches the `data-testid` attribute by default. The host or SDK may configure a different attribute name. |
+| `extensions.web.selector` | A CSS selector. When present on a step, it takes priority over other finders on web. |
+| `ui.hideKeyboard` | Removes focus from the currently active element (`blur()`). |
+| `ui.back` | Invokes `history.back()`. |
+| Flutter-only finders | Finders that need Flutter (for example `type` / registered widget types, `key`, `icon`, `withinKey`, `withinType`, `scopeType`) report status `"unsupported"` on web. |

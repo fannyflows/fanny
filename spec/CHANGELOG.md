@@ -27,6 +27,16 @@ must ignore namespaces it does not implement.
 
 ## 1.0
 
+### Clarifications
+
+- `$random.*` with a seed is deterministic within one runtime; cross-runtime
+  identical values are not required.
+- `$today` and `$today.iso` are local `YYYY-MM-DD`; date parts are unpadded.
+- `notEmpty` trims strings and passes numbers/booleans; `equals` /
+  `notEquals` reject `null`.
+- Web runtime mapping for `identifier`, `extensions.web.selector`,
+  `ui.hideKeyboard`, `ui.back`, and Flutter-only finders.
+
 Initial portable contract:
 
 - Catalog / flow / step shape in [schema/1.0.json](schema/1.0.json)

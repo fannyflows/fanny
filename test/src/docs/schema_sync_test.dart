@@ -112,7 +112,36 @@ void _checkValue(
     errors.add('$path: "$value" is not one of $options');
   }
 
-  switch (prop['type'] as String?) {
+  final type = prop['type'];
+  if (type is List) {
+    final allowed = type.map((e) => '$e').toSet();
+    final kind = switch (value) {
+      null => 'null',
+      String() => 'string',
+      int() => 'integer',
+      num() => 'number',
+      bool() => 'boolean',
+      List() => 'array',
+      Map() => 'object',
+      _ => value.runtimeType.toString(),
+    };
+    final ok = allowed.contains(kind) ||
+        (kind == 'integer' && allowed.contains('number'));
+    if (!ok) {
+      errors.add('$path: expected one of $allowed, got $kind');
+    }
+    if (value is List) {
+      final items = (prop['items'] as Map?)?.cast<String, dynamic>();
+      if (items != null) {
+        for (final (index, item) in value.indexed) {
+          _checkValue(schema, items, item, '$path[$index]', errors);
+        }
+      }
+    }
+    return;
+  }
+
+  switch (type as String?) {
     case 'string':
       if (value is! String) errors.add('$path: expected a string');
     case 'boolean':

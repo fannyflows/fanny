@@ -43,13 +43,111 @@ void _registerHandlers(Map<String, dynamic>? handlers) {
         throw Exception(spec['throws'] as String);
       }
       if (spec['echoParams'] == true) {
-        return Map<String, dynamic>.from(params);
+        final out = Map<String, dynamic>.from(params);
+        final equalKeys = spec['equalKeys'];
+        if (equalKeys is List && equalKeys.isNotEmpty) {
+          final first = out[equalKeys.first];
+          out['equal'] = equalKeys.every((key) => out[key] == first);
+        }
+        return out;
       }
       final result = spec['result'];
       if (result is Map) return Map<String, dynamic>.from(result);
       return <String, dynamic>{};
     });
   });
+}
+
+/// Allowed JSON Schema types for `equals` / `notEquals` from
+/// `spec/schema/1.0.json`.
+Set<String> _assertionValueTypesFromSchema() {
+  final schema =
+      jsonDecode(File('spec/schema/1.0.json').readAsStringSync())
+          as Map<String, dynamic>;
+  final defs = schema[r'$defs'] as Map<String, dynamic>;
+  final assertion = defs['assertion'] as Map<String, dynamic>;
+  final props = assertion['properties'] as Map<String, dynamic>;
+  Set<String> typesOf(String key) {
+    final prop = props[key] as Map<String, dynamic>;
+    final type = prop['type'];
+    expect(
+      type,
+      isA<List>(),
+      reason: 'spec/schema/1.0.json assertion.$key.type must be a type list',
+    );
+    return (type as List).map((e) => '$e').toSet();
+  }
+
+  final equals = typesOf('equals');
+  final notEquals = typesOf('notEquals');
+  expect(
+    equals,
+    notEquals,
+    reason: 'equals and notEquals must allow the same value types',
+  );
+  expect(
+    equals.contains('null'),
+    isFalse,
+    reason: 'equals/notEquals must not allow null',
+  );
+  return equals;
+}
+
+/// Assertion values that JSON Schema forbids for `equals` / `notEquals`.
+List<String> _schemaAssertionErrors(Map<String, dynamic> catalog) {
+  final allowed = _assertionValueTypesFromSchema();
+  final errors = <String>[];
+
+  void checkAssertion(Object? rule, String path) {
+    if (rule is! Map) return;
+    for (final key in ['equals', 'notEquals']) {
+      if (!rule.containsKey(key)) continue;
+      final value = rule[key];
+      final kind = switch (value) {
+        null => 'null',
+        String() => 'string',
+        num() => 'number',
+        bool() => 'boolean',
+        List() => 'array',
+        Map() => 'object',
+        _ => value.runtimeType.toString(),
+      };
+      if (!allowed.contains(kind)) {
+        errors.add('$path.$key: $kind is not allowed');
+      }
+    }
+  }
+
+  void walkStep(Object? step, String path) {
+    if (step is! Map) return;
+    for (final field in ['require', 'expect']) {
+      final rules = step[field];
+      if (rules is! List) continue;
+      for (final (i, rule) in rules.indexed) {
+        checkAssertion(rule, '$path.$field[$i]');
+      }
+    }
+  }
+
+  final flows = catalog['flows'];
+  if (flows is! List) return errors;
+  for (final (fi, flow) in flows.indexed) {
+    if (flow is! Map) continue;
+    final steps = flow['steps'];
+    if (steps is! List) continue;
+    for (final (si, step) in steps.indexed) {
+      walkStep(step, 'flows[$fi].steps[$si]');
+    }
+  }
+  return errors;
+}
+
+Map<String, dynamic> _mergedVars(List<StepResult> completed) {
+  final merged = <String, dynamic>{};
+  for (final step in completed) {
+    merged.addAll(step.extracted);
+  }
+  return merged;
 }
 
 Map<String, dynamic> _prepareCatalog(Map<String, dynamic> catalog) {
@@ -91,21 +189,70 @@ List<FlowDefinition> _flowsOf(Map<String, dynamic> catalog) {
   ];
 }
 
+Future<({FlowRunnerState state, List<StepResult> completed})> _runOnce({
+  required FlowDefinition flow,
+  required int? seed,
+  required String caseId,
+  WidgetTester? tester,
+}) async {
+  final cubit = FlowRunnerCubit();
+  Object? error;
+  if (tester != null) {
+    var done = false;
+    unawaited(
+      cubit.runFlow(flow, seed: seed).then(
+        (_) => done = true,
+        onError: (Object e) {
+          error = e;
+          done = true;
+        },
+      ),
+    );
+    for (var i = 0; i < 800 && !done; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(done, isTrue, reason: '$caseId did not finish');
+  } else {
+    try {
+      await cubit.runFlow(flow, seed: seed);
+    } catch (e) {
+      error = e;
+    }
+  }
+  expect(error, isNull, reason: '$caseId: $error');
+
+  final state = cubit.state;
+  final completed = switch (state) {
+    FlowRunnerStateFlowCompleted(:final completedSteps) => completedSteps,
+    FlowRunnerStateError(:final completedSteps) => completedSteps,
+    _ => <StepResult>[],
+  };
+  await cubit.close();
+  return (state: state, completed: completed);
+}
+
 Future<void> _runAndAssert({
   required Map<String, dynamic> caseJson,
   required Map<String, dynamic> catalog,
   WidgetTester? tester,
 }) async {
   final expectMap = Map<String, dynamic>.from(caseJson['expect'] as Map);
+  final caseId = caseJson['id'] as String;
   final format = FannyFlowFormat.of(catalog);
 
-  if (expectMap['catalogError'] == true) {
-    expect(format.isSupported, isFalse, reason: caseJson['id'] as String);
+  if (expectMap['schemaError'] == true) {
+    final errors = _schemaAssertionErrors(catalog);
+    expect(errors, isNotEmpty, reason: caseId);
     return;
   }
-  expect(format.isSupported, isTrue, reason: caseJson['id'] as String);
+
+  if (expectMap['catalogError'] == true) {
+    expect(format.isSupported, isFalse, reason: caseId);
+    return;
+  }
+  expect(format.isSupported, isTrue, reason: caseId);
   if (expectMap['catalogWarning'] == true) {
-    expect(format.warning, isNotNull, reason: caseJson['id'] as String);
+    expect(format.warning, isNotNull, reason: caseId);
   }
 
   final flows = _flowsOf(catalog);
@@ -132,39 +279,33 @@ Future<void> _runAndAssert({
 
   final flow = FlowCatalog.byId(runFlowId);
   expect(flow, isNotNull, reason: 'missing flow $runFlowId');
+  final seed = (caseJson['seed'] as num?)?.toInt();
 
-  final cubit = FlowRunnerCubit();
-  Object? error;
-  if (tester != null) {
-    var done = false;
-    unawaited(
-      cubit.runFlow(flow!).then(
-        (_) => done = true,
-        onError: (Object e) {
-          error = e;
-          done = true;
-        },
-      ),
+  final first = await _runOnce(
+    flow: flow!,
+    seed: seed,
+    caseId: caseId,
+    tester: tester,
+  );
+  var state = first.state;
+  var completed = first.completed;
+
+  if (expectMap['sameSeedRepeat'] == true) {
+    expect(seed, isNotNull, reason: '$caseId needs a seed for sameSeedRepeat');
+    final second = await _runOnce(
+      flow: flow,
+      seed: seed,
+      caseId: '$caseId (repeat)',
+      tester: tester,
     );
-    for (var i = 0; i < 800 && !done; i++) {
-      await tester.pump(const Duration(milliseconds: 20));
-    }
-    expect(done, isTrue, reason: '${caseJson['id']} did not finish');
-  } else {
-    try {
-      await cubit.runFlow(flow!);
-    } catch (e) {
-      error = e;
-    }
+    expect(
+      _mergedVars(second.completed),
+      _mergedVars(completed),
+      reason: '$caseId: same seed must repeat \$random values in-runtime',
+    );
+    state = second.state;
+    completed = second.completed;
   }
-  expect(error, isNull, reason: '${caseJson['id']}: $error');
-
-  final state = cubit.state;
-  final completed = switch (state) {
-    FlowRunnerStateFlowCompleted(:final completedSteps) => completedSteps,
-    FlowRunnerStateError(:final completedSteps) => completedSteps,
-    _ => <StepResult>[],
-  };
 
   final expectedOutcomes = (expectMap['stepOutcomes'] as List?)
       ?.map((e) => StepOutcome.values.byName('$e'))
@@ -173,17 +314,13 @@ Future<void> _runAndAssert({
     expect(
       completed.map((s) => s.outcome).toList(),
       expectedOutcomes,
-      reason: caseJson['id'] as String,
+      reason: caseId,
     );
   }
 
   final expectedFlow = expectMap['flow'] as String?;
   if (expectedFlow == 'pass') {
-    expect(
-      state,
-      isA<FlowRunnerStateFlowCompleted>(),
-      reason: caseJson['id'] as String,
-    );
+    expect(state, isA<FlowRunnerStateFlowCompleted>(), reason: caseId);
   } else if (expectedFlow == 'fail') {
     final failed = completed.any(
       (s) =>
@@ -192,7 +329,7 @@ Future<void> _runAndAssert({
     expect(
       failed || state is FlowRunnerStateError,
       isTrue,
-      reason: caseJson['id'] as String,
+      reason: caseId,
     );
   }
 
@@ -203,21 +340,16 @@ Future<void> _runAndAssert({
       for (final step in completed)
         if (step.errorMessage != null) step.errorMessage!,
     ].join('\n');
-    expect(messages, contains(errorContains), reason: caseJson['id'] as String);
+    expect(messages, contains(errorContains), reason: caseId);
   }
 
   final vars = expectMap['vars'];
   if (vars is Map) {
-    final merged = <String, dynamic>{};
-    for (final step in completed) {
-      merged.addAll(step.extracted);
-    }
+    final merged = _mergedVars(completed);
     vars.forEach((key, value) {
-      expect(merged[key], value, reason: '${caseJson['id']} vars.$key');
+      expect(merged[key], value, reason: '$caseId vars.$key');
     });
   }
-
-  await cubit.close();
 }
 
 Widget _uiHarness(Map<String, dynamic> ui) {
