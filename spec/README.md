@@ -1,4 +1,4 @@
-# Fanny flow format
+# Flow Format 1.0
 
 A Fanny flow catalog is a JSON document that describes journeys through an
 app: a list of flows, each made of ordered steps. A step names an action,
@@ -50,15 +50,8 @@ is read as `1.0`.
 Full rules: [CHANGELOG.md](CHANGELOG.md).
 
 Each version has its own schema at `spec/schema/<major>.<minor>.json`,
-published under the URL in that schema's `$id`.
-
-## Change the schema URL
-
-1. Update `$id` in `spec/schema/1.0.json`.
-2. Update `FannyFlowFormat.schemaUrl` in
-   [`lib/src/engine/fanny_flow_format.dart`](../lib/src/engine/fanny_flow_format.dart).
-3. Update the URL in this README and in
-   [`test/fixtures/flows/every_key.json`](../test/fixtures/flows/every_key.json).
+published under the URL in that schema's `$id`
+(`https://fannyflows.dev/schema/1.0.json` for format 1.0).
 
 ## Validate
 

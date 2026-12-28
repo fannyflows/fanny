@@ -1,7 +1,7 @@
 # Field desk demo
 
 The [`example/`](../example/) app is **Field desk**, the live demo at
-[fannyflows.dev](https://fannyflows.dev/). This page
+[fannyflows.dev/demo](https://fannyflows.dev/demo/). This page
 covers the Follow-pace visuals and the one-tap entry points visitors see
 without opening Automations.
 
@@ -82,5 +82,5 @@ catalog) so the failure paths are reproducible on demand.
 cd example && flutter run -d chrome
 ```
 
-Or watch it without cloning: the [live demo](https://fannyflows.dev/)
+Or watch it without cloning: the [live demo](https://fannyflows.dev/demo/)
 opens Field desk with Follow pace, the ghost finger, and the quick starts above.

@@ -34,7 +34,7 @@
 </p>
 
 <p align="center">
-  <a href="https://fannyflows.dev/"><strong>Try the live demo</strong></a>
+  <a href="https://fannyflows.dev/demo/"><strong>Try the live demo</strong></a>
 </p>
 
 > We run Fanny in production on our own Flutter apps — iOS, Android and Web,
@@ -78,7 +78,7 @@ Navigator.of(context).push(
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json",
+  "$schema": "https://fannyflows.dev/schema/1.0.json",
   "flows": [
     {
       "id": "sign_in",

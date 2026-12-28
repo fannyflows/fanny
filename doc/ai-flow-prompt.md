@@ -1,21 +1,13 @@
 # Write a Fanny flow with an AI model
 
-This file is the authoritative copy of the Fanny flow prompt, and the page
-[Write a flow with AI](write-flows-with-ai.md) sends people to for route 2.
-One other place carries a copy, so edit this one and run
-`dart run tool/sync_flow_prompt.dart`:
-
-- [`skills/fanny-flow/reference/flow-rules.md`](../skills/fanny-flow/reference/flow-rules.md)
-  is a generated mirror, because the skill travels on its own into another
-  repository where this file does not exist.
-- `test/src/docs/ai_prompt_sync_test.dart` asserts that the action list
-  here matches `fannyUiActions`, and that the mirror matches this file.
-
 Describe the journey in plain words and let a model turn it into a flow
 Fanny can run. It works with whatever you already pay for — Claude,
 ChatGPT, Gemini, Grok, Copilot, a local model — because there is nothing
 to integrate. Fanny runs JSON, and writing JSON from a description is
 exactly what these models are good at.
+
+This is the prompt [Write a flow with AI](write-flows-with-ai.md) sends
+people to for route 2.
 
 The loop takes about two minutes:
 
@@ -49,12 +41,12 @@ Write one Fanny flow catalog as JSON. A fenced json code block is fine.
 No Dart, no tests, no other text.
 
 Schema:
-https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json
+https://fannyflows.dev/schema/1.0.json
 
 Shape to copy:
 
 {
-  "$schema": "https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json",
+  "$schema": "https://fannyflows.dev/schema/1.0.json",
   "flows": [
     {
       "id": "example",
@@ -184,12 +176,12 @@ Write one Fanny flow catalog as JSON. A fenced json code block is fine.
 No Dart, no tests, no other text.
 
 Schema:
-https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json
+https://fannyflows.dev/schema/1.0.json
 
 Shape to copy:
 
 {
-  "$schema": "https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json",
+  "$schema": "https://fannyflows.dev/schema/1.0.json",
   "flows": [
     {
       "id": "example",

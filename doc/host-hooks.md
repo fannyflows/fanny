@@ -151,8 +151,7 @@ it stays `--app-actions a,b`.
 
 There is nothing here for colors. Fanny uses two fixed palettes — light and
 dark — from the platform brightness (`FannyPalette.of`). Hosts do not override
-Fanny chrome. The old dialog/look hooks (`FannyTheme.apply`, `terminal`
-preset, `dialogBuilder`) were removed in 1.6.0.
+Fanny chrome.
 
 What the host owns is everything that decides whether a *flow* works: the
 hooks above, the handlers, the localisation, the navigation and the catalog.

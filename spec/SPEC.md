@@ -1,4 +1,4 @@
-# Fanny flow format 1.0 — behavior
+# Flow Format 1.0 — behavior
 
 This document is the portable runtime contract for format `1.0`. A runner
 that claims 1.0 conformance must behave as described here for every

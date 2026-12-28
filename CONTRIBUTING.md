@@ -50,8 +50,54 @@ flutter test
 cd example && flutter analyze && flutter test
 ```
 
-To refresh the README stills and demo GIF (skipped by normal `flutter test`),
-see [`doc/screenshots.md`](doc/screenshots.md).
+### README screenshots and demo GIF
+
+Stills under `doc/images/` and the pub.dev demo GIF at `doc/fanny_demo.gif`
+are produced by tagged Flutter tests (skipped by normal `flutter test`; see
+`dart_test.yaml` and `.github/workflows/ci.yml`).
+
+From the package root (needs the Flutter SDK fonts under
+`$FLUTTER_ROOT/bin/cache/artifacts/material_fonts`):
+
+```bash
+flutter pub get
+flutter test test/screenshots --tags screenshots
+
+cd example
+flutter pub get
+flutter test test/screenshots --tags screenshots
+```
+
+The first command writes PNGs into `doc/images/`. The second overwrites
+`doc/fanny_demo.gif` from a full Demo-pace `guided_tour` run of Field desk
+(kept under 4 MB by lowering fps/colors/scale).
+
+[`.github/workflows/screenshots.yml`](.github/workflows/screenshots.yml)
+regenerates on `workflow_dispatch` and on pushes to `main` that touch HUD /
+example / harness paths. When outputs change it opens or updates a
+`docs/readme-screenshots` pull request.
+
+### Sync the AI flow prompt mirror
+
+[`doc/ai-flow-prompt.md`](doc/ai-flow-prompt.md) is the authoritative flow
+prompt. After editing it, regenerate the skill copy:
+
+```bash
+dart run tool/sync_flow_prompt.dart
+```
+
+That updates [`skills/fanny-flow/reference/flow-rules.md`](skills/fanny-flow/reference/flow-rules.md)
+(and keep [`claude-code-plugin/skills/fanny-flow/reference/flow-rules.md`](claude-code-plugin/skills/fanny-flow/reference/flow-rules.md)
+in sync with it). `test/src/docs/ai_prompt_sync_test.dart` asserts the action
+list matches `fannyUiActions` and that the skill mirror matches the source.
+
+### Change the published schema URL
+
+1. Update `$id` in `spec/schema/1.0.json`.
+2. Update `FannyFlowFormat.schemaUrl` in
+   [`lib/src/engine/fanny_flow_format.dart`](lib/src/engine/fanny_flow_format.dart).
+3. Update the URL in [`spec/README.md`](spec/README.md) and in
+   [`test/fixtures/flows/every_key.json`](test/fixtures/flows/every_key.json).
 
 The example app in [`example/`](example/) is the integration test we run by
 hand: if you change the driver, run the catalog from the HUD (**Run

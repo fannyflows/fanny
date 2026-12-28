@@ -1,7 +1,8 @@
 # Fanny documentation
 
-[`README.md`](../README.md) is the short intro: what Fanny is, a live demo, a
-three-step quick start, and where to go next. Everything else lives here.
+Guides for installing Fanny, writing and recording flows, driving them from
+MCP or CI, and reading Flow Format 1.0. Start with [Why Fanny](why-fanny.md)
+or the [Quick start](quickstart.md).
 
 ## Start here
 
@@ -26,14 +27,13 @@ three-step quick start, and where to go next. Everything else lives here.
 | [Finder inspector](finder-inspector.md) | Tools → Inspect finders: tap a widget, read ranked finders, copy step JSON |
 | [Accessibility X-Ray](accessibility-xray.md) | `ui.auditA11y` and Tools → Accessibility X-Ray overlay |
 | [Execution Time Machine](time-machine.md) | View results → Time Machine (header or step row; release-safe capture) |
-| [README screenshots](screenshots.md) | Regenerating `doc/images/` stills and `doc/fanny_demo.gif` |
 | [Named screenshots](named-screenshots.md) | `ui.screenshot` for demo/manual PNGs; Export → Screenshots |
 
 ## Writing and running steps
 
 | Page | What it covers |
 | --- | --- |
-| [Flow format spec](../spec/README.md) | Portable `1.0` contract: [behaviour](../spec/SPEC.md), [inventory](../spec/inventory.md), [schema](../spec/schema/1.0.json), [conformance](../spec/conformance/) |
+| [Flow Format 1.0](../spec/README.md) | Portable `1.0` contract: [behaviour](../spec/SPEC.md), [inventory](../spec/inventory.md), [schema](../spec/schema/1.0.json), [conformance](../spec/conformance/) |
 | [Flow reference](reference.md) | Every `ui.*` action, the finder parameters, `require` / `expect`, evidence, `$` interpolation including `$random.*`, and every lint rule with its severity |
 | [Selector repair](selector-repair.md) | One-tap apply of a `selectorRepair` suggestion to a session flow copy in the HUD |
 | [Host hooks](host-hooks.md) | Teaching Fanny your design system: widget types, dialogs, loaders, translations, a host-fetched catalog, the HTTP interceptor |
@@ -47,9 +47,10 @@ three-step quick start, and where to go next. Everything else lives here.
 ## Elsewhere in the repo
 
 - [API reference](https://pub.dev/documentation/fanny/latest/) — dartdoc for the public API
-- [`spec/`](../spec/README.md) — flow format `1.0` (SPEC, schema, conformance, changelog)
+- [`spec/`](../spec/README.md) — Flow Format 1.0 (SPEC, schema, conformance, changelog)
 - [`example/`](../example/) — Field desk, the demo app that wires every host hook
 - [`packages/fanny_mcp`](../packages/fanny_mcp) — MCP companion for coding agents
+- [fanny-web](https://github.com/fannyflows/fanny-web) — web SDK (early development; not on npm yet)
 - [`skills/`](../skills) — the skills the package ships
 - [Claude Code plugin](claude-code-plugin.md) — install those skills with `/plugin marketplace add fannyflows/fanny`
 - [`CHANGELOG.md`](../CHANGELOG.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md)
