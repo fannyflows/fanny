@@ -14,6 +14,9 @@ the pub cache, so there are no paths for you to look up. Run it without
 `--install` to list them, add `--skill fanny-flow` for one of them, or point
 it elsewhere with `--dir .cursor/skills`.
 
+Claude Code can also install the same folders as a plugin. See
+[Claude Code plugin](claude-code-plugin.md). Use one install path, not both.
+
 Four ship with the package:
 
 | Skill | Ask it for |

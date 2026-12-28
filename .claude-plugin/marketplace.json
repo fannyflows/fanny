@@ -1,0 +1,22 @@
+{
+  "name": "fanny",
+  "description": "Fanny skills for writing, wiring, and porting Flutter flows.",
+  "owner": {
+    "name": "Juan SOLO",
+    "url": "https://github.com/lovemydocs/fanny"
+  },
+  "plugins": [
+    {
+      "name": "fanny",
+      "source": "./claude-code-plugin",
+      "description": "Skills that wire Fanny, write flows, teach host hooks, and port an existing suite.",
+      "version": "1.8.0",
+      "author": {
+        "name": "Juan SOLO"
+      },
+      "homepage": "https://fannyflows.dev",
+      "repository": "https://github.com/lovemydocs/fanny",
+      "license": "Apache-2.0"
+    }
+  ]
+}

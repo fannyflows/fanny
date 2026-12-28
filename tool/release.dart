@@ -71,6 +71,18 @@ final _sites = <VersionSite>[
     what: 'the version the setup skill wires into a host app',
   ),
   VersionSite(
+    path: 'claude-code-plugin/.claude-plugin/plugin.json',
+    pattern: RegExp(r'"version":\s*"([^"]+)"'),
+    render: (v) => '"version": "$v"',
+    what: 'the version the Claude Code plugin reports',
+  ),
+  VersionSite(
+    path: '.claude-plugin/marketplace.json',
+    pattern: RegExp(r'"version":\s*"([^"]+)"'),
+    render: (v) => '"version": "$v"',
+    what: 'the version the Claude Code marketplace entry reports',
+  ),
+  VersionSite(
     path: 'lib/src/ui/flow_cucumber_report.dart',
     pattern: RegExp(r"fannyVersion = '([^']+)'"),
     render: (v) => "fannyVersion = '$v'",

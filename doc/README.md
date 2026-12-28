@@ -51,4 +51,5 @@ three-step quick start, and where to go next. Everything else lives here.
 - [`example/`](../example/) — Field desk, the demo app that wires every host hook
 - [`packages/fanny_mcp`](../packages/fanny_mcp) — MCP companion for coding agents
 - [`skills/`](../skills) — the skills the package ships
+- [Claude Code plugin](claude-code-plugin.md) — install those skills with `/plugin marketplace add lovemydocs/fanny`
 - [`CHANGELOG.md`](../CHANGELOG.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md)
