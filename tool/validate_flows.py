@@ -54,23 +54,48 @@ def file_catalogs():
             yield path, value
 
 
+def _prepared_conformance_catalog(case):
+    catalog = case.get("catalog")
+    if not is_catalog(catalog):
+        return None
+    # Conformance fixtures may use "__other__" for when.platform; rewrite
+    # to a real enum value before schema validation.
+    text = json.dumps(catalog).replace('"__other__"', '"ios"')
+    return json.loads(text)
+
+
 def conformance_catalogs():
-    """Embedded catalogs in spec/conformance/cases, skipping intentional rejects."""
+    """Valid conformance catalogs (skips version rejects and schemaError cases)."""
     root = ROOT / "spec" / "conformance" / "cases"
     if not root.is_dir():
         return
     for path in sorted(root.glob("*.json")):
         case = json.loads(path.read_text(encoding="utf-8"))
         expect = case.get("expect") or {}
-        if expect.get("catalogError"):
+        # Version rejects have no schema obligation; schemaError is checked
+        # separately and must fail Draft 2020-12 validation.
+        if expect.get("catalogError") or expect.get("schemaError"):
             continue
-        catalog = case.get("catalog")
-        if not is_catalog(catalog):
+        catalog = _prepared_conformance_catalog(case)
+        if catalog is None:
             continue
-        # Conformance fixtures may use "__other__" for when.platform; rewrite
-        # to a real enum value before schema validation.
-        text = json.dumps(catalog).replace('"__other__"', '"ios"')
-        yield f"spec/conformance/cases/{path.name}", json.loads(text)
+        yield f"spec/conformance/cases/{path.name}", catalog
+
+
+def schema_error_conformance_catalogs():
+    """Conformance catalogs that must fail schema validation."""
+    root = ROOT / "spec" / "conformance" / "cases"
+    if not root.is_dir():
+        return
+    for path in sorted(root.glob("*.json")):
+        case = json.loads(path.read_text(encoding="utf-8"))
+        expect = case.get("expect") or {}
+        if not expect.get("schemaError"):
+            continue
+        catalog = _prepared_conformance_catalog(case)
+        if catalog is None:
+            continue
+        yield f"spec/conformance/cases/{path.name}", catalog
 
 
 TRIPLE = re.compile(r"(r?)'''(.*?)'''|(r?)\"\"\"(.*?)\"\"\"", re.S)
@@ -163,13 +188,32 @@ def main():
                 failures += 1
                 at = "/".join(str(p) for p in error.absolute_path)
                 print(f"{where}: /{at}: {error.message}")
+
+    schema_error_cases = 0
+    for where, catalog in schema_error_conformance_catalogs():
+        schema_error_cases += 1
+        errors = list(validator.iter_errors(catalog))
+        if not errors:
+            failures += 1
+            print(
+                f"{where}: expected schemaError, but catalog passed "
+                "spec/schema/1.0.json"
+            )
+
     if (
         not counts["files"]
         or not counts["inline tests"]
         or not counts["conformance"]
+        or not schema_error_cases
     ):
-        sys.exit(f"No catalogs found: {counts}")
-    print(", ".join(f"{n} {k}" for k, n in counts.items()))
+        sys.exit(
+            f"No catalogs found: {counts}, "
+            f"schemaError={schema_error_cases}"
+        )
+    print(
+        ", ".join(f"{n} {k}" for k, n in counts.items())
+        + f", {schema_error_cases} schemaError"
+    )
     if failures:
         sys.exit(f"{failures} schema violation(s)")
 

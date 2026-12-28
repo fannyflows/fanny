@@ -1,5 +1,12 @@
 ## Unreleased
 
+### Changed
+
+- Clarify Fanny Flow Format 1.0 for web runtimes: seeded `$random`
+  same-runtime determinism, `$today` / `$today.iso` local date formats,
+  `notEmpty` trimming, non-null `equals` / `notEquals`, and web finder /
+  action mapping.
+
 ## 1.9.0
 
 ### Added
