@@ -207,10 +207,7 @@ class StepStatusIcon extends StatelessWidget {
       return SizedBox(
         width: size + 4,
         height: size + 4,
-        child: CircularProgressIndicator(
-          strokeWidth: 1.5,
-          color: colors.ink,
-        ),
+        child: CircularProgressIndicator(strokeWidth: 1.5, color: colors.ink),
       );
     }
     if (status == StepPresentationStatus.completed) {
@@ -376,8 +373,13 @@ class StepResultSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final payload = <String, dynamic>{
+      ...result.rawResult,
+      if (result.appLogs.isNotEmpty) 'appLogs': result.appLogs,
+      if (result.appErrors.isNotEmpty) 'appErrors': result.appErrors,
+    };
     final json = FannySecrets.mask(
-      const JsonEncoder.withIndent('  ').convert(result.rawResult),
+      const JsonEncoder.withIndent('  ').convert(payload),
     );
     return StepScrollableCodeBlock(
       title: 'Result',
@@ -476,9 +478,7 @@ class StepFailContextSection extends StatelessWidget {
             else ...[
               Text(
                 'Match candidates (${candidates.length})',
-                style: FannyStyles.bodySmall.copyWith(
-                  color: colors.muted,
-                ),
+                style: FannyStyles.bodySmall.copyWith(color: colors.muted),
               ),
               const SizedBox(height: 6),
               _CandidateList(candidates: candidates),
@@ -494,9 +494,7 @@ class StepFailContextSection extends StatelessWidget {
             else ...[
               Text(
                 'Visible keys',
-                style: FannyStyles.bodySmall.copyWith(
-                  color: colors.muted,
-                ),
+                style: FannyStyles.bodySmall.copyWith(color: colors.muted),
               ),
               const SizedBox(height: 6),
               _VisibleKeysWrap(keys: keys),
@@ -512,9 +510,7 @@ class StepFailContextSection extends StatelessWidget {
             else ...[
               Text(
                 'Visible texts',
-                style: FannyStyles.bodySmall.copyWith(
-                  color: colors.muted,
-                ),
+                style: FannyStyles.bodySmall.copyWith(color: colors.muted),
               ),
               const SizedBox(height: 6),
               _VisibleTextsList(texts: texts),
@@ -587,10 +583,7 @@ class _VisibleKeysWrap extends StatelessWidget {
             ),
             child: Text(
               key,
-              style: FannyStyles.mono.copyWith(
-                color: colors.ink,
-                fontSize: 11,
-              ),
+              style: FannyStyles.mono.copyWith(color: colors.ink, fontSize: 11),
             ),
           ),
       ],
@@ -659,9 +652,7 @@ class _StepCollapsibleSectionState extends State<StepCollapsibleSection> {
             child: Row(
               children: [
                 Icon(
-                  _expanded
-                      ? Icons.expand_more
-                      : Icons.chevron_right,
+                  _expanded ? Icons.expand_more : Icons.chevron_right,
                   size: 18,
                   color: colors.mutedStrong,
                 ),
@@ -823,9 +814,7 @@ Future<void> showStepScreenshotViewer(
                     Expanded(
                       child: Text(
                         title,
-                        style: FannyStyles.title.copyWith(
-                          color: colors.ink,
-                        ),
+                        style: FannyStyles.title.copyWith(color: colors.ink),
                       ),
                     ),
                     IconButton(
@@ -889,9 +878,7 @@ class StepScrollableCodeBlock extends StatelessWidget {
                   child: showTitle
                       ? Text(
                           title,
-                          style: FannyStyles.title.copyWith(
-                            color: colors.ink,
-                          ),
+                          style: FannyStyles.title.copyWith(color: colors.ink),
                         )
                       : const SizedBox.shrink(),
                 ),

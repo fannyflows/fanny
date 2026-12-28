@@ -101,6 +101,11 @@ abstract final class FlowJunitReport {
           break;
       }
 
+      final output = _stepOutput(result);
+      if (output != null) {
+        cases.writeln('      <system-out>${_xml(output)}</system-out>');
+      }
+
       cases.writeln('    </testcase>');
     }
 
@@ -133,6 +138,22 @@ abstract final class FlowJunitReport {
       FlowRunnerStateError(:final completedSteps) => completedSteps,
       FlowRunnerStateIdle() => const [],
     };
+  }
+
+  static String? _stepOutput(StepResult? result) {
+    if (result == null) return null;
+    if (result.appLogs.isEmpty && result.appErrors.isEmpty) return null;
+    final buffer = StringBuffer();
+    if (result.appErrors.isNotEmpty) {
+      buffer.writeln('App errors:');
+      buffer.writeln(result.appErrors.join('\n\n'));
+    }
+    if (result.appLogs.isNotEmpty) {
+      if (buffer.isNotEmpty) buffer.writeln();
+      buffer.writeln('App logs:');
+      buffer.write(result.appLogs.join('\n'));
+    }
+    return buffer.toString();
   }
 
   static String _xml(String value) {

@@ -34,6 +34,12 @@ final class StepResult {
     /// Finder-ready screen outline lines when a UI step failed.
     this.screenLines = const [],
     this.selectorRepair,
+
+    /// App `print` / `debugPrint` / host log lines during this step.
+    this.appLogs = const [],
+
+    /// Uncaught Flutter/Dart errors during this step.
+    this.appErrors = const [],
   });
 
   final Map<String, dynamic> rawResult;
@@ -51,6 +57,8 @@ final class StepResult {
   final List<String> visibleTexts;
   final List<String> screenLines;
   final SelectorRepair? selectorRepair;
+  final List<String> appLogs;
+  final List<String> appErrors;
 
   StepResult copyWith({
     Map<String, dynamic>? rawResult,
@@ -68,6 +76,8 @@ final class StepResult {
     List<String>? visibleTexts,
     List<String>? screenLines,
     Object? selectorRepair = _unset,
+    List<String>? appLogs,
+    List<String>? appErrors,
   }) {
     return StepResult(
       rawResult: rawResult ?? this.rawResult,
@@ -97,6 +107,8 @@ final class StepResult {
       selectorRepair: identical(selectorRepair, _unset)
           ? this.selectorRepair
           : selectorRepair as SelectorRepair?,
+      appLogs: appLogs ?? this.appLogs,
+      appErrors: appErrors ?? this.appErrors,
     );
   }
 
@@ -118,7 +130,9 @@ final class StepResult {
             listEquals(other.visibleKeys, visibleKeys) &&
             listEquals(other.visibleTexts, visibleTexts) &&
             listEquals(other.screenLines, screenLines) &&
-            other.selectorRepair == selectorRepair;
+            other.selectorRepair == selectorRepair &&
+            listEquals(other.appLogs, appLogs) &&
+            listEquals(other.appErrors, appErrors);
   }
 
   @override
@@ -138,6 +152,8 @@ final class StepResult {
     Object.hashAll(visibleTexts),
     Object.hashAll(screenLines),
     selectorRepair,
+    Object.hashAll(appLogs),
+    Object.hashAll(appErrors),
   );
 }
 

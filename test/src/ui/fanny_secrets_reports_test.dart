@@ -38,6 +38,8 @@ void main() {
           outcome: StepOutcome.failed,
           errorMessage: 'Rejected token=super-secret-token',
           duration: const Duration(milliseconds: 10),
+          appLogs: const ['printed super-secret-token'],
+          appErrors: const ['crash super-secret-token'],
         ),
       ],
     );
@@ -63,9 +65,6 @@ void main() {
       ),
     );
 
-    expect(
-      FannySecrets.mask('auto-secret-value'),
-      FannySecrets.redacted,
-    );
+    expect(FannySecrets.mask('auto-secret-value'), FannySecrets.redacted);
   });
 }

@@ -121,6 +121,8 @@ abstract final class FlowBatchReport {
         'outcome': result.outcome.name,
         if (result.errorMessage != null && result.errorMessage!.isNotEmpty)
           'error': result.errorMessage,
+        if (result.appErrors.isNotEmpty) 'appErrors': result.appErrors,
+        if (result.appLogs.isNotEmpty) 'appLogs': result.appLogs,
       });
     }
     return problems;
