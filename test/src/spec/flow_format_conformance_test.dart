@@ -208,7 +208,10 @@ Future<({FlowRunnerState state, List<StepResult> completed})> _runOnce({
         },
       ),
     );
-    for (var i = 0; i < 800 && !done; i++) {
+    // Fractional finder timeouts (e.g. 0.2s) and failure captures need the
+    // fake clock advanced past their budgets; pump until wall time says stop.
+    final watch = Stopwatch()..start();
+    while (!done && watch.elapsed < const Duration(seconds: 15)) {
       await tester.pump(const Duration(milliseconds: 20));
     }
     expect(done, isTrue, reason: '$caseId did not finish');
