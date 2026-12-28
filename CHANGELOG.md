@@ -79,6 +79,8 @@
 
 ### Changed
 
+- Demo login keeps the Sign In form centered on wide viewports (no left
+  `finish_job.json` panel).
 - README is a short intro; longer sections live under `doc/`. Leads with
   “Explore with AI. Replay without it.” Demo GIF covers the full Guided tour.
 - Watch Fanny work: Start demo is primary; All flows opens the panel without
