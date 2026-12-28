@@ -9,7 +9,7 @@ does **not** run its own handler — and Fanny highlights that widget’s
 `RenderBox`.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/finder-inspector.png?v=1.7.0" alt="Finder inspector" width="280" />
+  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/finder-inspector.png?v=1.8.0" alt="Finder inspector" width="280" />
 </p>
 
 ## Candidates and uniqueness
