@@ -62,7 +62,8 @@ def conformance_catalogs():
     for path in sorted(root.glob("*.json")):
         case = json.loads(path.read_text(encoding="utf-8"))
         expect = case.get("expect") or {}
-        if expect.get("catalogError"):
+        # Catalogs rejected by version checks or by schema on purpose.
+        if expect.get("catalogError") or expect.get("schemaError"):
             continue
         catalog = case.get("catalog")
         if not is_catalog(catalog):

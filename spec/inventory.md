@@ -131,9 +131,9 @@ Every key a flow catalog accepts in format 1.0.
 | Key | Portability | Meaning |
 | --- | --- | --- |
 | `path` | Portable | Token (`require`) or result path (`expect`). |
-| `equals` | Portable | Value must be equal. |
-| `notEquals` | Portable | Value must differ. |
-| `notEmpty` | Portable | Value must be present and non-empty. |
+| `equals` | Portable | Value must equal the given non-null value. |
+| `notEquals` | Portable | Value must differ from the given non-null value. |
+| `notEmpty` | Portable | Value must be present and non-empty (strings trimmed; numbers/booleans pass). |
 | `min` | Portable | Lower bound. |
 | `max` | Portable | Upper bound. |
 | `contains` | Portable | Substring or list member. |
@@ -166,7 +166,7 @@ Every key a flow catalog accepts in format 1.0.
 | `$vars.name` | Portable | Value stored by an earlier `extract`. |
 | `$steps[N].name` | Portable | Value extracted by step `N`. |
 | `$params.name` | Portable | Value passed by the calling `ui.runFlow` step. |
-| `$today`, `$today+Nd`, `$today-Nd` | Portable | Date, optionally with `.day`, `.month`, `.year` or `.iso`. |
+| `$today`, `$today.iso`, `$today+Nd`, `$today-Nd` | Portable | Local `YYYY-MM-DD`; optional `.day`, `.month`, `.year` (unpadded) or `.iso`. |
 | `$timestamp` | Portable | Millisecond stamp shared by the whole run. |
 | `$random.uuid` | Portable | UUID from the run seed. |
 | `$random.email` | Portable | Email address from the run seed. |
