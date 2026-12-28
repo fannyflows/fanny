@@ -70,6 +70,14 @@ inputs:
     description: Fail when any step passes only after retry ("true" or "false").
     required: false
     default: 'false'
+  fail-on-repair:
+    description: Fail when a failed step suggested a selector repair ("true" or "false").
+    required: false
+    default: 'false'
+  apply-repairs:
+    description: Write repaired finders into flow JSON files during the run ("true" or "false").
+    required: false
+    default: 'false'
   timeout:
     description: Per-flow timeout in seconds (mode=device).
     required: false
@@ -106,6 +114,12 @@ outputs:
   flaky:
     description: Number of steps that passed after retry.
     value: ${{ steps.report.outputs.flaky }}
+  repaired-count:
+    description: Number of failed steps that suggested a selector repair.
+    value: ${{ steps.report.outputs.repaired-count }}
+  repair-patch:
+    description: Path to selector-repairs.patch when repairs were exported.
+    value: ${{ steps.report.outputs.repair-patch }}
 
 runs:
   using: composite
@@ -210,10 +224,18 @@ runs:
         FANNY_GATE_SHARD: ${{ inputs.shard }}
         FANNY_GATE_QUARANTINE: ${{ inputs.quarantine }}
         FAIL_ON_FLAKY: ${{ inputs.fail-on-flaky }}
+        FAIL_ON_REPAIR: ${{ inputs.fail-on-repair }}
+        APPLY_REPAIRS: ${{ inputs.apply-repairs }}
       run: |
         set -euo pipefail
         if [ "$FAIL_ON_FLAKY" = "true" ]; then
           export FANNY_GATE_FAIL_ON_FLAKY=1
+        fi
+        if [ "$FAIL_ON_REPAIR" = "true" ]; then
+          export FANNY_GATE_FAIL_ON_REPAIR=1
+        fi
+        if [ "$APPLY_REPAIRS" = "true" ]; then
+          export FANNY_GATE_APPLY_REPAIRS=1
         fi
         flutter test "$GATE_TEST"
 
@@ -234,6 +256,9 @@ runs:
         SHARD: ${{ inputs.shard }}
         TIMEOUT: ${{ inputs.timeout }}
         FAIL_ON_FLAKY: ${{ inputs.fail-on-flaky }}
+        FAIL_ON_REPAIR: ${{ inputs.fail-on-repair }}
+        APPLY_REPAIRS: ${{ inputs.apply-repairs }}
+        FLOWS_DIR: ${{ steps.config.outputs.flows-dir }}
       run: |
         set -euo pipefail
         args=(--report-dir "$REPORT_DIR" --junit --cucumber)
@@ -266,8 +291,17 @@ runs:
         if [ -n "$TIMEOUT" ]; then
           args+=(--timeout "$TIMEOUT")
         fi
+        if [ -n "$FLOWS_DIR" ]; then
+          args+=(--flows-dir "$FLOWS_DIR")
+        fi
         if [ "$FAIL_ON_FLAKY" = "true" ]; then
           args+=(--fail-on-flaky)
+        fi
+        if [ "$FAIL_ON_REPAIR" = "true" ]; then
+          args+=(--fail-on-repair)
+        fi
+        if [ "$APPLY_REPAIRS" = "true" ]; then
+          args+=(--apply-repairs)
         fi
         dart run fanny:fanny_ci "${args[@]}"
 

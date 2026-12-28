@@ -60,10 +60,7 @@ void main() {
     test('accepts a positional URI for the device_gate shim', () {
       final parsed = parseFannyCiArgs(['http://127.0.0.1:55/']);
       expect(parsed, isA<FannyCiOptions>());
-      expect(
-        (parsed as FannyCiOptions).vmServiceUri,
-        'http://127.0.0.1:55/',
-      );
+      expect((parsed as FannyCiOptions).vmServiceUri, 'http://127.0.0.1:55/');
     });
 
     test('accepts --fail-on-flaky', () {
@@ -73,6 +70,29 @@ void main() {
       ]);
       expect(parsed, isA<FannyCiOptions>());
       expect((parsed as FannyCiOptions).failOnFlaky, isTrue);
+    });
+
+    test('accepts repair flags with --report-dir', () {
+      final parsed = parseFannyCiArgs([
+        '--vm-service-uri=http://127.0.0.1:1/',
+        '--report-dir=/tmp/reports',
+        '--repair-patch=/tmp/reports/custom.patch',
+        '--apply-repairs',
+        '--fail-on-repair',
+      ]);
+      expect(parsed, isA<FannyCiOptions>());
+      final options = parsed as FannyCiOptions;
+      expect(options.repairPatch, '/tmp/reports/custom.patch');
+      expect(options.applyRepairs, isTrue);
+      expect(options.failOnRepair, isTrue);
+    });
+
+    test('rejects --fail-on-repair without --report-dir', () {
+      final parsed = parseFannyCiArgs([
+        '--vm-service-uri=http://127.0.0.1:1/',
+        '--fail-on-repair',
+      ]);
+      expect(parsed, contains('--fail-on-repair needs --report-dir'));
     });
 
     test('accepts --tag', () {

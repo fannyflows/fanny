@@ -10,6 +10,7 @@ import 'dart:io';
 
 import '../tool/fanny_run_plans.dart';
 import '../tool/fanny_service_client.dart';
+import '../tool/selector_repair_ci.dart';
 
 /// A flow as the catalog describes it.
 class CatalogFlow {
@@ -78,6 +79,9 @@ class FannyCiOptions {
     this.junit = false,
     this.cucumber = false,
     this.failOnFlaky = false,
+    this.failOnRepair = false,
+    this.applyRepairs = false,
+    this.repairPatch,
     this.seed,
     this.plan,
     this.plansPath = 'fanny.plans.json',
@@ -96,6 +100,9 @@ class FannyCiOptions {
   final bool junit;
   final bool cucumber;
   final bool failOnFlaky;
+  final bool failOnRepair;
+  final bool applyRepairs;
+  final String? repairPatch;
   final int? seed;
   final String? plan;
   final String plansPath;
@@ -125,11 +132,16 @@ Options:
   --cucumber                    write cucumber.ndjson under --report-dir,
                                 and extract before/after PNGs and requests.sh
   --fail-on-flaky               exit 1 when any step passed only after retry
+  --repair-patch <path>         write selector-repairs.patch here (default:
+                                <report-dir>/selector-repairs.patch)
+  --apply-repairs               write repaired finders into the flow JSON files
+  --fail-on-repair              exit 1 when any failed step suggested a repair
   --seed <int>                  reuse this seed for every flow's \$random.* values
   --history <path>              append run summaries and flag steps that look flaky
   --watch                       re-run matching flows when the flow directory
                                 or plans file changes; stop with Ctrl-C
-  --flows-dir <path>            directory --watch observes (default: assets/dev_flows)
+  --flows-dir <path>            directory --watch observes (default: assets/dev_flows);
+                                also used to resolve repair targets
 
 Exit codes: 0 passed, 1 failed, 2 usage error.''';
 
@@ -179,6 +191,7 @@ Object parseFannyCiArgs(List<String> args) {
     }
   }
   final reportDir = _option(args, 'report-dir');
+  final repairPatch = _option(args, 'repair-patch');
   final timeoutRaw = _option(args, 'timeout');
   final timeoutSecs = int.tryParse(timeoutRaw ?? '') ?? 180;
   if (timeoutRaw != null && int.tryParse(timeoutRaw) == null) {
@@ -231,6 +244,9 @@ Object parseFannyCiArgs(List<String> args) {
     'junit',
     'cucumber',
     'fail-on-flaky',
+    'fail-on-repair',
+    'apply-repairs',
+    'repair-patch',
     'seed',
     'history',
     'watch',
@@ -248,12 +264,24 @@ Object parseFannyCiArgs(List<String> args) {
   if (args.contains('--cucumber') && reportDir == null) {
     return '--cucumber needs --report-dir.';
   }
+  if (repairPatch != null && reportDir == null) {
+    return '--repair-patch needs --report-dir.';
+  }
+  if (args.contains('--apply-repairs') && reportDir == null) {
+    return '--apply-repairs needs --report-dir.';
+  }
+  if (args.contains('--fail-on-repair') && reportDir == null) {
+    return '--fail-on-repair needs --report-dir.';
+  }
 
   if (plan != null && plan.trim().isEmpty) {
     return '--plan needs a plan name.';
   }
   if (historyPath != null && historyPath.trim().isEmpty) {
     return '--history needs a file path.';
+  }
+  if (repairPatch != null && repairPatch.trim().isEmpty) {
+    return '--repair-patch needs a file path.';
   }
 
   return FannyCiOptions(
@@ -267,6 +295,9 @@ Object parseFannyCiArgs(List<String> args) {
     junit: args.contains('--junit'),
     cucumber: args.contains('--cucumber'),
     failOnFlaky: args.contains('--fail-on-flaky'),
+    failOnRepair: args.contains('--fail-on-repair'),
+    applyRepairs: args.contains('--apply-repairs'),
+    repairPatch: repairPatch?.trim(),
     seed: seed,
     plan: plan?.trim(),
     plansPath: plansPath,
@@ -304,6 +335,9 @@ Object applyPlan(FannyCiOptions options, List<String> args) {
     junit: options.junit,
     cucumber: options.cucumber,
     failOnFlaky: options.failOnFlaky,
+    failOnRepair: options.failOnRepair,
+    applyRepairs: options.applyRepairs,
+    repairPatch: options.repairPatch,
     seed: options.seed,
     plan: options.plan,
     plansPath: options.plansPath,
@@ -436,10 +470,29 @@ Future<int> _gate(FannyCiOptions options) async {
       await _writeCucumber(client, isolateId, reportDir);
     }
 
+    var repairCount = 0;
+    if (reportDir != null) {
+      final exported = exportSelectorRepairs(
+        reportDir: reportDir,
+        patchPath: options.repairPatch,
+        flowsDir: options.flowsDir,
+        apply: options.applyRepairs,
+      );
+      repairCount = exported.count;
+      if (repairCount > 0) {
+        stdout.writeln(
+          '→ selector-repairs.json ($repairCount)'
+          '${exported.patchPath == null ? '' : ' · ${exported.patchPath}'}'
+          '${exported.applied ? ' · applied to flow files' : ''}',
+        );
+      }
+    }
+
     stdout.writeln(
       '\n${runnable.length - broken.length}/${runnable.length} passed'
       '${broken.isEmpty ? '' : ', failed: ${broken.keys.join(', ')}'}'
-      '${flakyCount > 0 ? ', flaky steps: $flakyCount' : ''}',
+      '${flakyCount > 0 ? ', flaky steps: $flakyCount' : ''}'
+      '${repairCount > 0 ? ', selector repairs: $repairCount' : ''}',
     );
 
     _reportHistory(options, historyRuns);
@@ -448,6 +501,12 @@ Future<int> _gate(FannyCiOptions options) async {
     if (options.failOnFlaky && flakyCount > 0) {
       stderr.writeln(
         '--fail-on-flaky: $flakyCount step(s) passed only after retry.',
+      );
+      return 1;
+    }
+    if (options.failOnRepair && repairCount > 0) {
+      stderr.writeln(
+        '--fail-on-repair: $repairCount step(s) suggested a selector repair.',
       );
       return 1;
     }
