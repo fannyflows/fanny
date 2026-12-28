@@ -50,6 +50,7 @@ export 'src/ui/flow_list_panel.dart';
 export 'src/ui/flow_record_archive.dart';
 export 'src/ui/flow_run_archive.dart';
 export 'src/ui/flow_run_report.dart';
+export 'src/ui/flow_step_guide.dart';
 export 'src/ui/flow_runner_page.dart';
 export 'src/ui/flow_step_canvas.dart';
 export 'src/ui/flow_step_detail_panel.dart';

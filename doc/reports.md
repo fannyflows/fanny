@@ -1,6 +1,6 @@
 <!-- Linked from README.md. Sharing a run with somebody who was not holding the device. -->
 
-# Cucumber reports
+# Reports
 
 **Use Cucumber when a pass/fail result isn't enough.** For example, "the
 payment screen never appeared" tells the developer what was missing. A
@@ -31,7 +31,7 @@ often the one that explains it.
 
 | What to export | Where to find it |
 | --- | --- |
-| One flow | In the finished HUD, open **View results**, then choose **Cucumber** in the flow's execution header. |
+| One flow | In the finished HUD, open **View results**, then **Export / Copy**, then **Cucumber**. |
 | Flows with results in the current list | Use **Export Cucumber (N)** below the flow list. It respects the active filters, not the **Run All** checkboxes. |
 | The batch you just ran | Choose **Export Cucumber** in the **Run All** summary. |
 
@@ -42,7 +42,7 @@ Fanny flow and export it. Save the report before another run replaces it;
 
 ## Enable export in your app
 
-Register `UiFlowConfig.exportRunFile` to show the Cucumber actions. The
+Register `UiFlowConfig.exportRunFile` to show the Cucumber and step-by-step guide actions. The
 host decides where the file goes: disk, share sheet, or an upload. Without
 the hook, **JSON**, **JUnit**, and the other clipboard reports still work.
 
@@ -111,8 +111,19 @@ the browser; device builds write it to a temp file.
    assertion. Choose **View results** and tap the failed step row to open
    **Time Machine** at that step, then flip **Before / After** to compare the
    login screen before and after the validation message.
-3. Choose **Cucumber** to export the NDJSON, then convert it to HTML to
-   see the screenshots attached to the failed step.
+3. Choose **Export / Copy**, then **Cucumber**, to export the NDJSON, then
+   convert it to HTML to see the screenshots attached to the failed step.
 
 The flow is marked **Manual** so the default, unfiltered **Run All** skips it.
+
+## Step-by-step guide
+
+**View results → Export / Copy** can also save the finished run as a guide:
+
+- **Step-by-step guide (Markdown)** — one section per step, with the step screenshot when Fanny captured one.
+- **Step-by-step guide (HTML)** — the same guide in one HTML file. When the step has a screenshot and a target, a box marks the widget that step used.
+
+Both files need the same [`exportRunFile`](#enable-export-in-your-app) hook as Cucumber. `FlowStepGuide.markdownForRun` and `FlowStepGuide.htmlForRun` build the same text for a host that writes the file itself.
+
+Registered secrets are replaced with `***` in the guide title, captions and step text. See [Secret masking](secrets.md).
 

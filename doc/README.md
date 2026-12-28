@@ -38,7 +38,7 @@ three-step quick start, and where to go next. Everything else lives here.
 | [Selector repair](selector-repair.md) | One-tap apply of a `selectorRepair` suggestion to a session flow copy in the HUD |
 | [Host hooks](host-hooks.md) | Teaching Fanny your design system: widget types, dialogs, loaders, translations, a host-fetched catalog, the HTTP interceptor |
 | [Demo mode](demo-mode.md) | Polished walkthroughs with narration |
-| [Cucumber reports](reports.md) | Exporting a run with step results, failure screenshots and the calls each step made, and reading it as HTML |
+| [Reports](reports.md) | Cucumber HTML, step-by-step Markdown and HTML guides, failure screenshots, and the calls each step made |
 | [Secret masking](secrets.md) | Register secrets so JSON, JUnit, Cucumber, failure reports and exports replace them with `***` |
 | [Let a tool drive the build](service-extensions.md) | The `ext.fanny.*` service extensions an agent drives: outline, step, run, report, recording |
 | [Run your flows in CI](ci-gate.md) | Driving the catalog from `flutter test`: the five things a host wires, the gotchas, and what a gate does not cover |
