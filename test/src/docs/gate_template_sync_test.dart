@@ -110,7 +110,7 @@ void main() {
       expect(
         generated,
         contains(
-          'https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md',
+          'https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md',
         ),
         reason:
             'the file lands in a project where our docs are not on disk, so '

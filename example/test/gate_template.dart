@@ -33,7 +33,7 @@ import 'package:fanny_example/main.dart';
 ///    deadlines are measured on `DateTime.now()`, so counting pumped ticks
 ///    gives a flow a fraction of its budget and looks exactly like a wedge.
 ///
-/// https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md has the long
+/// https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md has the long
 /// version, including what this does not cover.
 
 /// Flows **Run All** would run, in the same order.

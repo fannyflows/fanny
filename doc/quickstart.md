@@ -73,7 +73,7 @@ Fanny pops its own page, floats a HUD over your live screens, drives them,
 and pushes itself back when the run ends.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/images/flow-catalog.png?v=1.8.0" alt="Fanny flow catalog" width="280" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/flow-catalog.png?v=1.8.0" alt="Fanny flow catalog" width="280" />
 </p>
 
 ## 4. Key the widgets you want to drive
@@ -99,7 +99,7 @@ Save this as `assets/dev_flows/smoke.json`:
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/lovemydocs/fanny/main/schema/fanny-flow.schema.json",
+  "$schema": "https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json",
   "flows": [
     {
       "id": "sign_in",

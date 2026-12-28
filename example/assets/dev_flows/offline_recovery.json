@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/lovemydocs/fanny/main/schema/fanny-flow.schema.json",
+  "$schema": "https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json",
   "flows": [
     {
       "id": "offline_recovery",

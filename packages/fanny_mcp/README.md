@@ -1,6 +1,6 @@
 <p align="center">
-  <a href="https://github.com/lovemydocs/fanny">
-    <img src="https://raw.githubusercontent.com/lovemydocs/fanny/main/doc/fanny-mark.png" alt="Fanny" width="120" />
+  <a href="https://github.com/fannyflows/fanny">
+    <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/fanny-mark.png" alt="Fanny" width="120" />
   </a>
 </p>
 
@@ -35,8 +35,8 @@
   <a href="https://dart.dev">
     <img src="https://img.shields.io/badge/Dart-%3E%3D3.8.0-0175C2?logo=dart" alt="Dart SDK" />
   </a>
-  <a href="https://github.com/lovemydocs/fanny/actions/workflows/ci.yml">
-    <img src="https://github.com/lovemydocs/fanny/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  <a href="https://github.com/fannyflows/fanny/actions/workflows/ci.yml">
+    <img src="https://github.com/fannyflows/fanny/actions/workflows/ci.yml/badge.svg" alt="CI" />
   </a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0">
     <img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="license" />
@@ -69,7 +69,7 @@
 
 | | |
 | --- | --- |
-| **What it is** | An MCP stdio server that wraps Fanny's [`ext.fanny.*` service extensions](https://github.com/lovemydocs/fanny/blob/main/doc/service-extensions.md) as 10 tools |
+| **What it is** | An MCP stdio server that wraps Fanny's [`ext.fanny.*` service extensions](https://github.com/fannyflows/fanny/blob/main/doc/service-extensions.md) as 10 tools |
 | **What your app needs** | Fanny, plus one call: `registerFannyServiceExtensions()` |
 | **What the agent gets** | A compact live outline, one-step actions with a stable snapshot afterwards, flow runs, reports, screenshots and recordings it can export as a flow |
 | **Default mode** | Read-only. Interaction is an explicit `--allow-mutations` |
@@ -77,7 +77,7 @@
 | **Survives app restarts** | Yes. It rereads `--vmservice-out-file` on every call |
 | **Token-friendly** | One line per widget (`fanny-outline/1`) instead of raw JSON. Later steps return an outline diff |
 
-What it is **not**: a test runner (use [Fanny's CI gate](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md)),
+What it is **not**: a test runner (use [Fanny's CI gate](https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md)),
 a remote-control service, or a replacement for the JSON flows. It is the
 fastest way to *write* and *fix* those flows.
 
@@ -101,7 +101,7 @@ and for your QA team.
 
 ## Quick start on Field Desk
 
-[Field Desk](https://github.com/lovemydocs/fanny/tree/main/example) is the demo
+[Field Desk](https://github.com/fannyflows/fanny/tree/main/example) is the demo
 app in the Fanny repository, and it already has every hook wired. Try the bridge
 on it first, then copy the two lines into your own app.
 
@@ -154,7 +154,7 @@ registerFannyUiHandlers(FlowHandlerRegistry.instance);
 registerFannyServiceExtensions();
 ```
 
-See the [service extension guide](https://github.com/lovemydocs/fanny/blob/main/doc/service-extensions.md)
+See the [service extension guide](https://github.com/fannyflows/fanny/blob/main/doc/service-extensions.md)
 for the full host setup.
 
 ## Connect your agent
@@ -333,7 +333,7 @@ Timed out after 5s waiting for key=signInBtn (exists=0, visible=0, needed visibl
 ```
 
 When no widget matches, the JSON report can include a deterministic
-[`selectorRepair`](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md),
+[`selectorRepair`](https://github.com/fannyflows/fanny/blob/main/doc/reference.md),
 a ranked candidate plus the patched step. The agent compares it with the live
 outline, edits the flow and re-runs it. A failed run leaves the HUD up for a
 human, so the agent finishes with `fanny_close`.
@@ -385,7 +385,7 @@ default) to replay it in the HUD or in CI. The tap above is recorded as
 - `export` also works while the recording is still running.
 
 You can also tap through the journey yourself while it records, and mix both.
-See [recording](https://github.com/lovemydocs/fanny/blob/main/doc/recording.md).
+See [recording](https://github.com/fannyflows/fanny/blob/main/doc/recording.md).
 
 ### 7. Visual review with screenshots
 
@@ -556,8 +556,8 @@ does not import `package:fanny`). In this monorepo,
 get` works before the hosted version is available.
 
 **Learn more about Fanny:**
-[README](https://github.com/lovemydocs/fanny#readme) ·
-[Service extensions](https://github.com/lovemydocs/fanny/blob/main/doc/service-extensions.md) ·
-[Action reference](https://github.com/lovemydocs/fanny/blob/main/doc/reference.md) ·
-[Write a flow with AI](https://github.com/lovemydocs/fanny/blob/main/doc/ai-flow-examples.md) ·
+[README](https://github.com/fannyflows/fanny#readme) ·
+[Service extensions](https://github.com/fannyflows/fanny/blob/main/doc/service-extensions.md) ·
+[Action reference](https://github.com/fannyflows/fanny/blob/main/doc/reference.md) ·
+[Write a flow with AI](https://github.com/fannyflows/fanny/blob/main/doc/ai-flow-examples.md) ·
 [Live demo](https://fannyflows.dev/)

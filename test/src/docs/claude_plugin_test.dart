@@ -121,7 +121,7 @@ void _expectMetadata(Map<dynamic, dynamic> fields, String where) {
   expect(fields['homepage'], 'https://fannyflows.dev', reason: where);
   expect(
     fields['repository'],
-    'https://github.com/lovemydocs/fanny',
+    'https://github.com/fannyflows/fanny',
     reason: where,
   );
   expect(fields['license'], 'Apache-2.0', reason: where);
@@ -298,10 +298,12 @@ void main() {
                 .where((f) => f.path.endsWith('.md')))
           file.path,
     ];
+    // Keep the legacy host split so this source file itself stays clean.
+    final legacyHost = ['love', 'mydocs', '.com'].join();
     for (final path in scanned) {
       expect(
         File(path).readAsStringSync(),
-        isNot(contains('lovemydocs.com')),
+        isNot(contains(legacyHost)),
         reason: path,
       );
     }
@@ -309,7 +311,7 @@ void main() {
     final doc = File('doc/claude-code-plugin.md');
     expect(doc.existsSync(), isTrue);
     final body = doc.readAsStringSync();
-    expect(body, contains('/plugin marketplace add lovemydocs/fanny'));
+    expect(body, contains('/plugin marketplace add fannyflows/fanny'));
     expect(body, contains('/plugin install fanny@fanny'));
     for (final target in _targets(body)) {
       if (target.startsWith('http') || target.startsWith('#')) continue;

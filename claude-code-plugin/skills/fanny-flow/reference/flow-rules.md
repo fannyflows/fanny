@@ -14,12 +14,12 @@ Write one Fanny flow catalog as JSON. A fenced json code block is fine.
 No Dart, no tests, no other text.
 
 Schema:
-https://raw.githubusercontent.com/lovemydocs/fanny/main/schema/fanny-flow.schema.json
+https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json
 
 Shape to copy:
 
 {
-  "$schema": "https://raw.githubusercontent.com/lovemydocs/fanny/main/schema/fanny-flow.schema.json",
+  "$schema": "https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json",
   "flows": [
     {
       "id": "example",
@@ -104,12 +104,12 @@ Write one Fanny flow catalog as JSON. A fenced json code block is fine.
 No Dart, no tests, no other text.
 
 Schema:
-https://raw.githubusercontent.com/lovemydocs/fanny/main/schema/fanny-flow.schema.json
+https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json
 
 Shape to copy:
 
 {
-  "$schema": "https://raw.githubusercontent.com/lovemydocs/fanny/main/schema/fanny-flow.schema.json",
+  "$schema": "https://raw.githubusercontent.com/fannyflows/fanny/main/schema/fanny-flow.schema.json",
   "flows": [
     {
       "id": "example",

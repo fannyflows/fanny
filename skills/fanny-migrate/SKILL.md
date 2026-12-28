@@ -23,7 +23,7 @@ fail a build — but what the gate can reach:
   and reads a failure report from, with no Dart toolchain.
 - **It keeps gating.** A widget test drives the catalog under `flutter test`
   and exits non-zero on a failed step, with no device and no driver — see
-  [Run your flows in CI](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md).
+  [Run your flows in CI](https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md).
   The host wires five things for it, each with a reason; that page lists
   them.
 - **It loses the native half.** The gate drives the widget tree, so platform
@@ -106,7 +106,7 @@ every `setUp` becomes one of two things:
 A handler is also what makes the flow gateable: under `flutter test`
 anything that leaves the process answers 400 by design, so a journey that
 needs a backend needs either a handler or a stubbed client
-([the gate page](https://github.com/lovemydocs/fanny/blob/main/doc/ci-gate.md)
+([the gate page](https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md)
 shows the example's).
 
 If neither is possible — the state only exists with a mock in place — that
