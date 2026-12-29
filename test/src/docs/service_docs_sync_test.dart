@@ -52,7 +52,7 @@ void main() {
       expect(page.existsSync(), isTrue, reason: 'run from the package root');
       expect(
         readme,
-        contains('doc/service-extensions.md'),
+        contains('https://fannyflows.dev/docs/service-extensions/'),
         reason: 'a method table nobody links to is one nobody wires against',
       );
     });

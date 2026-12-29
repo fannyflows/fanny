@@ -1,3 +1,10 @@
+## Unreleased
+
+### Changed
+
+- README points to fannyflows.dev docs and demos, and uses one clear
+  Fanny Flows description.
+
 ## 1.10.2
 
 ### Changed
