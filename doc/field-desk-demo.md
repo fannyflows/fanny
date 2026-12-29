@@ -78,6 +78,13 @@ finders by `icon` / `label` / `below`, and `$today+2d` / `$timestamp`.
 Settings has an **automation lab** (broken layout, flaky sync, offline, host
 catalog) so the failure paths are reproducible on demand.
 
+Those catalogs are maintained in
+[fannyflows/demo-flows](https://github.com/fannyflows/demo-flows) and pinned
+by [`example/demo_flows.lock`](../example/demo_flows.lock). To bump the pin,
+update the lock to a new tag and run
+`dart run tool/sync_demo_flows.dart` from the repository root (CI checks
+with `--check`).
+
 ```bash
 cd example && flutter run -d chrome
 ```

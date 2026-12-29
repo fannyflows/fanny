@@ -2,6 +2,8 @@
 
 ### Changed
 
+- Example Field desk flows are pinned to fannyflows/demo-flows `v1.0.0`;
+  edit them there and bump `example/demo_flows.lock`.
 - Fanny Web live demo is now Field desk, matching the Flutter demo (dark mode, Follow pace, same 22 flow catalogs).
 - Fanny Web live demo: HUD menu opens upward and the bar stays visible in iPhone Safari.
 - Fanny Web live demo: HUD now matches the Flutter one (compact bottom bar, Material icons).
