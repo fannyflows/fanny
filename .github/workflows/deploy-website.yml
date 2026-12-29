@@ -60,8 +60,20 @@ jobs:
 
       - name: Bundle demo into the site
         run: |
+          # Flutter Web lands at /demo/. Fanny Web static demo ships under
+          # website/public/demo/web/ (copied by Astro into dist). Preserve
+          # demo/web/ while overlaying the Flutter build at demo/.
           mkdir -p website/dist/demo
+          if [ -d website/dist/demo/web ]; then
+            mv website/dist/demo/web /tmp/fanny-demo-web
+          fi
           cp -R example/build/web/. website/dist/demo/
+          if [ -d /tmp/fanny-demo-web ]; then
+            rm -rf website/dist/demo/web
+            mv /tmp/fanny-demo-web website/dist/demo/web
+          fi
+          test -f website/dist/demo/index.html
+          test -f website/dist/demo/web/index.html
 
       - name: Deploy to Cloudflare Pages
         if: ${{ env.HAS_CF_TOKEN == 'true' && env.HAS_CF_ACCOUNT == 'true' }}
