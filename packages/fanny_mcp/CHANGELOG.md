@@ -1,5 +1,6 @@
-## Unreleased
+## 0.1.2
 
+- Pubspec description and documentation URL point at Fanny Flows docs.
 - No longer depends on fanny, so it installs as a plain Dart package.
 
 ## 0.1.1

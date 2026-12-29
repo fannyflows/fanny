@@ -1,7 +1,7 @@
 {
   "name": "fanny",
   "displayName": "Fanny",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "description": "Skills that wire Fanny, write flows, teach host hooks, and port an existing suite.",
   "author": {
     "name": "Juan SOLO",

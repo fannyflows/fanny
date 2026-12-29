@@ -7,14 +7,14 @@ Machine** — a step timeline that projects each step’s captured frame so you
 can scrub the run without replaying it.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/time-machine.png?v=1.10.1" alt="Execution Time Machine" width="280" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/time-machine.png?v=1.10.2" alt="Execution Time Machine" width="280" />
 </p>
 
 The step list under **View results** (after closing Time Machine) shows each
 step’s status:
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/view-results-steps.png?v=1.10.1" alt="View results step list" width="280" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/view-results-steps.png?v=1.10.2" alt="View results step list" width="280" />
 </p>
 
 ## Open it
