@@ -1,7 +1,8 @@
-## Unreleased
+## 1.10.2
 
 ### Changed
 
+- Pubspec description and documentation URL point at Fanny Flows docs.
 - Project is now presented as Fanny Flows; the package name stays `fanny`.
 - Website now presents the project as Fanny Flows; the package still installs as `fanny`.
 - Website clarifies Fanny Flows for Flutter versus Fanny Web, including
