@@ -12,7 +12,7 @@ const ogImageAlt =
 const entityDefinition =
 	'Fanny Flows is an open-source Flutter library that lets QA teams and developers record, write, or generate UI tests as JSON flows and run them inside the app and in CI.';
 
-/** Canonical sign_in catalog shown on the hero (also scraped by docs tests). */
+/** Field desk sign_in steps (shared demo-flows), as a Flow Format 1.0 catalog. */
 const signInFlowJson = `{
   "$schema": "https://fannyflows.dev/schema/1.0.json",
   "fannyFlow": "1.0",
@@ -22,22 +22,37 @@ const signInFlowJson = `{
       "name": "Sign in",
       "steps": [
         {
-          "id": "email",
+          "id": "enter_email",
           "name": "Enter email",
           "action": "ui.enterText",
-          "params": { "key": "emailField", "text": "ada@field.test" }
+          "params": {
+            "key": "emailField",
+            "text": "ada@field.test"
+          }
         },
         {
-          "id": "submit",
-          "name": "Tap sign in",
+          "id": "enter_password",
+          "name": "Enter password",
+          "action": "ui.enterText",
+          "params": {
+            "key": "passwordField",
+            "text": "field-note"
+          }
+        },
+        {
+          "id": "tap_sign_in",
+          "name": "Tap Sign in",
           "action": "ui.tap",
           "params": { "key": "signInButton" }
         },
         {
-          "id": "landed",
-          "name": "Home is visible",
+          "id": "wait_shell",
+          "name": "Wait for the shell",
           "action": "ui.waitFor",
-          "params": { "key": "homeTitle", "visible": true }
+          "params": {
+            "key": "flowsButton",
+            "visible": true
+          }
         }
       ]
     }
@@ -298,7 +313,7 @@ const jsonLdString = JSON.stringify(jsonLd);
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
-			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+			href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
 			rel="stylesheet"
 		/>
 		<script type="application/ld+json" set:html={jsonLdString} />
@@ -441,10 +456,9 @@ const jsonLdString = JSON.stringify(jsonLd);
 					</span>
 					<h1>Open-source Flutter test automation for QA teams</h1>
 					<p class="lp-hero__sub">
-						AI helps you <strong>create</strong> flows. Running them is{' '}
-						<strong>deterministic</strong>: same JSON flow, same result, every
-						run. No LLM deciding each step, no API keys, no per-step cost.
-						Fast, simple, and free.
+						AI helps you <strong>create</strong> flows. Replay is{' '}
+						<strong>deterministic</strong>: same JSON, same steps, every run.
+						No model on the path, no API keys, no per-step cost.
 					</p>
 					<p class="lp-hero__motto">Explore with AI. Replay without it.</p>
 					<div class="lp-cta-row">
@@ -460,22 +474,42 @@ const jsonLdString = JSON.stringify(jsonLd);
 						</button>
 					</div>
 					<p class="lp-install-note">
-						The Flutter package installs as <code>fanny</code>
-						(<code>flutter pub add fanny</code>). The optional MCP server is{' '}
+						Install as <code>fanny</code>. Optional MCP server:{' '}
 						<code>fanny_mcp</code>.
 					</p>
 				</div>
 
-				<aside class="lp-code-card" aria-label="Example sign_in flow">
-					<div class="lp-code-card__glow" aria-hidden="true"></div>
-					<div class="lp-code-card__tabs">
-						<div class="lp-code-card__dots" aria-hidden="true">
-							<span></span><span></span><span></span>
+				<div class="lp-hero__product">
+					<a class="lp-hero__preview" href="/demo/">
+						<figure class="lp-device lp-device--hero">
+							<div class="lp-device__screen">
+								<picture>
+									<source
+										srcset="/images/fanny_demo_still.png"
+										media="(prefers-reduced-motion: reduce)"
+									/>
+									<img
+										src="/images/fanny_demo.gif"
+										alt="Field desk live demo with Fanny step HUD"
+										width="360"
+										height="779"
+										decoding="async"
+										fetchpriority="high"
+									/>
+								</picture>
+							</div>
+						</figure>
+						<span class="lp-hero__preview-label">Live demo · step-by-step HUD</span>
+					</a>
+					<aside class="lp-code-card" aria-label="Field desk sign_in flow">
+						<div class="lp-code-card__tabs">
+							<span class="lp-code-card__file"
+								>flows/field-desk/v1/sign_in.json</span
+							>
 						</div>
-						<span class="lp-code-card__file">assets/dev_flows/sign_in.json</span>
-					</div>
-					<pre><code set:html={signInHighlight}></code></pre>
-				</aside>
+						<pre><code set:html={signInHighlight}></code></pre>
+					</aside>
+				</div>
 			</section>
 
 			<section class="lp-shell lp-section" id="demo-mode">
@@ -820,66 +854,42 @@ const jsonLdString = JSON.stringify(jsonLd);
 			</section>
 
 			<section class="lp-shell lp-section">
-				<div class="lp-showcase">
-					<div>
-						<div class="lp-section__head">
-							<h2>How to automate your first Flutter test</h2>
-							<p>Three steps from zero to a replayable in-app journey.</p>
+				<div class="lp-section__head">
+					<h2>How to automate your first Flutter test</h2>
+					<p>Three steps from zero to a replayable in-app journey.</p>
+				</div>
+				<ol class="lp-steps">
+					<li>
+						<span class="lp-steps__n">1</span>
+						<div>
+							<strong>Add <code>fanny</code> and register UI actions</strong>
+							<p>Install the package and register UI actions in your app.</p>
 						</div>
-						<ol class="lp-steps">
-							<li>
-								<span class="lp-steps__n">1</span>
-								<div>
-									<strong>Add <code>fanny</code> and register UI actions</strong>
-									<p>Install the package and register UI actions in your app.</p>
-								</div>
-							</li>
-							<li>
-								<span class="lp-steps__n">2</span>
-								<div>
-									<strong>Write, record, or create a JSON flow</strong>
-									<p>
-										Write JSON by hand, record a journey in the app, or create
-										one with AI through MCP.
-									</p>
-								</div>
-							</li>
-							<li>
-								<span class="lp-steps__n">3</span>
-								<div>
-									<strong>Run inside the app or in CI</strong>
-									<p>
-										Replay from the panel or gate merges with{' '}
-										<code>flutter test</code> / <code>fanny_ci</code>.
-									</p>
-								</div>
-							</li>
-						</ol>
-						<div class="lp-cta-row">
-							<a class="lp-btn lp-btn--ghost" href="/docs/quickstart/"
-								>Quickstart</a
-							>
-							<a class="lp-btn lp-btn--primary" href="/demo/">Open Flutter live demo</a>
+					</li>
+					<li>
+						<span class="lp-steps__n">2</span>
+						<div>
+							<strong>Write, record, or create a JSON flow</strong>
+							<p>
+								Write JSON by hand, record a journey in the app, or create one
+								with AI through MCP.
+							</p>
 						</div>
-					</div>
-					<figure class="lp-device">
-						<div class="lp-device__screen">
-							{/* One image only: GIF by default, still when reduced motion. */}
-							<picture>
-								<source
-									srcset="/images/fanny_demo_still.png"
-									media="(prefers-reduced-motion: reduce)"
-								/>
-								<img
-									src="/images/fanny_demo.gif"
-									alt="Fanny Flows demo: record a flow, then play it back"
-									width="360"
-									height="779"
-									loading="lazy"
-								/>
-							</picture>
+					</li>
+					<li>
+						<span class="lp-steps__n">3</span>
+						<div>
+							<strong>Run inside the app or in CI</strong>
+							<p>
+								Replay from the panel or gate merges with{' '}
+								<code>flutter test</code> / <code>fanny_ci</code>.
+							</p>
 						</div>
-					</figure>
+					</li>
+				</ol>
+				<div class="lp-cta-row">
+					<a class="lp-btn lp-btn--ghost" href="/docs/quickstart/">Quickstart</a>
+					<a class="lp-btn lp-btn--primary" href="/demo/">Open Flutter live demo</a>
 				</div>
 			</section>
 

@@ -11,6 +11,9 @@
 
 ### Changed
 
+- Website: shared Field desk visual identity (amber accent, warm neutrals,
+  IBM Plex) across landing, /web/, compare, guides, and docs; product
+  preview plus real JSON flow above the fold.
 - Fanny Web live demo: Field desk bottom bar stays pinned to the bottom
   edge on iOS 26 Safari.
 - Website: fix primary button contrast, missing spaces around links/code,
