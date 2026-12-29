@@ -3,6 +3,9 @@
 ### Added
 
 - Shared demo flows served at https://fannyflows.dev/flows/field-desk/v1/ (from demo-flows v1.0.0).
+- Website: Fanny Web as Playwright’s companion (Fanny writes and shows
+  your flows inside the app; Playwright runs them in CI), with a
+  `runFannyFlow` example and shared demo-flows note on `/web/`.
 
 ### Changed
 
