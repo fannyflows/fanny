@@ -9,6 +9,7 @@
 // drift). Local files that are not in the pin are left alone and reported.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 const _lockPath = 'example/demo_flows.lock';
 const _destDir = 'example/assets/dev_flows';
@@ -187,17 +188,13 @@ List<String> _localExtras(Directory dest, Set<String> pinnedNames) {
   return extras;
 }
 
-int _comparePinned(
-  Directory dest,
-  Directory source,
-  List<_PinnedFlow> pinned,
-) {
+int _comparePinned(Directory dest, Directory source, List<_PinnedFlow> pinned) {
   var mismatches = 0;
   for (final flow in pinned) {
     final local = File('${dest.path}/${flow.file}');
     final remote = File('${source.path}/${flow.file}');
     if (!local.existsSync()) {
-      stderr.writeln('Missing pinned flow: ${_destDir}/${flow.file}');
+      stderr.writeln('Missing pinned flow: $_destDir/${flow.file}');
       mismatches++;
       continue;
     }
@@ -206,7 +203,7 @@ int _comparePinned(
     final localDigest = _sha256File(local);
     if (localDigest != flow.sha256 || !_bytesEqual(localBytes, remoteBytes)) {
       stderr.writeln(
-        'Drift in ${_destDir}/${flow.file}: '
+        'Drift in $_destDir/${flow.file}: '
         'local $localDigest, pinned ${flow.sha256}.',
       );
       mismatches++;
