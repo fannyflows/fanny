@@ -1,7 +1,7 @@
-# Fanny documentation
+# Fanny Flows documentation
 
-Install Fanny, write flows, run them in CI or with an agent, and read
-Flow Format 1.0. Start with [Why Fanny](why-fanny.md) or the
+Install Fanny (`package:fanny`), write flows, run them in CI or with an
+agent, and read Flow Format 1.0. Start with [Why Fanny](why-fanny.md) or the
 [Quick start](quickstart.md).
 
 ## Start here

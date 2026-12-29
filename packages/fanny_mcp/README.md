@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://github.com/fannyflows/fanny">
-    <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/fanny-mark.png" alt="Fanny" width="120" />
+    <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/fanny-mark.png" alt="Fanny Flows" width="120" />
   </a>
 </p>
 
@@ -18,11 +18,12 @@
 
 <p align="center">
   The <a href="https://modelcontextprotocol.io">MCP</a> companion of
-  <a href="https://pub.dev/packages/fanny"><strong>Fanny</strong></a>. Copilot,
-  Cursor, Claude Code or any MCP client can read the screen, tap, type, record
-  steps, export a lint-checked flow and read reports — on the app you already
-  have running, in about a minute of setup. Recording and exporting from an
-  agent needs <strong>fanny 1.8.0 or later</strong>.
+  <a href="https://pub.dev/packages/fanny"><strong>Fanny Flows</strong></a>
+  (<code>package:fanny</code>). Copilot, Cursor, Claude Code or any MCP client
+  can read the screen, tap, type, record steps, export a lint-checked flow and
+  read reports — on the app you already have running, in about a minute of
+  setup. Recording and exporting from an agent needs
+  <strong>fanny 1.8.0 or later</strong>.
 </p>
 
 <p align="center">
@@ -43,11 +44,11 @@
   </a>
 </p>
 
-> **Fanny** runs UI flows written in JSON inside your app, with no driver
-> process. **fanny_mcp** gives coding agents the same powers through the
-> Model Context Protocol. It is a separate Dart executable: your app keeps
-> Fanny's zero-dependency footprint, and nothing from this package ships in
-> your build.
+> **Fanny Flows** (`package:fanny`) runs UI flows written in JSON inside your
+> app, with no driver process. **fanny_mcp** gives coding agents the same
+> powers through the Model Context Protocol. It is a separate Dart executable:
+> your app keeps Fanny's zero-dependency footprint, and nothing from this
+> package ships in your build.
 
 ## Contents
 
