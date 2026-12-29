@@ -623,7 +623,8 @@ class UiDriver {
             action: action,
           )
         : (lines: const <String>[], repair: null);
-    final png = UiFlowConfig.captureFailureScreenshots &&
+    final png =
+        UiFlowConfig.captureFailureScreenshots &&
             (hasTree || capturePngOverride != null)
         ? await _capturePng()
         : null;
@@ -655,33 +656,35 @@ class UiDriver {
     final type = finder['type'] as String?;
     final icon = finder['icon'] as String?;
     final candidates = <Map<String, dynamic>>[];
-    final lines = _screenOutlineLines(onScreen: (element) {
-      final widget = element.widget;
-      final key = widget.key;
-      final keyValue = key is ValueKey<String> && key.value.isNotEmpty
-          ? key.value
-          : null;
-      final identifier = _semanticsIdentifierOf(widget);
-      if ((keyValue == null && identifier == null) ||
-          (type != null && !_matchesType(widget, type)) ||
-          (icon != null && !_matchesIcon(widget, icon)) ||
-          !_isOnStage(element) ||
-          !_isVisible(element) ||
-          (widget is ButtonStyleButton && !widget.enabled) ||
-          (widget is IconButton && widget.onPressed == null)) {
-        return;
-      }
-      final text = _outlineTextUnder(element);
-      final label = _semanticsLabelOf(widget);
-      candidates.add({
-        if (keyValue != null) 'key': keyValue,
-        if (text != null) 'text': text,
-        if (label != null) 'label': label,
-        if (identifier != null) 'identifier': identifier,
-        if (type != null) 'sameType': true,
-        if (icon != null) 'sameIcon': true,
-      });
-    });
+    final lines = _screenOutlineLines(
+      onScreen: (element) {
+        final widget = element.widget;
+        final key = widget.key;
+        final keyValue = key is ValueKey<String> && key.value.isNotEmpty
+            ? key.value
+            : null;
+        final identifier = _semanticsIdentifierOf(widget);
+        if ((keyValue == null && identifier == null) ||
+            (type != null && !_matchesType(widget, type)) ||
+            (icon != null && !_matchesIcon(widget, icon)) ||
+            !_isOnStage(element) ||
+            !_isVisible(element) ||
+            (widget is ButtonStyleButton && !widget.enabled) ||
+            (widget is IconButton && widget.onPressed == null)) {
+          return;
+        }
+        final text = _outlineTextUnder(element);
+        final label = _semanticsLabelOf(widget);
+        candidates.add({
+          if (keyValue != null) 'key': keyValue,
+          if (text != null) 'text': text,
+          if (label != null) 'label': label,
+          if (identifier != null) 'identifier': identifier,
+          if (type != null) 'sameType': true,
+          if (icon != null) 'sameIcon': true,
+        });
+      },
+    );
     final repair = SelectorRepair.suggest(
       finder: literal,
       previousValue: finder[literal] as String,
@@ -698,7 +701,9 @@ class UiDriver {
     Map<String, dynamic> original,
     String? action,
   ) {
-    if (action != 'ui.tap' && action != 'ui.readText' && action != 'ui.waitFor') {
+    if (action != 'ui.tap' &&
+        action != 'ui.readText' &&
+        action != 'ui.waitFor') {
       return null;
     }
     const supportedParams = {
@@ -719,7 +724,8 @@ class UiDriver {
     // Don't turn a post-interpolation value into a literal in the source.
     if (!mapEquals(finder, original) ||
         original.values.any(
-          (value) => value is String && FlowTokenResolver.pattern.hasMatch(value),
+          (value) =>
+              value is String && FlowTokenResolver.pattern.hasMatch(value),
         )) {
       return null;
     }
@@ -732,7 +738,10 @@ class UiDriver {
     return selectors.length == 1 ? selectors.single : null;
   }
 
-  static bool _matchesRepair(Map<String, dynamic> finder, SelectorRepair repair) {
+  static bool _matchesRepair(
+    Map<String, dynamic> finder,
+    SelectorRepair repair,
+  ) {
     if (FlowTokenResolver.pattern.hasMatch(repair.replacement)) return false;
     var candidateRoots = _findAll({'key': repair.candidateKey});
     if (candidateRoots.isEmpty) {
@@ -1007,11 +1016,7 @@ class UiDriver {
       // Do not wait on requireVisible here when covered: _ensurePointerTarget
       // recentres under pinned chrome and names the cover if it stays.
       _assertUniqueIfRequested(params, existsWait.matchedCount);
-      await _highlight(
-        element,
-        params: params,
-        ghostKind: UiGhostKind.tap,
-      );
+      await _highlight(element, params: params, ghostKind: UiGhostKind.tap);
       // Overlay rebuilds during lead-in can deactivate the old element.
       // Re-resolve before walking ancestors or the framework throws.
       element = await _resolveForAction(params, fallback: element);
@@ -1256,6 +1261,13 @@ class UiDriver {
     });
   }
 
+  /// Brief window before treating an absent match as already gone.
+  ///
+  /// After a tap that starts a route, the next step can race ahead of the
+  /// new page's loader. Succeeding on the first empty poll then makes the
+  /// following `waitFor` time out on a screen that never finished opening.
+  static const _waitUntilGoneAppearGrace = Duration(milliseconds: 250);
+
   static Future<Map<String, dynamic>> waitUntilGone(
     Map<String, dynamic> params,
   ) async {
@@ -1264,10 +1276,14 @@ class UiDriver {
       await _awaitIfPaused();
       final timeout = _timeoutFrom(params);
       final deadline = DateTime.now().add(timeout);
+      final appearDeadline = DateTime.now().add(_waitUntilGoneAppearGrace);
+      var sawMatch = false;
       while (true) {
         _throwIfStopped();
         await _awaitIfPaused();
-        if (_isAbsent(params)) {
+        if (!_isAbsent(params)) {
+          sawMatch = true;
+        } else if (sawMatch || DateTime.now().isAfter(appearDeadline)) {
           return {
             'status': 'ok',
             'action': 'waitUntilGone',
@@ -1595,10 +1611,7 @@ class UiDriver {
           requireVisible: true,
           diagnoseMissing: true,
         );
-        png = await _capturePngForElement(
-          wait.element,
-          pixelRatio: pixelRatio,
-        );
+        png = await _capturePngForElement(wait.element, pixelRatio: pixelRatio);
       } else {
         png = await _capturePng(pixelRatio: pixelRatio);
       }
@@ -1710,8 +1723,7 @@ class UiDriver {
 
       A11yPixelBuffer? pixels;
       String? captureNote;
-      if (options.checkContrast &&
-          options.allows(A11yIssueKind.lowContrast)) {
+      if (options.checkContrast && options.allows(A11yIssueKind.lowContrast)) {
         final rgba = await _captureRgba();
         if (rgba != null) {
           pixels = rgba;
@@ -1972,11 +1984,7 @@ class UiDriver {
       start = _viewportCenter();
       final end = _swipeEndFromViewport(start, direction);
       await _captureBeforeFrame();
-      await _pointerDrag(
-        start: start,
-        end: end,
-        ghostKind: UiGhostKind.swipe,
-      );
+      await _pointerDrag(start: start, end: end, ghostKind: UiGhostKind.swipe);
       await _settleUi();
       await _demoDwell();
       return {'status': 'ok', 'action': 'swipe', 'direction': direction.name};
@@ -2755,13 +2763,8 @@ class UiDriver {
         Offset.zero & box.size,
       );
       if (!bounds.isEmpty) {
-        final image = await layer.toImage(
-          bounds,
-          pixelRatio: pixelRatio,
-        );
-        final bytes = await image.toByteData(
-          format: ui.ImageByteFormat.png,
-        );
+        final image = await layer.toImage(bounds, pixelRatio: pixelRatio);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
         image.dispose();
         return bytes?.buffer.asUint8List();
       }
@@ -2796,18 +2799,12 @@ class UiDriver {
         pixelRatio: pixelRatio,
       ).timeout(_captureTimeout, onTimeout: () => null);
       if (image == null) return null;
-      final bytes = await image.toByteData(
-        format: ui.ImageByteFormat.rawRgba,
-      );
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
       final width = image.width;
       final height = image.height;
       image.dispose();
       if (bytes == null) return null;
-      return A11yPixelBuffer(
-        width: width,
-        height: height,
-        bytes: bytes,
-      );
+      return A11yPixelBuffer(width: width, height: height, bytes: bytes);
     } catch (_) {
       return null;
     }
@@ -2842,9 +2839,7 @@ class UiDriver {
   /// GitHub Pages web demo), so hosts wrap app content in [FannyCaptureHost].
   /// Unmounted / zero-size boundaries and unsupported-renderer failures return
   /// null instead of throwing.
-  static Future<ui.Image?> _captureUiImage({
-    double pixelRatio = 1.0,
-  }) async {
+  static Future<ui.Image?> _captureUiImage({double pixelRatio = 1.0}) async {
     final boundary = _activeCaptureBoundary();
     if (boundary != null) {
       try {
@@ -3845,11 +3840,7 @@ class UiDriver {
   static _HitOutcome _classifyHitAt(RenderBox box, Offset local) {
     final global = box.localToGlobal(local);
     final hitResult = HitTestResult();
-    WidgetsBinding.instance.hitTestInView(
-      hitResult,
-      global,
-      _viewIdFor(box),
-    );
+    WidgetsBinding.instance.hitTestInView(hitResult, global, _viewIdFor(box));
     if (_frontMostIsFannyHud(hitResult)) return _HitOutcome.none;
     final front = _frontMostNonHud(hitResult);
     if (front == null) return _HitOutcome.none;
@@ -4150,11 +4141,7 @@ class UiDriver {
         AxisDirection.left => AxisDirection.right,
       };
       final end = _swipeEndFromViewport(start, fingerDir);
-      await _emitGhostPath(
-        kind: UiGhostKind.scroll,
-        start: start,
-        end: end,
-      );
+      await _emitGhostPath(kind: UiGhostKind.scroll, start: start, end: end);
       position.jumpTo(next);
       await _awaitFrame();
       return true;
@@ -4652,11 +4639,7 @@ class UiDriver {
     // drop lands on the panel and DragTarget never accepts.
     passPointersThroughHud.value = true;
     await _awaitFrame();
-    await _emitGhostPath(
-      kind: UiGhostKind.drag,
-      start: start,
-      end: end,
-    );
+    await _emitGhostPath(kind: UiGhostKind.drag, start: start, end: end);
     try {
       _handlePointerEvent(
         PointerDownEvent(

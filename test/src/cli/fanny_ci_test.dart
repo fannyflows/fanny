@@ -72,6 +72,15 @@ void main() {
       expect((parsed as FannyCiOptions).failOnFlaky, isTrue);
     });
 
+    test('accepts --quarantine', () {
+      final parsed = parseFannyCiArgs([
+        '--vm-service-uri=http://127.0.0.1:1/',
+        '--quarantine=flaky_sync,slow_job',
+      ]);
+      expect(parsed, isA<FannyCiOptions>());
+      expect((parsed as FannyCiOptions).quarantine, {'flaky_sync', 'slow_job'});
+    });
+
     test('accepts repair flags with --report-dir', () {
       final parsed = parseFannyCiArgs([
         '--vm-service-uri=http://127.0.0.1:1/',

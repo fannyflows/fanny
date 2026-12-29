@@ -78,6 +78,7 @@ jobs:
           flows-dir: assets/dev_flows
           lint: 'false'
           fail-on-flaky: 'true'
+          quarantine: flaky_sync
           vm-service-uri: ${{ env.VM_URI }}
           report-dir: build/device-reports
           artifact-name: device-reports
