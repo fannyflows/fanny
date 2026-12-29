@@ -58,6 +58,19 @@ app does once:
 
 ## Flows
 
+The Field desk catalogs under `assets/dev_flows/` are copied from the
+tagged [fannyflows/demo-flows](https://github.com/fannyflows/demo-flows)
+release pinned in [`demo_flows.lock`](demo_flows.lock). Edit flows in that
+repository, cut a release, bump the lock (`version`, `commit`,
+`archive_url`, `archive_sha256`), then from the repo root run:
+
+```bash
+dart run tool/sync_demo_flows.dart
+```
+
+CI runs `dart run tool/sync_demo_flows.dart --check` so the committed copy
+cannot drift from the pin. Do not edit the pinned JSON here directly.
+
 | Id | Domain | What it shows |
 | --- | --- | --- |
 | `smoke` | general | shortest run: reset, sign in, read a counter (the host catalog overrides this id) |

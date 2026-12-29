@@ -45,6 +45,8 @@ jobs:
           "$RUNNER_TEMP/jsonschema/bin/python" tool/validate_flows.py
       - name: Check the prompt mirror is in sync
         run: dart run tool/sync_flow_prompt.dart --check
+      - name: Check demo flows match the pinned demo-flows release
+        run: dart run tool/sync_demo_flows.dart --check
       - name: Check every file names the published version
         run: dart run tool/release.dart --check
       - name: Reject empty Unreleased changelog sections
