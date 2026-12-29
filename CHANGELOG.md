@@ -4,15 +4,12 @@
 
 - Project is now presented as Fanny Flows; the package name stays `fanny`.
 - Website now presents the project as Fanny Flows; the package still installs as `fanny`.
+- `fanny_mcp` no longer depends on fanny, so it installs as a plain Dart
+  package.
 
 ### Added
 
 - Site page at `/web/` for Fanny Web (SEO, overview, and links to the live demo).
-
-### Changed
-
-- `fanny_mcp` no longer depends on fanny, so it installs as a plain Dart
-  package.
 
 ### Fixed
 
