@@ -14,6 +14,7 @@ void main() {
     UiFlowConfig.demoLoop = false;
     UiFlowConfig.demoNarration.value = null;
     UiFlowConfig.showGhostFinger.value = true;
+    UiFlowLauncher.demoBatchRunning.value = false;
   });
 
   tearDown(() {
@@ -23,6 +24,7 @@ void main() {
     UiFlowConfig.demoLoop = false;
     UiFlowConfig.demoNarration.value = null;
     UiFlowConfig.showGhostFinger.value = true;
+    UiFlowLauncher.demoBatchRunning.value = false;
   });
 
   group('Demo pacing config', () {
@@ -103,12 +105,7 @@ void main() {
           name: 'Paused then Demo',
           layer: FlowLayer.ui,
           steps: [
-            FlowStep(
-              id: 'hold',
-              name: 'Hold',
-              action: 'test.hold',
-              params: {},
-            ),
+            FlowStep(id: 'hold', name: 'Hold', action: 'test.hold', params: {}),
           ],
         ),
       );
@@ -136,26 +133,15 @@ void main() {
     test('Demo applies a step ceiling when stepTimeout is unset', () {
       UiFlowConfig.stepTimeout = null;
       UiFlowConfig.pace.value = UiFlowPace.demo;
-      const step = FlowStep(
-        id: 'a',
-        name: 'A',
-        action: 'test.ok',
-        params: {},
-      );
-      expect(
-        FlowRunnerCubit.deadlineFor(step),
-        UiFlowConfig.demoStepTimeout,
-      );
+      const step = FlowStep(id: 'a', name: 'A', action: 'test.ok', params: {});
+      expect(FlowRunnerCubit.deadlineFor(step), UiFlowConfig.demoStepTimeout);
 
       UiFlowConfig.pace.value = UiFlowPace.follow;
       expect(FlowRunnerCubit.deadlineFor(step), isNull);
 
       UiFlowConfig.stepTimeout = const Duration(seconds: 12);
       UiFlowConfig.pace.value = UiFlowPace.demo;
-      expect(
-        FlowRunnerCubit.deadlineFor(step),
-        const Duration(seconds: 12),
-      );
+      expect(FlowRunnerCubit.deadlineFor(step), const Duration(seconds: 12));
       UiFlowConfig.stepTimeout = null;
     });
 
@@ -171,18 +157,8 @@ void main() {
         id: 'hang',
         name: 'Hang',
         steps: [
-          FlowStep(
-            id: 'stuck',
-            name: 'Stuck',
-            action: 'test.hang',
-            params: {},
-          ),
-          FlowStep(
-            id: 'after',
-            name: 'After',
-            action: 'test.ok',
-            params: {},
-          ),
+          FlowStep(id: 'stuck', name: 'Stuck', action: 'test.hang', params: {}),
+          FlowStep(id: 'after', name: 'After', action: 'test.ok', params: {}),
         ],
       );
       FlowHandlerRegistry.instance.register(
@@ -240,12 +216,7 @@ void main() {
       );
       expect(
         StepPresentation.demoNarration(
-          const FlowStep(
-            id: 'c',
-            name: '  ',
-            action: 'ui.tap',
-            params: {},
-          ),
+          const FlowStep(id: 'c', name: '  ', action: 'ui.tap', params: {}),
         ),
         'ui.tap',
       );
@@ -260,11 +231,7 @@ void main() {
         params: {},
       );
       expect(
-        StepPresentation.liveCaption(
-          step: step,
-          stepIndex: 0,
-          stepTotal: 1,
-        ),
+        StepPresentation.liveCaption(step: step, stepIndex: 0, stepTotal: 1),
         'Step 1/1 · Open board',
       );
     });
@@ -282,12 +249,7 @@ void main() {
           action: 'test.boom',
           params: {},
         ),
-        FlowStep(
-          id: 'after',
-          name: 'After',
-          action: 'test.ok',
-          params: {},
-        ),
+        FlowStep(id: 'after', name: 'After', action: 'test.ok', params: {}),
       ],
     );
 
@@ -358,14 +320,7 @@ void main() {
       const loopFlow = FlowDefinition(
         id: 'loop',
         name: 'Loop',
-        steps: [
-          FlowStep(
-            id: 'ok',
-            name: 'Ok',
-            action: 'test.ok',
-            params: {},
-          ),
-        ],
+        steps: [FlowStep(id: 'ok', name: 'Ok', action: 'test.ok', params: {})],
       );
 
       cubit = FlowRunnerCubit();
@@ -391,12 +346,7 @@ void main() {
         id: 'fail_loop',
         name: 'Fail loop',
         steps: [
-          FlowStep(
-            id: 'boom',
-            name: 'Boom',
-            action: 'test.boom',
-            params: {},
-          ),
+          FlowStep(id: 'boom', name: 'Boom', action: 'test.boom', params: {}),
         ],
       );
 
@@ -638,12 +588,7 @@ void main() {
         name: 'Escape me',
         layer: FlowLayer.ui,
         steps: [
-          FlowStep(
-            id: 'hold',
-            name: 'Hold',
-            action: 'test.hold',
-            params: {},
-          ),
+          FlowStep(id: 'hold', name: 'Hold', action: 'test.hold', params: {}),
         ],
       );
 
@@ -681,6 +626,205 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
       expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+    });
+
+    testWidgets(
+      'Demo batch keeps HUD chrome hidden between flows and after stop',
+      (tester) async {
+        final holds = <Completer<Map<String, dynamic>>>[];
+        FlowHandlerRegistry.instance.register('test.hold', (_) {
+          final hold = Completer<Map<String, dynamic>>();
+          holds.add(hold);
+          return hold.future;
+        });
+        addTearDown(() {
+          for (final hold in holds) {
+            if (!hold.isCompleted) {
+              hold.complete(const <String, dynamic>{});
+            }
+          }
+        });
+
+        const flowA = FlowDefinition(
+          id: 'batch_a',
+          name: 'Batch A',
+          layer: FlowLayer.ui,
+          steps: [
+            FlowStep(
+              id: 'hold_a',
+              name: 'Hold A',
+              caption: 'First flow',
+              action: 'test.hold',
+              params: {},
+            ),
+          ],
+        );
+        const flowB = FlowDefinition(
+          id: 'batch_b',
+          name: 'Batch B',
+          layer: FlowLayer.ui,
+          steps: [
+            FlowStep(
+              id: 'hold_b',
+              name: 'Hold B',
+              caption: 'Second flow',
+              action: 'test.hold',
+              params: {},
+            ),
+          ],
+        );
+
+        UiFlowConfig.pace.value = UiFlowPace.demo;
+        UiFlowLauncher.demoBatchRunning.value = true;
+        final cubit = FlowRunnerCubit();
+        addTearDown(cubit.close);
+        var stopCalls = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Overlay(
+                initialEntries: [
+                  OverlayEntry(
+                    builder: (_) => UiFlowHud(
+                      cubit: cubit,
+                      flow: flowA,
+                      batchIndex: 0,
+                      batchTotal: 2,
+                      batchPassed: 0,
+                      onStop: () {
+                        stopCalls++;
+                        cubit.stop();
+                      },
+                      onClose: () {},
+                      onOpenFannyFlow: () {},
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        unawaited(cubit.runFlow(flowA));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+
+        expect(cubit.state, isA<FlowRunnerStateRunning>());
+        expect(find.byKey(UiFlowHud.toolsMenuKey), findsNothing);
+        expect(find.byKey(UiFlowHud.demoStopStripKey), findsOneWidget);
+
+        holds.first.complete(const <String, dynamic>{});
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+
+        // Gap between flows: cubit finished, Demo batch still active.
+        expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+        expect(find.byKey(UiFlowHud.toolsMenuKey), findsNothing);
+        expect(find.byKey(UiFlowHud.demoStopStripKey), findsOneWidget);
+        expect(find.text('First flow'), findsNothing);
+
+        // Extra frames in the gap must not flash the HUD chrome.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byKey(UiFlowHud.toolsMenuKey), findsNothing);
+        expect(find.byKey(UiFlowHud.demoStopStripKey), findsOneWidget);
+
+        unawaited(cubit.runFlow(flowB));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+
+        expect(cubit.state, isA<FlowRunnerStateRunning>());
+        expect(find.byKey(UiFlowHud.toolsMenuKey), findsNothing);
+        expect(find.text('Second flow'), findsOneWidget);
+
+        holds.last.complete(const <String, dynamic>{});
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+
+        expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+        expect(find.byKey(UiFlowHud.toolsMenuKey), findsNothing);
+
+        // Whole Demo batch ends → chrome returns.
+        UiFlowLauncher.demoBatchRunning.value = false;
+        await tester.pump();
+        expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
+        expect(find.byKey(UiFlowHud.demoStopStripKey), findsNothing);
+        expect(stopCalls, 0);
+      },
+    );
+
+    testWidgets('Demo batch Escape stop works in the gap between flows', (
+      tester,
+    ) async {
+      final hold = Completer<Map<String, dynamic>>();
+      FlowHandlerRegistry.instance.register('test.hold', (_) => hold.future);
+      addTearDown(() {
+        if (!hold.isCompleted) {
+          hold.complete(const <String, dynamic>{});
+        }
+      });
+
+      const flow = FlowDefinition(
+        id: 'gap_stop',
+        name: 'Gap stop',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(id: 'hold', name: 'Hold', action: 'test.hold', params: {}),
+        ],
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      UiFlowLauncher.demoBatchRunning.value = true;
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      var stopped = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => UiFlowHud(
+                    cubit: cubit,
+                    flow: flow,
+                    batchIndex: 0,
+                    batchTotal: 2,
+                    onStop: () {
+                      stopped = true;
+                      cubit.stop();
+                    },
+                    onClose: () {},
+                    onOpenFannyFlow: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      unawaited(cubit.runFlow(flow));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      hold.complete(const <String, dynamic>{});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+      expect(find.byKey(UiFlowHud.demoStopStripKey), findsOneWidget);
+      expect(find.byKey(UiFlowHud.toolsMenuKey), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(stopped, isTrue);
+
+      UiFlowLauncher.demoBatchRunning.value = false;
+      await tester.pump();
+      expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
+      expect(find.byKey(UiFlowHud.demoStopStripKey), findsNothing);
     });
   });
 }
