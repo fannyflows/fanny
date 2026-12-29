@@ -1,6 +1,6 @@
 name: fanny_mcp
 description: "MCP server for Fanny Flows: AI explores live Flutter apps and writes JSON flows that replay with no model or cost."
-version: 0.1.2
+version: 0.1.3
 homepage: https://fannyflows.dev
 documentation: https://fannyflows.dev/docs/
 repository: https://github.com/fannyflows/fanny/tree/main/packages/fanny_mcp
@@ -10,6 +10,7 @@ topics:
   - flutter
   - testing
   - ai
+  - test-automation
 
 environment:
   sdk: ">=3.8.0 <4.0.0"
