@@ -1,5 +1,9 @@
 ## Unreleased
 
+### Added
+
+- Site page at `/web/` for Fanny Web (SEO, overview, and links to the live demo).
+
 ### Fixed
 
 - Fanny Web live demo: HUD shows a Finished summary, keeps intro text clear
