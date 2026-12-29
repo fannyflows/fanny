@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://github.com/fannyflows/fanny">
-    <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/fanny-banner.jpg?v=1.10.0" alt="Fanny" />
+    <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/fanny-banner.jpg?v=1.10.1" alt="Fanny" />
   </a>
 </p>
 
@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/fanny_demo.gif?v=1.10.0" alt="Fanny demo" width="360" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/fanny_demo.gif?v=1.10.1" alt="Fanny demo" width="360" />
 </p>
 
 <p align="center">
@@ -54,7 +54,7 @@ Three steps. Full detail (keys, assets, production gating) is in
 
 ```yaml
 dependencies:
-  fanny: ^1.10.0
+  fanny: ^1.10.1
 ```
 
 **2. Add the runner**
@@ -117,7 +117,7 @@ A flow is plain JSON. The HUD runs it against the **live** app — taps, text,
 dialogs, waits — with no driver process and no second project.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/flow-catalog.png?v=1.10.0" alt="Fanny flow catalog" width="280" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/images/flow-catalog.png?v=1.10.1" alt="Fanny flow catalog" width="280" />
 </p>
 
 When a step fails you get

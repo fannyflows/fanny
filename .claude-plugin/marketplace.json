@@ -10,7 +10,7 @@
       "name": "fanny",
       "source": "./claude-code-plugin",
       "description": "Skills that wire Fanny, write flows, teach host hooks, and port an existing suite.",
-      "version": "1.10.0",
+      "version": "1.10.1",
       "author": {
         "name": "Juan SOLO"
       },
