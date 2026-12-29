@@ -44,6 +44,10 @@ def file_catalogs():
         # Schema sources; conformance wrappers are handled separately.
         if path.startswith(("spec/schema/", "schema/", "spec/conformance/")):
             continue
+        # Vendored demo catalogs served on the website (not this repo's
+        # executable catalogs). index.json is a manifest, not a flow catalog.
+        if path.startswith("website/public/flows/"):
+            continue
         try:
             value = json.loads((ROOT / path).read_text(encoding="utf-8"))
         except json.JSONDecodeError:
