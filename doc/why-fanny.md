@@ -54,4 +54,5 @@ today, from the screen in front of you, and need it to still work next month.
 
 All three are worth having. Fanny is the one whose upkeep is a JSON edit
 rather than a Dart change, which is why ours is the suite still being run. The
-package is named after Fanny, our team's QA engineer.
+product is **Fanny Flows**; the Dart package on pub.dev stays `fanny`. Both
+are named after Fanny, our team's QA lead.

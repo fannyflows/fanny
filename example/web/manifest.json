@@ -1,11 +1,11 @@
 {
-    "name": "Fanny — Live demo",
-    "short_name": "Fanny",
+    "name": "Fanny Flows — Live demo",
+    "short_name": "Fanny Flows",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Live Fanny demo — JSON UI flows inside Flutter.",
+    "description": "Live Fanny Flows demo — JSON UI flows inside Flutter.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

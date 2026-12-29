@@ -1,5 +1,9 @@
 ## Unreleased
 
+### Changed
+
+- Project is now presented as Fanny Flows; the package name stays `fanny`.
+
 ### Added
 
 - Site page at `/web/` for Fanny Web (SEO, overview, and links to the live demo).
