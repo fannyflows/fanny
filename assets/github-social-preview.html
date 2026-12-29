@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}
+body{width:1280px;height:640px;overflow:hidden;font-family:Inter,"DejaVu Sans",Arial,sans-serif;color:#e8eef6;
+background:radial-gradient(900px 500px at 85% -10%,rgba(45,212,191,.28),transparent 60%),radial-gradient(700px 400px at -10% 110%,rgba(15,118,110,.30),transparent 60%),#0b0f14;}
+.wrap{display:flex;height:100%;padding:64px 64px;gap:44px;align-items:center}
+.left{flex:1}
+.brand{display:flex;align-items:center;gap:18px;margin-bottom:34px}
+.logo{width:72px;height:72px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 30px rgba(45,212,191,.25)}
+.logo img{width:60px;height:60px}
+.name{font-size:44px;font-weight:800;letter-spacing:-1px}
+h1{font-size:50px;line-height:1.08;font-weight:800;letter-spacing:-1.5px;margin-bottom:22px}
+h1 span{color:#2dd4bf}
+.sub{font-size:25px;line-height:1.4;color:#94a3b8;margin-bottom:34px}
+.pills{display:flex;gap:12px}
+.pill{font-size:19px;font-weight:600;padding:9px 18px;border-radius:999px;border:1px solid rgba(45,212,191,.45);color:#5eead4;background:rgba(45,212,191,.08)}
+.right{flex:1}
+.code{background:#111827;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:26px 28px;font-family:"DejaVu Sans Mono",monospace;font-size:17px;line-height:1.65;white-space:nowrap;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.dots{display:flex;gap:8px;margin-bottom:16px}.dots i{width:12px;height:12px;border-radius:50%;background:#334155;display:block}
+.k{color:#7dd3fc}.s{color:#5eead4}.p{color:#64748b}
+.foot{margin-top:18px;font-size:18px;color:#94a3b8;font-family:"DejaVu Sans Mono",monospace;text-align:right}
+</style></head><body><div class="wrap">
+<div class="left">
+<div class="brand"><div class="logo"><img src="mark.png"></div><div class="name">Fanny Flows</div></div>
+<h1>Flutter test automation.<br><span>AI writes it. JSON replays it.</span></h1>
+<div class="sub">Deterministic runs. No model, no API keys,<br>no per-step cost.</div>
+<div class="pills"><div class="pill">Open source</div><div class="pill">Free</div><div class="pill">Fast</div></div>
+</div>
+<div class="right"><div class="code"><div class="dots"><i></i><i></i><i></i></div>
+<span class="p">{</span> <span class="k">"id"</span>: <span class="s">"sign_in"</span>, <span class="k">"layer"</span>: <span class="s">"ui"</span>,<br>
+&nbsp;&nbsp;<span class="k">"steps"</span>: <span class="p">[</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="p">{</span> <span class="k">"action"</span>: <span class="s">"ui.tap"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"params"</span>: <span class="p">{</span> <span class="k">"text"</span>: <span class="s">"Sign in"</span> <span class="p">}</span> <span class="p">}</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="p">{</span> <span class="k">"action"</span>: <span class="s">"ui.waitFor"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"params"</span>: <span class="p">{</span> <span class="k">"text"</span>: <span class="s">"Inbox"</span> <span class="p">}</span> <span class="p">}</span><br>
+&nbsp;&nbsp;<span class="p">]</span><br><span class="p">}</span>
+</div><div class="foot">fannyflows.dev</div></div>
+</div></body></html>
