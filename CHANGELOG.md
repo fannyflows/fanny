@@ -6,6 +6,9 @@
 
 ### Changed
 
+- Fanny Web live demo: Field desk matches the Flutter demo look and
+  navigation (amber theme, Roboto, icons, bottom bar/rail); All flows
+  opens the runner.
 - Fanny Web live demo: Field desk fills the viewport (no page intro);
   SEO stays in `<head>` plus a `<noscript>` description.
 - Example Field desk flows are pinned to fannyflows/demo-flows `v1.0.0`;
