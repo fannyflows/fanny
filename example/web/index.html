@@ -31,34 +31,8 @@
 
   <title>Fanny — Live demo</title>
   <link rel="manifest" href="manifest.json">
-  <style>
-    .fanny-demo-switch {
-      position: fixed;
-      z-index: 100000;
-      left: 12px;
-      bottom: 12px;
-      max-width: calc(100vw - 24px);
-      padding: 8px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(11, 15, 20, 0.88);
-      color: #e8eef6;
-      font: 600 12px/1.3 system-ui, sans-serif;
-      text-decoration: none;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      backdrop-filter: blur(8px);
-    }
-    .fanny-demo-switch:hover,
-    .fanny-demo-switch:focus-visible {
-      border-color: rgba(45, 212, 191, 0.55);
-      outline: none;
-    }
-  </style>
 </head>
 <body>
-  <a class="fanny-demo-switch" href="/demo/web/">
-    Looking for Fanny Web? Open the TypeScript (non-Flutter) demo
-  </a>
   <!-- Drop any leftover Flutter PWA worker/cache from older deploys so
        Mobile Safari picks up a fresh main.dart.js after each Pages push. -->
   <script>
