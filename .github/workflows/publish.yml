@@ -31,9 +31,94 @@ jobs:
           fi
           echo "Publishing fanny $declared."
 
+  # Same gates as ci.yml before a version tag can publish: analyze/test,
+  # Fast catalog, Demo+Follow pace shards, and a Chrome device shard.
+  prepublish-fanny:
+    if: ${{ startsWith(github.ref_name, 'v') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+      - name: Run package tests
+        run: flutter test --exclude-tags screenshots
+      - name: Install example dependencies
+        working-directory: example
+        run: flutter pub get
+      - name: Fast catalog gate
+        uses: ./ci-action
+        with:
+          mode: gate
+          working-directory: example
+          flows-dir: assets/dev_flows
+          served-dirs: remote_flows
+          gate-test: test/flow_gate_test.dart
+          quarantine: flaky_sync
+          fail-on-flaky: 'true'
+          report-dir: build/fanny-reports
+          artifact-name: publish-gate-reports
+      - name: Demo pace shard
+        working-directory: example
+        env:
+          FANNY_PACE: demo
+          FANNY_GATE_SHARD: 1/1
+          FANNY_GATE_QUARANTINE: flaky_sync
+          FANNY_GATE_FAIL_ON_FLAKY: '1'
+        run: flutter test test/pace_catalog_gate_test.dart
+      - name: Follow pace shard
+        working-directory: example
+        env:
+          FANNY_PACE: follow
+          FANNY_GATE_SHARD: 1/1
+          FANNY_GATE_QUARANTINE: flaky_sync
+          FANNY_GATE_FAIL_ON_FLAKY: '1'
+        run: flutter test test/pace_catalog_gate_test.dart
+      - name: Make sure there is a display
+        run: command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
+      - name: Start the demo in Chrome
+        working-directory: example
+        run: |
+          set -euo pipefail
+          CHROME_EXECUTABLE=$(command -v google-chrome || command -v chromium)
+          export CHROME_EXECUTABLE
+          nohup xvfb-run -a flutter run -d chrome --web-port=7357 \
+            > /tmp/flutter-run.log 2>&1 &
+          for i in $(seq 1 120); do
+            if grep -q 'Dart VM Service on' /tmp/flutter-run.log; then break; fi
+            sleep 2
+          done
+          uri=$(grep -m1 'Dart VM Service on' /tmp/flutter-run.log \
+            | grep -o 'http://127.0.0.1:[0-9]*/[^ ]*' || true)
+          if [ -z "$uri" ]; then
+            echo "::error::the app never reported a VM Service URI"
+            cat /tmp/flutter-run.log
+            exit 1
+          fi
+          echo "VM_URI=$uri" >> "$GITHUB_ENV"
+      - name: Chrome Run All
+        uses: ./ci-action
+        with:
+          mode: device
+          working-directory: example
+          flows-dir: assets/dev_flows
+          lint: 'false'
+          fail-on-flaky: 'true'
+          quarantine: flaky_sync
+          timeout: '180'
+          vm-service-uri: ${{ env.VM_URI }}
+          report-dir: build/publish-browser-reports
+          artifact-name: publish-browser-reports
+
   publish-fanny:
     if: ${{ startsWith(github.ref_name, 'v') }}
-    needs: verify-fanny
+    needs: [verify-fanny, prepublish-fanny]
     permissions:
       id-token: write
     uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1

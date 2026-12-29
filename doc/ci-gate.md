@@ -294,11 +294,11 @@ FAIL find_job (8 steps, 25s) — error
 17/18 passed, failed: find_job
 ```
 
-[`.github/workflows/device.yml`](../.github/workflows/device.yml) runs it
-nightly on a runner: `xvfb-run flutter run -d chrome` in the background, grep
-the URI out of the log, run `fanny_ci`, upload the reports. It is a separate
-workflow on purpose — two minutes in a browser, with a real API behind it, is
-not something a one-line pull request should wait on.
+[`.github/workflows/device.yml`](../.github/workflows/device.yml) still runs
+the full browser suite nightly. Pull requests also run a Chrome shard of the
+same path in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), plus
+Demo and Follow pace catalog gates (`example/test/pace_catalog_gate_test.dart`)
+so lead-in / dwell races are not only caught under Fast.
 
 `ext.fanny.*` answers on web **only under `flutter run`**, where the debug
 compiler keeps the handlers; a compiled web build served as files has nothing

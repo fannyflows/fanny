@@ -1,5 +1,16 @@
 ## Unreleased
 
+### Fixed
+
+- `ui.waitUntilGone` waits a short grace period before treating a missing
+  match as already gone, so a step that races ahead of a new route's loader
+  does not succeed on the first empty poll.
+- Navigator idle waits after leave/reset use a timed frame poll instead of a
+  bare `endOfFrame`, so a stalled frame callback cannot hang Demo / Follow
+  launch on web.
+- `fanny_ci` imports only the pure-Dart selector-repair helpers, so
+  `dart run fanny:fanny_ci` compiles without pulling the Flutter UI barrel.
+
 ## 1.10.0
 
 ### Added
