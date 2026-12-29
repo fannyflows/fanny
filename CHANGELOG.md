@@ -9,6 +9,8 @@
 - Fanny Web live demo: HUD shows a Finished summary, keeps intro text clear
   on narrow screens, and ships search metadata (title, description,
   canonical, Open Graph / Twitter).
+- Fanny Web live demo: Demo / Follow / Fast run paces (Flutter
+  `UiFlowPace`), step captions, and a HUD pace selector.
 
 ## 1.10.1
 
