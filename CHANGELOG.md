@@ -2,7 +2,7 @@
 
 ### Changed
 
-- Fanny Web live demo is now Field desk, matching the Flutter demo (dark mode, Follow pace, 22 flows).
+- Fanny Web live demo is now Field desk, matching the Flutter demo (dark mode, Follow pace, same 22 flow catalogs).
 - Fanny Web live demo: HUD menu opens upward and the bar stays visible in iPhone Safari.
 - Fanny Web live demo: HUD now matches the Flutter one (compact bottom bar, Material icons).
 - README points to fannyflows.dev docs and demos, and uses one clear
