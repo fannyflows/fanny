@@ -1,5 +1,9 @@
 ## Unreleased
 
+### Added
+
+- Site page at `/web/` for Fanny Web (SEO, overview, and links to the live demo).
+
 ### Fixed
 
 - `ui.waitUntilGone` waits a short grace period before treating a missing
