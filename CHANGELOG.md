@@ -6,6 +6,9 @@
 
 ### Changed
 
+- Fanny Web live demo: runner matches Flutter (All flows / Automations),
+  Host catalog loads published flows with local fallback, and
+  `ui.screenshot` works so `guided_tour` passes.
 - Fanny Web live demo: Field desk matches the Flutter demo look and
   navigation (amber theme, Roboto, icons, bottom bar/rail); All flows
   opens the runner.
