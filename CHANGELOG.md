@@ -2,6 +2,10 @@
 
 ### Fixed
 
+- Landing device mockup no longer stacks the demo GIF and the
+  reduced-motion still; only one image shows at a time. Hero JSON
+  no longer forces horizontal page scroll on narrow viewports.
+
 - Finder and other `timeoutSeconds` values keep fractional seconds
   (for example `0.2`) instead of truncating them to whole seconds.
 
