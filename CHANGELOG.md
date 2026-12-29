@@ -1,5 +1,9 @@
 ## Unreleased
 
+### Fixed
+
+- Fanny Web live demo updated: HUD works on iOS Safari.
+
 ## 1.10.0
 
 ### Added
