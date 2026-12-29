@@ -1,5 +1,9 @@
 ## Unreleased
 
+### Added
+
+- Shared demo flows served at https://fannyflows.dev/flows/field-desk/v1/ (from demo-flows v1.0.0).
+
 ### Changed
 
 - Fanny Web live demo is now Field desk, matching the Flutter demo (dark mode, Follow pace, same 22 flow catalogs).
