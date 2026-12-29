@@ -10,6 +10,8 @@
   launch on web.
 - `fanny_ci` imports only the pure-Dart selector-repair helpers, so
   `dart run fanny:fanny_ci` compiles without pulling the Flutter UI barrel.
+- `fanny_ci --quarantine` runs listed flows but does not fail the build
+  when they fail or pass only after retry, matching the widget-test gate.
 - Fanny Web live demo updated: HUD works on iOS Safari.
 
 ## 1.10.0

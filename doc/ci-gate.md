@@ -263,7 +263,9 @@ after retry. `--watch` re-runs the selection after the flow directory
 for edits to settle, and stops on Ctrl-C. The running app has to see the
 saved catalog. Pass `--fail-on-flaky` (or
 `FANNY_GATE_FAIL_ON_FLAKY=1` in the widget-test gate) to fail when any step
-passed only after retry. When a failed step includes a `selectorRepair`
+passed only after retry. `--quarantine=id,id` still runs those flows and
+writes their reports, but their failures and retries do not fail the build
+(the example quarantines `flaky_sync`, which is meant to retry). When a failed step includes a `selectorRepair`
 suggestion, `--report-dir` also writes `selector-repairs.json` and a unified
 `selector-repairs.patch` (`git apply`); `--repair-patch`, `--apply-repairs`,
 and `--fail-on-repair` control the path, whether to rewrite the flow files,
@@ -365,7 +367,7 @@ steps, and uploads the report directory as a workflow artifact.
 | `plans` | `''` | Plans file (`fanny.plans.json` when empty) |
 | `history` | `''` | JSONL history path (`mode: device`) |
 | `shard` | `''` | 1-based round-robin shard `i/n` |
-| `quarantine` | `''` | Comma-separated non-blocking flow ids (`mode: gate`) |
+| `quarantine` | `''` | Comma-separated non-blocking flow ids |
 | `fail-on-flaky` | `'false'` | Fail when any step passes only after retry |
 | `fail-on-repair` | `'false'` | Fail when a failed step suggested a selector repair |
 | `apply-repairs` | `'false'` | Write repaired finders into flow JSON files |

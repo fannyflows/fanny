@@ -63,7 +63,7 @@ inputs:
     required: false
     default: ''
   quarantine:
-    description: Comma-separated flow ids that run and report without failing the build (mode=gate).
+    description: Comma-separated flow ids that run and report without failing the build.
     required: false
     default: ''
   fail-on-flaky:
@@ -258,6 +258,7 @@ runs:
         FAIL_ON_FLAKY: ${{ inputs.fail-on-flaky }}
         FAIL_ON_REPAIR: ${{ inputs.fail-on-repair }}
         APPLY_REPAIRS: ${{ inputs.apply-repairs }}
+        QUARANTINE: ${{ inputs.quarantine }}
         FLOWS_DIR: ${{ steps.config.outputs.flows-dir }}
       run: |
         set -euo pipefail
@@ -302,6 +303,9 @@ runs:
         fi
         if [ "$APPLY_REPAIRS" = "true" ]; then
           args+=(--apply-repairs)
+        fi
+        if [ -n "$QUARANTINE" ]; then
+          args+=(--quarantine "$QUARANTINE")
         fi
         dart run fanny:fanny_ci "${args[@]}"
 
