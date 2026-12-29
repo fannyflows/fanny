@@ -4,6 +4,8 @@
 
 - Project is now presented as Fanny Flows; the package name stays `fanny`.
 - Website now presents the project as Fanny Flows; the package still installs as `fanny`.
+- Website clarifies Fanny Flows for Flutter versus Fanny Web, including
+  Flutter Web.
 - `fanny_mcp` no longer depends on fanny, so it installs as a plain Dart
   package.
 
