@@ -2,6 +2,8 @@
 
 ### Fixed
 
+- Demo mode: the HUD no longer flashes between flows.
+
 - Landing device mockup no longer stacks the demo GIF and the
   reduced-motion still; only one image shows at a time. Hero JSON
   no longer forces horizontal page scroll on narrow viewports.

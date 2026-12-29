@@ -82,6 +82,14 @@ class UiFlowLauncher {
   /// come".
   static bool get isBatchActive => _isBatchActive;
 
+  /// True for a Demo-pace multi-flow batch, including the gap between flows.
+  ///
+  /// The HUD listens to this so chrome stays hidden for the whole Demo
+  /// session, not only while each flow's cubit is [FlowRunnerStateRunning].
+  /// Cleared when the batch HUD is torn down ([dispose]), not when the last
+  /// flow completes, so the chrome does not flash on the way out.
+  static final ValueNotifier<bool> demoBatchRunning = ValueNotifier(false);
+
   /// The flows the batch under way — or the last one — was started with, in
   /// the order it runs them.
   ///
@@ -293,6 +301,10 @@ class UiFlowLauncher {
     _batchStopRequested = false;
     _clearBatch();
     _isBatchActive = true;
+    // Demo chrome stays suppressed for the whole batch, including gaps.
+    if (UiFlowConfig.isDemo) {
+      demoBatchRunning.value = true;
+    }
     _batchFlows = List.unmodifiable(flows);
     FlowRunArchive.clear();
     FannyNamedScreenshots.beginSession(retainAcrossFlows: true);
@@ -402,6 +414,9 @@ class UiFlowLauncher {
         batchStates,
         elapsed: watch.elapsed,
       );
+    } else {
+      // No HUD left to protect from a chrome flash.
+      demoBatchRunning.value = false;
     }
   }
 
@@ -1166,6 +1181,7 @@ class UiFlowLauncher {
     _isActive = false;
     _isBatchActive = false;
     _batchStopRequested = false;
+    demoBatchRunning.value = false;
   }
 
   /// Forgets the last batch, so progress never describes the run before this
@@ -1173,6 +1189,7 @@ class UiFlowLauncher {
   /// caller outside the app has read the result.
   static void _clearBatch() {
     _isBatchActive = false;
+    demoBatchRunning.value = false;
     _batchFlows = const [];
     _batchStates.clear();
     _batchWatch = null;
