@@ -10,6 +10,7 @@ void main() {
     FlowHandlerRegistry.instance.clear();
     UiDriver.resume();
     UiDriver.ensureDemoClearsPause();
+    UiDriver.synthesizingPointers = false;
     UiFlowConfig.pace.value = UiFlowPace.fast;
     UiFlowConfig.demoLoop = false;
     UiFlowConfig.demoNarration.value = null;
@@ -20,6 +21,7 @@ void main() {
   tearDown(() {
     FlowHandlerRegistry.instance.clear();
     UiDriver.resume();
+    UiDriver.synthesizingPointers = false;
     UiFlowConfig.pace.value = UiFlowPace.fast;
     UiFlowConfig.demoLoop = false;
     UiFlowConfig.demoNarration.value = null;
@@ -825,6 +827,513 @@ void main() {
       await tester.pump();
       expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
       expect(find.byKey(UiFlowHud.demoStopStripKey), findsNothing);
+    });
+
+    testWidgets('Demo start hint shows once then hides', (tester) async {
+      final hold = Completer<Map<String, dynamic>>();
+      FlowHandlerRegistry.instance.register('test.hold', (_) => hold.future);
+      addTearDown(() {
+        if (!hold.isCompleted) {
+          hold.complete(const <String, dynamic>{});
+        }
+      });
+
+      const flow = FlowDefinition(
+        id: 'hint_me',
+        name: 'Hint me',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(id: 'hold', name: 'Hold', action: 'test.hold', params: {}),
+        ],
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => UiFlowHud(
+                    cubit: cubit,
+                    flow: flow,
+                    onStop: cubit.stop,
+                    onClose: () {},
+                    onOpenFannyFlow: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      unawaited(cubit.runFlow(flow));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(find.byKey(UiFlowHud.demoStartHintKey), findsOneWidget);
+      expect(find.text('Tap the screen to show controls'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+      expect(find.byKey(UiFlowHud.demoStartHintKey), findsNothing);
+
+      hold.complete(const <String, dynamic>{});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+    });
+
+    testWidgets(
+      'Demo stop pill appears on user tap, not driver taps, and passes through',
+      (tester) async {
+        final hold = Completer<Map<String, dynamic>>();
+        FlowHandlerRegistry.instance.register('test.hold', (_) => hold.future);
+        addTearDown(() {
+          if (!hold.isCompleted) {
+            hold.complete(const <String, dynamic>{});
+          }
+        });
+
+        const flow = FlowDefinition(
+          id: 'pill_me',
+          name: 'Pill me',
+          layer: FlowLayer.ui,
+          steps: [
+            FlowStep(id: 'hold', name: 'Hold', action: 'test.hold', params: {}),
+          ],
+        );
+
+        UiFlowConfig.pace.value = UiFlowPace.demo;
+        final cubit = FlowRunnerCubit();
+        addTearDown(cubit.close);
+        var appTapped = false;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Overlay(
+                initialEntries: [
+                  OverlayEntry(
+                    builder: (_) => Center(
+                      child: ElevatedButton(
+                        key: const Key('appUnderDemo'),
+                        onPressed: () => appTapped = true,
+                        child: const Text('App'),
+                      ),
+                    ),
+                  ),
+                  OverlayEntry(
+                    builder: (_) => UiFlowHud(
+                      cubit: cubit,
+                      flow: flow,
+                      onStop: cubit.stop,
+                      onClose: () {},
+                      onOpenFannyFlow: () {},
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        unawaited(cubit.runFlow(flow));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+
+        expect(cubit.state, isA<FlowRunnerStateRunning>());
+        expect(find.byKey(UiFlowHud.demoStopPillKey), findsNothing);
+
+        // Synthetic driver pointer must not reveal the pill.
+        UiDriver.synthesizingPointers = true;
+        await tester.tap(find.byKey(const Key('appUnderDemo')));
+        await tester.pump();
+        UiDriver.synthesizingPointers = false;
+        expect(find.byKey(UiFlowHud.demoStopPillKey), findsNothing);
+        expect(appTapped, isTrue);
+        expect(cubit.state, isA<FlowRunnerStateRunning>());
+        expect(cubit.isStopRequested, isFalse);
+
+        appTapped = false;
+        await tester.tap(find.byKey(const Key('appUnderDemo')));
+        await tester.pump();
+        expect(find.byKey(UiFlowHud.demoStopPillKey), findsOneWidget);
+        expect(find.text('Stop demo'), findsOneWidget);
+        expect(appTapped, isTrue);
+        expect(cubit.state, isA<FlowRunnerStateRunning>());
+        expect(cubit.isStopRequested, isFalse);
+
+        hold.complete(const <String, dynamic>{});
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+      },
+    );
+
+    testWidgets('Demo stop pill auto-hides after a few seconds', (
+      tester,
+    ) async {
+      final hold = Completer<Map<String, dynamic>>();
+      FlowHandlerRegistry.instance.register('test.hold', (_) => hold.future);
+      addTearDown(() {
+        if (!hold.isCompleted) {
+          hold.complete(const <String, dynamic>{});
+        }
+      });
+
+      const flow = FlowDefinition(
+        id: 'pill_hide',
+        name: 'Pill hide',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(id: 'hold', name: 'Hold', action: 'test.hold', params: {}),
+        ],
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => UiFlowHud(
+                    cubit: cubit,
+                    flow: flow,
+                    onStop: cubit.stop,
+                    onClose: () {},
+                    onOpenFannyFlow: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      unawaited(cubit.runFlow(flow));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      await tester.tapAt(const Offset(200, 300));
+      await tester.pump();
+      expect(find.byKey(UiFlowHud.demoStopPillKey), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 3500));
+      await tester.pump();
+      expect(find.byKey(UiFlowHud.demoStopPillKey), findsNothing);
+      expect(cubit.isStopRequested, isFalse);
+
+      hold.complete(const <String, dynamic>{});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+    });
+
+    testWidgets('Tapping Demo stop pill stops a single run', (tester) async {
+      final hold = Completer<Map<String, dynamic>>();
+      FlowHandlerRegistry.instance.register('test.hold', (_) => hold.future);
+      addTearDown(() {
+        if (!hold.isCompleted) {
+          hold.complete(const <String, dynamic>{});
+        }
+      });
+
+      const flow = FlowDefinition(
+        id: 'pill_stop',
+        name: 'Pill stop',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(id: 'hold', name: 'Hold', action: 'test.hold', params: {}),
+        ],
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      var stopped = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => UiFlowHud(
+                    cubit: cubit,
+                    flow: flow,
+                    onStop: () {
+                      stopped = true;
+                      cubit.stop();
+                    },
+                    onClose: () {},
+                    onOpenFannyFlow: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      unawaited(cubit.runFlow(flow));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      await tester.tapAt(const Offset(200, 300));
+      await tester.pump();
+      expect(find.byKey(UiFlowHud.demoStopPillKey), findsOneWidget);
+
+      await tester.tap(find.byKey(UiFlowHud.demoStopPillKey));
+      await tester.pump();
+      expect(stopped, isTrue);
+      expect(cubit.isStopRequested, isTrue);
+
+      hold.complete(const <String, dynamic>{});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+      expect(find.byKey(UiFlowHud.demoStopPillKey), findsNothing);
+      expect(find.byKey(UiFlowHud.demoStartHintKey), findsNothing);
+    });
+
+    testWidgets('Tapping Demo stop pill stops a batch gap', (tester) async {
+      final hold = Completer<Map<String, dynamic>>();
+      FlowHandlerRegistry.instance.register('test.hold', (_) => hold.future);
+      addTearDown(() {
+        if (!hold.isCompleted) {
+          hold.complete(const <String, dynamic>{});
+        }
+      });
+
+      const flow = FlowDefinition(
+        id: 'batch_pill_stop',
+        name: 'Batch pill stop',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(id: 'hold', name: 'Hold', action: 'test.hold', params: {}),
+        ],
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      UiFlowLauncher.demoBatchRunning.value = true;
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      var stopped = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => UiFlowHud(
+                    cubit: cubit,
+                    flow: flow,
+                    batchIndex: 0,
+                    batchTotal: 2,
+                    onStop: () {
+                      stopped = true;
+                      cubit.stop();
+                    },
+                    onClose: () {},
+                    onOpenFannyFlow: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      unawaited(cubit.runFlow(flow));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+      expect(find.byKey(UiFlowHud.demoStartHintKey), findsNothing);
+
+      hold.complete(const <String, dynamic>{});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+      expect(find.byKey(UiFlowHud.demoStopStripKey), findsOneWidget);
+      expect(find.byKey(UiFlowHud.demoStartHintKey), findsNothing);
+
+      await tester.tapAt(const Offset(200, 300));
+      await tester.pump();
+      expect(find.byKey(UiFlowHud.demoStopPillKey), findsOneWidget);
+
+      await tester.tap(find.byKey(UiFlowHud.demoStopPillKey));
+      await tester.pump();
+      expect(stopped, isTrue);
+
+      UiFlowLauncher.demoBatchRunning.value = false;
+      await tester.pump();
+      expect(find.byKey(UiFlowHud.demoStopPillKey), findsNothing);
+      expect(find.byKey(UiFlowHud.toolsMenuKey), findsOneWidget);
+    });
+
+    testWidgets('Android back stops Demo without popping the host route', (
+      tester,
+    ) async {
+      final hold = Completer<Map<String, dynamic>>();
+      FlowHandlerRegistry.instance.register('test.hold', (_) => hold.future);
+      addTearDown(() {
+        if (!hold.isCompleted) {
+          hold.complete(const <String, dynamic>{});
+        }
+      });
+
+      const flow = FlowDefinition(
+        id: 'back_stop',
+        name: 'Back stop',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(id: 'hold', name: 'Hold', action: 'test.hold', params: {}),
+        ],
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+      var stopped = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => UiFlowHud(
+                    cubit: cubit,
+                    flow: flow,
+                    onStop: () {
+                      stopped = true;
+                      cubit.stop();
+                    },
+                    onClose: () {},
+                    onOpenFannyFlow: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      unawaited(cubit.runFlow(flow));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(handled, isTrue);
+      expect(stopped, isTrue);
+      expect(cubit.isStopRequested, isTrue);
+      expect(find.byType(Scaffold), findsOneWidget);
+
+      hold.complete(const <String, dynamic>{});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+    });
+
+    testWidgets('Demo start hint is not reshown between batch flows', (
+      tester,
+    ) async {
+      final holds = <Completer<Map<String, dynamic>>>[];
+      FlowHandlerRegistry.instance.register('test.hold', (_) {
+        final hold = Completer<Map<String, dynamic>>();
+        holds.add(hold);
+        return hold.future;
+      });
+      addTearDown(() {
+        for (final hold in holds) {
+          if (!hold.isCompleted) {
+            hold.complete(const <String, dynamic>{});
+          }
+        }
+      });
+
+      const flowA = FlowDefinition(
+        id: 'hint_batch_a',
+        name: 'Hint batch A',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(
+            id: 'hold_a',
+            name: 'Hold A',
+            action: 'test.hold',
+            params: {},
+          ),
+        ],
+      );
+      const flowB = FlowDefinition(
+        id: 'hint_batch_b',
+        name: 'Hint batch B',
+        layer: FlowLayer.ui,
+        steps: [
+          FlowStep(
+            id: 'hold_b',
+            name: 'Hold B',
+            action: 'test.hold',
+            params: {},
+          ),
+        ],
+      );
+
+      UiFlowConfig.pace.value = UiFlowPace.demo;
+      UiFlowLauncher.demoBatchRunning.value = true;
+      final cubit = FlowRunnerCubit();
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (_) => UiFlowHud(
+                    cubit: cubit,
+                    flow: flowA,
+                    batchIndex: 0,
+                    batchTotal: 2,
+                    onStop: cubit.stop,
+                    onClose: () {},
+                    onOpenFannyFlow: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      unawaited(cubit.runFlow(flowA));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.byKey(UiFlowHud.demoStartHintKey), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+      expect(find.byKey(UiFlowHud.demoStartHintKey), findsNothing);
+
+      holds.first.complete(const <String, dynamic>{});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(cubit.state, isA<FlowRunnerStateFlowCompleted>());
+      expect(find.byKey(UiFlowHud.demoStartHintKey), findsNothing);
+
+      unawaited(cubit.runFlow(flowB));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.byKey(UiFlowHud.demoStartHintKey), findsNothing);
+
+      holds.last.complete(const <String, dynamic>{});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      UiFlowLauncher.demoBatchRunning.value = false;
+      await tester.pump();
     });
   });
 }

@@ -1,5 +1,10 @@
 ## Unreleased
 
+### Added
+
+- Demo mode: tap the screen for a Stop demo pill, or use Android back;
+  a short start hint explains the gesture.
+
 ### Fixed
 
 - Demo mode: the HUD no longer flashes between flows.
