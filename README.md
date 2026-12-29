@@ -1,6 +1,8 @@
+# Fanny Flows
+
 <p align="center">
   <a href="https://github.com/fannyflows/fanny">
-    <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/fanny-banner.jpg?v=1.10.1" alt="Fanny" />
+    <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/fanny-banner.jpg?v=1.10.1" alt="Fanny Flows" />
   </a>
 </p>
 
@@ -9,9 +11,11 @@
 </p>
 
 <p align="center">
-  JSON UI flows that run inside your live Flutter app — for QA, demos and CI.
-  An agent can write them by exploring the app; they replay as plain JSON with
-  no model, no tokens and no per-run cost.
+  The <code>fanny</code> package on
+  <a href="https://pub.dev/packages/fanny">pub.dev</a> — JSON UI flows that
+  run inside your live Flutter app, for QA, demos and CI. An agent can write
+  them by exploring the app; they replay as plain JSON with no model, no
+  tokens and no per-run cost.
 </p>
 
 <p align="center">
@@ -30,7 +34,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/fanny_demo.gif?v=1.10.1" alt="Fanny demo" width="360" />
+  <img src="https://raw.githubusercontent.com/fannyflows/fanny/main/doc/fanny_demo.gif?v=1.10.1" alt="Fanny Flows demo" width="360" />
 </p>
 
 <p align="center">

@@ -1,4 +1,4 @@
-# Fanny example
+# Fanny Flows example
 
 **Field desk** — a small field-service app driven end to end by Fanny.
 Sign in, triage the board, open a job, book a visit, clear the inbox, flip
