@@ -6,6 +6,8 @@
 - Website: Fanny Web as Playwright’s companion (Fanny writes and shows
   your flows inside the app; Playwright runs them in CI), with a
   `runFannyFlow` example and shared demo-flows note on `/web/`.
+- Website: Demo mode as the lead story on `/web/` and the landing;
+  compare page vs interactive demo tools (`/compare/demo-tools/`).
 
 ### Changed
 
