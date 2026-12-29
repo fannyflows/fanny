@@ -57,6 +57,8 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Run package tests
         run: flutter test --exclude-tags screenshots
+      - name: Check demo flows match the pinned demo-flows release
+        run: dart run tool/sync_demo_flows.dart --check
       - name: Install example dependencies
         working-directory: example
         run: flutter pub get
