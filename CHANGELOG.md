@@ -2,6 +2,9 @@
 
 ### Added
 
+- Landing SEO foundation: deterministic-replay positioning, comparison and
+  FAQ, JSON-LD, Open Graph, AI-crawler robots.txt, and `/llms.txt`.
+
 - Publish the Fanny Web live demo at `/demo/web/` on fannyflows.dev (separate
   TypeScript library for non-Flutter web apps; Flutter demo stays at `/demo/`).
 
