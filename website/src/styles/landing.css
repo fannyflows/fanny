@@ -200,21 +200,49 @@ html[data-theme='light'] .lp-theme-btn .icon-sun {
 
 /* --- Hero --- */
 .lp-hero {
-	padding: 3.25rem 0 2.5rem;
+	padding: 2.5rem 0 2.25rem;
 	display: grid;
-	gap: 2.5rem;
-	align-items: center;
+	gap: 1.75rem;
+	align-items: start;
 }
 
 .lp-hero > * {
 	min-width: 0;
 }
 
+.lp-hero__actions .lp-cta-row {
+	margin-top: 0;
+}
+
+.lp-hero__actions .lp-install {
+	margin-top: 1rem;
+}
+
 @media (min-width: 960px) {
 	.lp-hero {
 		grid-template-columns: 1.05fr 0.95fr;
-		gap: 3rem;
-		padding: 4.5rem 0 3rem;
+		grid-template-rows: auto auto;
+		column-gap: 3rem;
+		row-gap: 1.35rem;
+		padding: 4rem 0 3rem;
+		align-items: start;
+	}
+
+	.lp-hero__copy {
+		grid-column: 1;
+		grid-row: 1;
+	}
+
+	.lp-hero__actions {
+		grid-column: 1;
+		grid-row: 2;
+		align-self: start;
+	}
+
+	.lp-hero__product {
+		grid-column: 2;
+		grid-row: 1 / span 2;
+		align-self: center;
 	}
 }
 
@@ -497,13 +525,19 @@ a.lp-btn--ghost:hover {
 }
 
 .lp-device--hero .lp-device__screen img {
-	max-height: 20rem;
+	max-height: 14rem;
 	object-fit: cover;
 	object-position: top center;
 	aspect-ratio: auto;
 }
 
 @media (min-width: 640px) {
+	.lp-device--hero .lp-device__screen img {
+		max-height: 22rem;
+	}
+}
+
+@media (min-width: 960px) {
 	.lp-device--hero .lp-device__screen img {
 		max-height: 28rem;
 	}
