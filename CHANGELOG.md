@@ -9,6 +9,8 @@
   Flutter Web.
 - `fanny_mcp` no longer depends on fanny, so it installs as a plain Dart
   package.
+- README points to fannyflows.dev docs and demos, and uses one clear
+  Fanny Flows description.
 
 ### Added
 
