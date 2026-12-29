@@ -25,8 +25,14 @@ Follow and Fast stay exactly as they are.
 | Subtitle | Lower-third text for the current step |
 
 While Demo is running, the HUD chrome is hidden so the screen is clean for
-recording. Long-press the top safe strip, or press Escape, to stop. When the
-run ends or is stopped, the HUD comes back.
+recording. To stop:
+
+- Tap the screen to reveal **Stop demo**, then tap the pill
+- Android system back
+- Escape
+- Long-press the top safe strip
+
+When the run ends or is stopped, the HUD comes back.
 
 ## Subtitles
 

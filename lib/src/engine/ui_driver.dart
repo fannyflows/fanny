@@ -240,6 +240,11 @@ class UiDriver {
     false,
   );
 
+  /// True while Fanny is dispatching a synthetic pointer into the tree.
+  ///
+  /// Demo stop controls use this so driver taps do not reveal the Stop pill.
+  static bool synthesizingPointers = false;
+
   /// Optional direct tap for design-system buttons. Return null to use a pointer.
   static VoidCallback? Function(Element element)? buttonTapResolver;
 
@@ -4304,9 +4309,8 @@ class UiDriver {
   static Future<void> _pointerTap(Element element) async {
     final position = _unobstructedGlobalPoint(element) ?? _centerOf(element);
     final viewId = _viewIdFor(element.renderObject as RenderBox);
-    final binding = WidgetsBinding.instance;
     final pointer = _nextPointer();
-    binding.handlePointerEvent(
+    _handlePointerEvent(
       PointerDownEvent(
         pointer: pointer,
         position: position,
@@ -4315,7 +4319,7 @@ class UiDriver {
       ),
     );
     await Future<void>.delayed(const Duration(milliseconds: 40));
-    binding.handlePointerEvent(
+    _handlePointerEvent(
       PointerUpEvent(
         pointer: pointer,
         position: position,
@@ -4332,9 +4336,8 @@ class UiDriver {
   }) async {
     final position = _unobstructedGlobalPoint(element) ?? _centerOf(element);
     final viewId = _viewIdFor(element.renderObject as RenderBox);
-    final binding = WidgetsBinding.instance;
     final pointer = _nextPointer();
-    binding.handlePointerEvent(
+    _handlePointerEvent(
       PointerDownEvent(
         pointer: pointer,
         position: position,
@@ -4343,7 +4346,7 @@ class UiDriver {
       ),
     );
     await Future<void>.delayed(hold);
-    binding.handlePointerEvent(
+    _handlePointerEvent(
       PointerUpEvent(
         pointer: pointer,
         position: position,
@@ -4362,9 +4365,8 @@ class UiDriver {
     await _emitGhostPath(kind: ghostKind, start: start, end: end);
     final viewId =
         WidgetsBinding.instance.platformDispatcher.views.first.viewId;
-    final binding = WidgetsBinding.instance;
     final pointer = _nextPointer();
-    binding.handlePointerEvent(
+    _handlePointerEvent(
       PointerDownEvent(
         pointer: pointer,
         position: start,
@@ -4378,7 +4380,7 @@ class UiDriver {
     for (var i = 1; i <= steps; i++) {
       final t = i / steps;
       final next = Offset.lerp(start, end, t)!;
-      binding.handlePointerEvent(
+      _handlePointerEvent(
         PointerMoveEvent(
           pointer: pointer,
           position: next,
@@ -4390,7 +4392,7 @@ class UiDriver {
       previous = next;
       await Future<void>.delayed(const Duration(milliseconds: 16));
     }
-    binding.handlePointerEvent(
+    _handlePointerEvent(
       PointerUpEvent(
         pointer: pointer,
         position: end,
@@ -4644,7 +4646,6 @@ class UiDriver {
     }
 
     final viewId = _viewIdFor(fromBox);
-    final binding = WidgetsBinding.instance;
     final pointer = _nextPointer();
 
     // Expanded Follow HUD sits bottom-right over Done; without this the
@@ -4657,7 +4658,7 @@ class UiDriver {
       end: end,
     );
     try {
-      binding.handlePointerEvent(
+      _handlePointerEvent(
         PointerDownEvent(
           pointer: pointer,
           position: start,
@@ -4673,7 +4674,7 @@ class UiDriver {
       for (var i = 1; i <= steps; i++) {
         _throwIfStopped();
         final next = Offset.lerp(start, end, i / steps)!;
-        binding.handlePointerEvent(
+        _handlePointerEvent(
           PointerMoveEvent(
             pointer: pointer,
             position: next,
@@ -4687,7 +4688,7 @@ class UiDriver {
       }
 
       await Future<void>.delayed(settle);
-      binding.handlePointerEvent(
+      _handlePointerEvent(
         PointerUpEvent(
           pointer: pointer,
           position: end,
@@ -4777,7 +4778,6 @@ class UiDriver {
         _unobstructedGlobalPoint(element) ??
         box.localToGlobal(box.size.center(Offset.zero));
     final viewId = _viewIdFor(box);
-    final binding = WidgetsBinding.instance;
 
     final down = PointerDownEvent(
       pointer: _nextPointer(),
@@ -4785,9 +4785,9 @@ class UiDriver {
       kind: PointerDeviceKind.touch,
       viewId: viewId,
     );
-    binding.handlePointerEvent(down);
+    _handlePointerEvent(down);
     await Future<void>.delayed(const Duration(milliseconds: 40));
-    binding.handlePointerEvent(
+    _handlePointerEvent(
       PointerUpEvent(
         pointer: down.pointer,
         position: position,
@@ -4800,6 +4800,16 @@ class UiDriver {
 
   static int _pointer = 1000;
   static int _nextPointer() => ++_pointer;
+
+  /// Dispatches a pointer event marked as Fanny-synthesized.
+  static void _handlePointerEvent(PointerEvent event) {
+    synthesizingPointers = true;
+    try {
+      WidgetsBinding.instance.handlePointerEvent(event);
+    } finally {
+      synthesizingPointers = false;
+    }
+  }
 
   static int _viewIdFor(RenderBox box) {
     try {
