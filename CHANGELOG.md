@@ -1,5 +1,11 @@
 ## Unreleased
 
+### Fixed
+
+- Fanny Web live demo: HUD shows a Finished summary, keeps intro text clear
+  on narrow screens, and ships search metadata (title, description,
+  canonical, Open Graph / Twitter).
+
 ## 1.10.1
 
 ### Fixed
