@@ -11,6 +11,7 @@
 
 ### Added
 
+- Comparison pages vs Maestro and Appium, and a Flutter end-to-end testing guide.
 - Site page at `/web/` for Fanny Web (SEO, overview, and links to the live demo).
 
 ### Fixed
