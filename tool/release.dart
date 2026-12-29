@@ -93,6 +93,19 @@ final _sites = <VersionSite>[
 const _changelog = 'CHANGELOG.md';
 const _unreleased = '## Unreleased';
 
+/// Text under `## Unreleased` until the next `## ` heading, if any.
+String? _unreleasedBody(String changelog) {
+  final start = changelog.indexOf(_unreleased);
+  if (start < 0) return null;
+  final after = start + _unreleased.length;
+  final next = RegExp(
+    r'^##\s+',
+    multiLine: true,
+  ).firstMatch(changelog.substring(after));
+  final end = next == null ? changelog.length : after + next.start;
+  return changelog.substring(after, end);
+}
+
 String _pubspecVersion() {
   final match = RegExp(
     r'^version:\s*(\S+)',
@@ -190,6 +203,16 @@ void _preflight(String version) {
     problems.add(
       '$_changelog has neither "$_unreleased" nor "## $version". Write the '
       'entries for this release first — this script does not invent them.',
+    );
+  }
+  if (body.contains(_unreleased) &&
+      !RegExp(
+        r'^\s*-\s+\S',
+        multiLine: true,
+      ).hasMatch(_unreleasedBody(body) ?? '')) {
+    problems.add(
+      '$_changelog "$_unreleased" has no bullets. Add release notes or '
+      'remove the empty heading before cutting the release.',
     );
   }
 

@@ -1,5 +1,7 @@
 ## Unreleased
 
+- No longer depends on fanny, so it installs as a plain Dart package.
+
 ## 0.1.1
 
 - Depends on Fanny ^1.8.0.
