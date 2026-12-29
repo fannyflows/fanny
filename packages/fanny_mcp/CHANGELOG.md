@@ -1,3 +1,7 @@
+## 0.1.3
+
+- Adds the `test-automation` topic on pub.dev.
+
 ## 0.1.2
 
 - Pubspec description and documentation URL point at Fanny Flows docs.
