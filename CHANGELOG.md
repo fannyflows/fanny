@@ -9,6 +9,8 @@
 
 ### Changed
 
+- Fanny Web live demo: the “Starting demo…” notice clears once the HUD
+  mounts.
 - Fanny Web live demo: runner matches Flutter (All flows / Automations),
   Host catalog loads published flows with local fallback, and
   `ui.screenshot` works so `guided_tour` passes.
