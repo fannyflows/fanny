@@ -2,6 +2,7 @@
 
 ### Changed
 
+- Fanny Web live demo: HUD now matches the Flutter one (compact bottom bar, Material icons).
 - README points to fannyflows.dev docs and demos, and uses one clear
   Fanny Flows description.
 
