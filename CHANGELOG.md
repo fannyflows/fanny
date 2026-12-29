@@ -6,6 +6,8 @@
 
 ### Changed
 
+- Fanny Web live demo: Field desk fills the viewport (no page intro);
+  SEO stays in `<head>` plus a `<noscript>` description.
 - Example Field desk flows are pinned to fannyflows/demo-flows `v1.0.0`;
   edit them there and bump `example/demo_flows.lock`.
 - Fanny Web live demo is now Field desk, matching the Flutter demo (dark mode, Follow pace, same 22 flow catalogs).
