@@ -11,6 +11,8 @@
 
 ### Changed
 
+- Fanny Web live demo: Field desk bottom bar stays pinned to the bottom
+  edge on iOS 26 Safari.
 - Website: fix primary button contrast, missing spaces around links/code,
   and remove em dashes from marketing copy.
 - Fanny Web live demo: the “Starting demo…” notice clears once the HUD
