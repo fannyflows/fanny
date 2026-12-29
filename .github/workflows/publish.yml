@@ -45,6 +45,12 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
+      # Root `flutter analyze` walks packages/fanny_mcp. Without a pub get
+      # there, missing package URIs fail the job as errors — infos alone
+      # would pass with --no-fatal-infos, matching ci.yml.
+      - name: Install MCP companion dependencies
+        working-directory: packages/fanny_mcp
+        run: dart pub get
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Run package tests
@@ -88,6 +94,7 @@ jobs:
           set -euo pipefail
           CHROME_EXECUTABLE=$(command -v google-chrome || command -v chromium)
           export CHROME_EXECUTABLE
+          echo "chrome: $CHROME_EXECUTABLE"
           nohup xvfb-run -a flutter run -d chrome --web-port=7357 \
             > /tmp/flutter-run.log 2>&1 &
           for i in $(seq 1 120); do
@@ -102,6 +109,7 @@ jobs:
             exit 1
           fi
           echo "VM_URI=$uri" >> "$GITHUB_ENV"
+          echo "the app is up at $uri"
       - name: Chrome Run All
         uses: ./ci-action
         with:
@@ -115,6 +123,13 @@ jobs:
           vm-service-uri: ${{ env.VM_URI }}
           report-dir: build/publish-browser-reports
           artifact-name: publish-browser-reports
+      - name: Keep the flutter run log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: publish-browser-flutter-log
+          path: /tmp/flutter-run.log
+          if-no-files-found: warn
 
   publish-fanny:
     if: ${{ startsWith(github.ref_name, 'v') }}
