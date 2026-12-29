@@ -2,6 +2,9 @@
 
 ### Added
 
+- Publish the Fanny Web live demo at `/demo/web/` on fannyflows.dev (separate
+  TypeScript library for non-Flutter web apps; Flutter demo stays at `/demo/`).
+
 - Demo mode: tap the screen for a Stop demo pill, or use Android back;
   a short start hint explains the gesture.
 
