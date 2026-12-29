@@ -1,5 +1,9 @@
 ## Unreleased
 
+### Added
+
+- Shared demo flows served at https://fannyflows.dev/flows/field-desk/v1/ (from demo-flows v1.0.0).
+
 ### Changed
 
 - Example Field desk flows are pinned to fannyflows/demo-flows `v1.0.0`;
