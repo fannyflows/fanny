@@ -8,6 +8,11 @@
 
 - Site page at `/web/` for Fanny Web (SEO, overview, and links to the live demo).
 
+### Changed
+
+- `fanny_mcp` no longer depends on fanny, so it installs as a plain Dart
+  package.
+
 ### Fixed
 
 - Fanny Web live demo: HUD shows a Finished summary, keeps intro text clear

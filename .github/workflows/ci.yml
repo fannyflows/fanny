@@ -47,6 +47,8 @@ jobs:
         run: dart run tool/sync_flow_prompt.dart --check
       - name: Check every file names the published version
         run: dart run tool/release.dart --check
+      - name: Reject empty Unreleased changelog sections
+        run: dart tool/check_changelog.dart
       - name: Install example dependencies
         working-directory: example
         run: flutter pub get
