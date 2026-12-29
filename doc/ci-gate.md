@@ -263,7 +263,9 @@ after retry. `--watch` re-runs the selection after the flow directory
 for edits to settle, and stops on Ctrl-C. The running app has to see the
 saved catalog. Pass `--fail-on-flaky` (or
 `FANNY_GATE_FAIL_ON_FLAKY=1` in the widget-test gate) to fail when any step
-passed only after retry. When a failed step includes a `selectorRepair`
+passed only after retry. `--quarantine=id,id` still runs those flows and
+writes their reports, but their failures and retries do not fail the build
+(the example quarantines `flaky_sync`, which is meant to retry). When a failed step includes a `selectorRepair`
 suggestion, `--report-dir` also writes `selector-repairs.json` and a unified
 `selector-repairs.patch` (`git apply`); `--repair-patch`, `--apply-repairs`,
 and `--fail-on-repair` control the path, whether to rewrite the flow files,
@@ -294,11 +296,11 @@ FAIL find_job (8 steps, 25s) — error
 17/18 passed, failed: find_job
 ```
 
-[`.github/workflows/device.yml`](../.github/workflows/device.yml) runs it
-nightly on a runner: `xvfb-run flutter run -d chrome` in the background, grep
-the URI out of the log, run `fanny_ci`, upload the reports. It is a separate
-workflow on purpose — two minutes in a browser, with a real API behind it, is
-not something a one-line pull request should wait on.
+[`.github/workflows/device.yml`](../.github/workflows/device.yml) still runs
+the full browser suite nightly. Pull requests also run a Chrome shard of the
+same path in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), plus
+Demo and Follow pace catalog gates (`example/test/pace_catalog_gate_test.dart`)
+so lead-in / dwell races are not only caught under Fast.
 
 `ext.fanny.*` answers on web **only under `flutter run`**, where the debug
 compiler keeps the handlers; a compiled web build served as files has nothing
@@ -365,7 +367,7 @@ steps, and uploads the report directory as a workflow artifact.
 | `plans` | `''` | Plans file (`fanny.plans.json` when empty) |
 | `history` | `''` | JSONL history path (`mode: device`) |
 | `shard` | `''` | 1-based round-robin shard `i/n` |
-| `quarantine` | `''` | Comma-separated non-blocking flow ids (`mode: gate`) |
+| `quarantine` | `''` | Comma-separated non-blocking flow ids |
 | `fail-on-flaky` | `'false'` | Fail when any step passes only after retry |
 | `fail-on-repair` | `'false'` | Fail when a failed step suggested a selector repair |
 | `apply-repairs` | `'false'` | Write repaired finders into flow JSON files |

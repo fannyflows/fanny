@@ -603,14 +603,42 @@ class UiFlowLauncher {
     // Apps that only set leaveRunnerShell already land on Home once.
   }
 
+  /// Cap for a single idle frame wait. WebKit / narrow viewports can leave
+  /// bare [SchedulerBinding.endOfFrame] pending forever when rAF stalls.
+  static const _navigatorIdleFrameTimeout = Duration(milliseconds: 500);
+
+  /// Test seam for [_waitForNavigatorIdle].
+  @visibleForTesting
+  static Future<void> debugWaitForNavigatorIdle() => _waitForNavigatorIdle();
+
   /// Lets route/Hero updates finish before the next navigation or overlay work.
+  ///
+  /// Uses timed frame waits (same idea as [UiDriver]'s `_awaitFrame`) so a
+  /// wedged `endOfFrame` cannot hang launch / leaveShell forever.
   static Future<void> _waitForNavigatorIdle() async {
-    await SchedulerBinding.instance.endOfFrame;
+    await _awaitNavigatorFrame();
     await Future<void>.delayed(const Duration(milliseconds: 50));
     if (UiFlowConfig.isFast) return;
-    await SchedulerBinding.instance.endOfFrame;
+    await _awaitNavigatorFrame();
     await Future<void>.delayed(const Duration(milliseconds: 200));
-    await SchedulerBinding.instance.endOfFrame;
+    await _awaitNavigatorFrame();
+  }
+
+  static Future<void> _awaitNavigatorFrame() async {
+    final binding = SchedulerBinding.instance;
+    final done = Completer<void>();
+    void complete() {
+      if (!done.isCompleted) done.complete();
+    }
+
+    binding.scheduleFrameCallback((_) => complete());
+    binding.addPostFrameCallback((_) => complete());
+    binding.scheduleFrame();
+    final giveUpAt = DateTime.now().add(_navigatorIdleFrameTimeout);
+    while (!done.isCompleted) {
+      if (DateTime.now().isAfter(giveUpAt)) return;
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
   }
 
   static void _wireDriverOverlays(

@@ -73,6 +73,7 @@ class FannyCiOptions {
     this.only = const {},
     this.tags = const {},
     this.excludeTags = const {},
+    this.quarantine = const {},
     this.shard,
     this.timeout = const Duration(seconds: 180),
     this.reportDir,
@@ -94,6 +95,7 @@ class FannyCiOptions {
   final Set<String> only;
   final Set<String> tags;
   final Set<String> excludeTags;
+  final Set<String> quarantine;
   final (int, int)? shard;
   final Duration timeout;
   final String? reportDir;
@@ -123,6 +125,8 @@ Options:
   --only <id,id>                run only these flow ids
   --tag <tag,tag>               run only flows that carry every listed tag
   --exclude-tag <tag,tag>       skip flows that carry any listed tag
+  --quarantine <id,id>          run these flows; their failures and retries
+                                do not fail the build
   --plan <name>                 use a named plan from the plans file
   --plans <path>                plans file (default: fanny.plans.json)
   --shard <i/n>                 run 1-based shard i of n (round-robin)
@@ -178,6 +182,7 @@ Object parseFannyCiArgs(List<String> args) {
   final only = _csvOptions(args, 'only');
   final tags = _csvOptions(args, 'tag');
   final excludeTags = _csvOptions(args, 'exclude-tag');
+  final quarantine = _csvOptions(args, 'quarantine');
   final plan = _option(args, 'plan');
   final plansPath = _option(args, 'plans') ?? 'fanny.plans.json';
   final historyPath = _option(args, 'history');
@@ -236,6 +241,7 @@ Object parseFannyCiArgs(List<String> args) {
     'only',
     'tag',
     'exclude-tag',
+    'quarantine',
     'plan',
     'plans',
     'shard',
@@ -289,6 +295,7 @@ Object parseFannyCiArgs(List<String> args) {
     only: only,
     tags: tags,
     excludeTags: excludeTags,
+    quarantine: quarantine,
     shard: shard,
     timeout: Duration(seconds: timeoutSecs),
     reportDir: reportDir,
@@ -329,6 +336,7 @@ Object applyPlan(FannyCiOptions options, List<String> args) {
     excludeTags: _hasFlag(args, 'exclude-tag')
         ? options.excludeTags
         : plan.excludeTags,
+    quarantine: options.quarantine,
     shard: shard,
     timeout: options.timeout,
     reportDir: options.reportDir,
@@ -428,6 +436,7 @@ Future<int> _gate(FannyCiOptions options) async {
     final junitDocs = <String>[];
     final historyRuns = <HistoryRun>[];
     var flakyCount = 0;
+    final quarantinedBroken = <String>[];
     for (final flow in runnable) {
       final outcome = await _runFlow(
         client,
@@ -439,7 +448,8 @@ Future<int> _gate(FannyCiOptions options) async {
         junitDocs: junitDocs,
         seed: options.seed,
       );
-      flakyCount += outcome.flaky;
+      final quarantined = options.quarantine.contains(flow.id);
+      if (!quarantined) flakyCount += outcome.flaky;
       historyRuns.add(
         HistoryRun(
           flowId: flow.id,
@@ -447,8 +457,9 @@ Future<int> _gate(FannyCiOptions options) async {
           steps: outcome.steps,
         ),
       );
+      final badge = outcome.ok ? 'ok  ' : (quarantined ? 'QUAR' : 'FAIL');
       stdout.writeln(
-        '${outcome.ok ? 'ok  ' : 'FAIL'} ${flow.id} '
+        '$badge ${flow.id} '
         '(${flow.steps} steps, ${outcome.seconds}s)'
         '${outcome.ok ? '' : ' — ${outcome.status}'}'
         '${outcome.flaky > 0 ? ' · ${outcome.flaky} flaky' : ''}',
@@ -456,7 +467,13 @@ Future<int> _gate(FannyCiOptions options) async {
       for (final failure in outcome.failures) {
         stdout.writeln('       $failure');
       }
-      if (!outcome.ok) broken[flow.id] = outcome;
+      if (!outcome.ok) {
+        if (quarantined) {
+          quarantinedBroken.add(flow.id);
+        } else {
+          broken[flow.id] = outcome;
+        }
+      }
     }
 
     if (options.junit && reportDir != null && junitDocs.isNotEmpty) {
@@ -489,8 +506,10 @@ Future<int> _gate(FannyCiOptions options) async {
     }
 
     stdout.writeln(
-      '\n${runnable.length - broken.length}/${runnable.length} passed'
+      '\n${runnable.length - broken.length - quarantinedBroken.length}'
+      '/${runnable.length} passed'
       '${broken.isEmpty ? '' : ', failed: ${broken.keys.join(', ')}'}'
+      '${quarantinedBroken.isEmpty ? '' : ', quarantined: ${quarantinedBroken.join(', ')}'}'
       '${flakyCount > 0 ? ', flaky steps: $flakyCount' : ''}'
       '${repairCount > 0 ? ', selector repairs: $repairCount' : ''}',
     );

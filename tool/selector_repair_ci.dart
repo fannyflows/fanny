@@ -5,7 +5,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fanny/fanny.dart';
+// Import the pure-Dart export helpers only. `package:fanny/fanny.dart` pulls
+// the whole Flutter UI barrel and breaks `dart run fanny:fanny_ci`.
+import 'package:fanny/src/engine/selector_repair_export.dart';
 
 /// Result of exporting selector repairs from a report directory.
 class SelectorRepairCiResult {

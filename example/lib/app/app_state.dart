@@ -78,5 +78,12 @@ abstract final class AppState {
     inbox.value = List<InboxMessage>.of(defaultInbox);
     bookedVisit.value = null;
     resetTick.value++;
+    // Lab fault switches outlive a board reset unless cleared here: a stuck
+    // Offline flag makes job detail show jobError forever, so flows that
+    // wait for jobSummary after app.resetBoard (job_checklist) time out.
+    labBrokenLayout.value = false;
+    labFlakySync.value = false;
+    labOffline.value = false;
+    labHostCatalog.value = true;
   }
 }
