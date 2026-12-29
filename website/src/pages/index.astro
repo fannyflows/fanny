@@ -143,6 +143,13 @@ const faqItems: FaqItem[] = [
 			'Yes. Demo is a run pace beside Follow and Fast. It plays the same JSON flows as a polished live walkthrough (human typing, visible taps, smooth scrolling, short pauses, and lower-third narration) inside your real app, not a screenshot or recording. Turn it on in the HUD (Tools → Pace → Demo). Docs: /docs/demo-mode/. Try the Flutter live demo or the Fanny Web Field desk demo.',
 	},
 	{
+		question: 'What UI testing problems does Fanny Flows address?',
+		answerHtml:
+			'<p>Brittle selectors (stable keys and approved selector repair), flaky waits (explicit waits, flaky marking, quarantine), CI setup (one Flutter dependency; Fanny Web with Playwright), opaque failures (reports and Time Machine on Flutter), QA authoring (JSON, recording, HUD), costly AI-at-runtime agents (AI creates, replay is deterministic), and stale demos (Demo mode on the real app). Coverage differs by Flutter vs web. See <a href="/#problems">Problems Fanny solves</a> and <a href="/docs/problems-fanny-solves/">the docs page</a>.</p>',
+		answerText:
+			'Brittle selectors (stable keys and approved selector repair), flaky waits (explicit waits, flaky marking, quarantine), CI setup (one Flutter dependency; Fanny Web with Playwright), opaque failures (reports and Time Machine on Flutter), QA authoring (JSON, recording, HUD), costly AI-at-runtime agents (AI creates, replay is deterministic), and stale demos (Demo mode on the real app). Coverage differs by Flutter vs web. See /#problems and /docs/problems-fanny-solves/.',
+	},
+	{
 		question: 'Does Fanny Web replace Playwright?',
 		answerHtml:
 			'<p><strong>No.</strong> Fanny Web is Playwright’s companion, not a competitor. Fanny writes and shows your flows inside the app; Playwright runs them in CI. Fanny Web has no CI runner of its own, no browser grid, and no visual regression. Playwright does that. Use <code>runFannyFlow</code> from <code>fanny-web/playwright</code> inside a Playwright test. See <a href="/web/#playwright">/web/</a>.</p>',
@@ -549,6 +556,139 @@ const jsonLdString = JSON.stringify(jsonLd);
 						>Vs interactive demo tools</a
 					>
 				</div>
+			</section>
+
+			<section class="lp-shell lp-section" id="problems">
+				<div class="lp-section__head">
+					<h2>Problems Fanny solves</h2>
+					<p>
+						Recurring UI testing pain, and how Fanny Flows handles each one on
+						Flutter (all platforms) and on non-Flutter web. Full write-up:{' '}
+						<a href="/docs/problems-fanny-solves/"
+							>Common UI testing problems</a
+						>.
+					</p>
+				</div>
+				<ul class="lp-problems">
+					<li>
+						<p class="lp-problems__problem">
+							Tests break whenever the UI changes
+						</p>
+						<p class="lp-problems__how">
+							Stable keys, one-line JSON edits, and selector repair you approve
+							before it lands. No silent auto-heal.
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Both</span>
+							<ul class="lp-problems__links">
+								<li><a href="/docs/selector-repair/">Selector repair</a></li>
+								<li><a href="/docs/why-fanny/">Why Fanny</a></li>
+							</ul>
+						</div>
+					</li>
+					<li>
+						<p class="lp-problems__problem">Flaky tests</p>
+						<p class="lp-problems__how">
+							Explicit waits, retry that marks a step flaky, history, and
+							quarantine in CI. Timing noise stays visible.
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Flutter · Web waits</span>
+							<ul class="lp-problems__links">
+								<li><a href="/docs/ci-gate/">CI gate</a></li>
+								<li><a href="/docs/reference/">Flow reference</a></li>
+							</ul>
+						</div>
+					</li>
+					<li>
+						<p class="lp-problems__problem">Setup and CI pain</p>
+						<p class="lp-problems__how">
+							Flutter: one dependency and{' '}
+							<code>fanny_gate --install</code>. Web: install Fanny Web from
+							GitHub and run the same flows through Playwright (npm coming
+							soon).
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Flutter · Web partial</span>
+							<ul class="lp-problems__links">
+								<li><a href="/docs/quickstart/">Quick start</a></li>
+								<li><a href="/web/">Fanny Web</a></li>
+							</ul>
+						</div>
+					</li>
+					<li>
+						<p class="lp-problems__problem">Slow feedback when a run fails</p>
+						<p class="lp-problems__how">
+							Reports with before/after screenshots and Time Machine on
+							Flutter. Web: JSON and JUnit from the runner and Playwright
+							adapter.
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Flutter · Web partial</span>
+							<ul class="lp-problems__links">
+								<li><a href="/docs/reports/">Reports</a></li>
+								<li><a href="/docs/time-machine/">Time Machine</a></li>
+							</ul>
+						</div>
+					</li>
+					<li>
+						<p class="lp-problems__problem">
+							Non-coders in QA struggle to author tests
+						</p>
+						<p class="lp-problems__how">
+							Readable JSON, in-app recording, and a HUD anyone with the build
+							can open. Engineering still ships keys and the dependency.
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Both · Partial</span>
+							<ul class="lp-problems__links">
+								<li><a href="/docs/recording/">Recording</a></li>
+								<li><a href="/docs/hud/">HUD</a></li>
+							</ul>
+						</div>
+					</li>
+					<li>
+						<p class="lp-problems__problem">
+							AI agents are costly and non-deterministic at run time
+						</p>
+						<p class="lp-problems__how">
+							AI creates the flow via MCP. Replay is the saved JSON:
+							deterministic, free per run, no model on the path.
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Both</span>
+							<ul class="lp-problems__links">
+								<li><a href="/docs/mcp/">MCP</a></li>
+								<li>
+									<a href="/docs/write-flows-with-ai/">Write flows with AI</a>
+								</li>
+							</ul>
+						</div>
+					</li>
+					<li>
+						<p class="lp-problems__problem">
+							Demos and product tours go stale
+						</p>
+						<p class="lp-problems__how">
+							Demo mode replays the same QA flows inside the real app. When the
+							UI drifts, the run fails like a test.
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Both</span>
+							<ul class="lp-problems__links">
+								<li><a href="/docs/demo-mode/">Demo mode</a></li>
+								<li>
+									<a href="/compare/demo-tools/">Vs demo tools</a>
+								</li>
+							</ul>
+						</div>
+					</li>
+				</ul>
+				<p class="lp-problems__note">
+					Out of scope by design: native OS dialogs and permissions outside the
+					Flutter tree, and pixel visual regression. Details:{' '}
+					<a href="/docs/problems-fanny-solves/#honest-limits">honest limits</a>.
+				</p>
 			</section>
 
 			<section class="lp-shell lp-section lp-which" id="which">

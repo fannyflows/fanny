@@ -833,6 +833,113 @@ html[data-theme='light'] .tok-num {
 	display: block;
 }
 
+/* Problems Fanny solves: compact rows, not a card grid */
+.lp-problems {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 0;
+	border-top: 1px solid var(--lp-border);
+}
+
+.lp-problems > li {
+	display: grid;
+	gap: 0.55rem 1.25rem;
+	padding: 1.15rem 0;
+	border-bottom: 1px solid var(--lp-border);
+	align-items: start;
+}
+
+@media (min-width: 800px) {
+	.lp-problems > li {
+		grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
+	}
+}
+
+.lp-problems__problem {
+	margin: 0;
+	font-size: 1.02rem;
+	font-weight: 650;
+	letter-spacing: -0.02em;
+	color: var(--lp-ink);
+}
+
+.lp-problems__how {
+	margin: 0;
+	color: var(--lp-muted);
+	font-size: 0.92rem;
+}
+
+.lp-problems__how a {
+	color: var(--lp-accent-strong);
+	font-weight: 600;
+}
+
+.lp-problems__how a:hover {
+	text-decoration: underline;
+}
+
+.lp-problems__how code {
+	font-family: var(--lp-mono);
+	font-size: 0.86em;
+}
+
+.lp-problems__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem 0.75rem;
+	align-items: center;
+	grid-column: 1 / -1;
+	margin-top: 0.15rem;
+}
+
+.lp-problems__scope {
+	font-family: var(--lp-mono);
+	font-size: 0.72rem;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	color: var(--lp-accent-strong);
+	border: 1px solid var(--lp-border);
+	padding: 0.15rem 0.45rem;
+	border-radius: calc(var(--lp-radius) - 2px);
+}
+
+.lp-problems__links {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.65rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.85rem;
+}
+
+.lp-problems__links a {
+	color: var(--lp-accent-strong);
+	font-weight: 600;
+}
+
+.lp-problems__links a:hover {
+	text-decoration: underline;
+}
+
+.lp-problems__note {
+	margin: 1.15rem 0 0;
+	color: var(--lp-muted);
+	font-size: 0.9rem;
+	max-width: 42rem;
+}
+
+.lp-problems__note a {
+	color: var(--lp-accent-strong);
+	font-weight: 600;
+}
+
+.lp-problems__note a:hover {
+	text-decoration: underline;
+}
+
 /* Definition list */
 .lp-define {
 	margin: 0;

@@ -14,6 +14,9 @@
 - Website: shared Field desk visual identity (amber accent, warm neutrals,
   IBM Plex) across landing, /web/, compare, guides, and docs; product
   preview plus real JSON flow above the fold.
+- Website: "Problems Fanny solves" on the landing and /web/, plus
+  `doc/problems-fanny-solves.md` (synced to /docs/), covering recurring
+  UI testing pain with honest Flutter/web coverage.
 - Fanny Web live demo: Field desk bottom bar stays pinned to the bottom
   edge on iOS 26 Safari.
 - Website: fix primary button contrast, missing spaces around links/code,

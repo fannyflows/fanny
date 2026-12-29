@@ -349,6 +349,106 @@ const jsonLdString = JSON.stringify(jsonLd);
 				</p>
 			</section>
 
+			<section class="lp-shell lp-section" id="problems">
+				<div class="lp-section__head">
+					<h2>Problems Fanny Web addresses</h2>
+					<p>
+						The same community pain as Flutter testing, focused on non-Flutter
+						web and the Playwright pairing. Full map:{' '}
+						<a href="/docs/problems-fanny-solves/"
+							>Common UI testing problems</a
+						>.
+					</p>
+				</div>
+				<ul class="lp-problems">
+					<li>
+						<p class="lp-problems__problem">
+							Brittle selectors and silent self-healing
+						</p>
+						<p class="lp-problems__how">
+							Stable keys and finders in Flow Format JSON. Repair suggestions
+							you review, not automatic rewrites that hide real bugs.
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Web · Flutter</span>
+							<ul class="lp-problems__links">
+								<li><a href="/docs/selector-repair/">Selector repair</a></li>
+								<li><a href="/spec/">Flow Format</a></li>
+							</ul>
+						</div>
+					</li>
+					<li>
+						<p class="lp-problems__problem">
+							Playwright alone is hard for live demos and guided QA
+						</p>
+						<p class="lp-problems__how">
+							Fanny runs the flow inside the real page with a HUD (Follow /
+							Fast / Demo). Playwright still owns CI via{' '}
+							<code>runFannyFlow</code>.
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Web</span>
+							<ul class="lp-problems__links">
+								<li><a href="#playwright">Playwright companion</a></li>
+								<li><a href="/docs/demo-mode/">Demo mode</a></li>
+							</ul>
+						</div>
+					</li>
+					<li>
+						<p class="lp-problems__problem">
+							AI-at-runtime agents cost tokens and drift
+						</p>
+						<p class="lp-problems__how">
+							Agents can draft flows through MCP. Replay is deterministic JSON
+							with no model on the path.
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Web · Flutter</span>
+							<ul class="lp-problems__links">
+								<li><a href="#mcp">MCP</a></li>
+								<li><a href="/docs/mcp/">Flutter MCP docs</a></li>
+							</ul>
+						</div>
+					</li>
+					<li>
+						<p class="lp-problems__problem">
+							Demos rot when the UI ships
+						</p>
+						<p class="lp-problems__how">
+							Demo pace uses the same flows as QA on the live DOM. A broken
+							step fails the run instead of showing a stale capture.
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Web · Flutter</span>
+							<ul class="lp-problems__links">
+								<li><a href="#live-demos">Live demos</a></li>
+								<li>
+									<a href="/compare/demo-tools/">Vs demo tools</a>
+								</li>
+							</ul>
+						</div>
+					</li>
+					<li>
+						<p class="lp-problems__problem">Opaque failures in CI</p>
+						<p class="lp-problems__how">
+							JSON and JUnit from the Playwright adapter. Full Time Machine
+							and Cucumber screenshots are Flutter-first today.
+						</p>
+						<div class="lp-problems__meta">
+							<span class="lp-problems__scope">Web partial</span>
+							<ul class="lp-problems__links">
+								<li><a href="/docs/reports/">Reports</a></li>
+								<li><a href="#playwright">Playwright</a></li>
+							</ul>
+						</div>
+					</li>
+				</ul>
+				<p class="lp-problems__note">
+					Fanny Web is early stage and not on npm yet (install from GitHub). It
+					does not replace Playwright’s browser grid or visual regression.
+				</p>
+			</section>
+
 			<section class="lp-shell lp-section" id="see-flows">
 				<div class="lp-section__head">
 					<h2>Flows you can see inside the app</h2>
