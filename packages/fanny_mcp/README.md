@@ -11,9 +11,24 @@
 </p>
 
 <p align="center">
-  Give your AI agent hands on the live Flutter app so it can write JSON flows.
-  Those flows then replay in the HUD and CI with no model, no tokens and no
-  per-run cost.
+  <strong>MCP server for Fanny Flows: AI explores live Flutter apps and writes JSON flows that replay with no model or cost.</strong>
+</p>
+
+<p align="center">
+  <code>package:fanny</code> works on every Flutter platform, including Flutter
+  Web. For web apps <em>not</em> built with Flutter, use
+  <a href="https://github.com/fannyflows/fanny-web">Fanny Web</a>
+  (<a href="https://fannyflows.dev/web/">fannyflows.dev/web</a>).
+</p>
+
+<p align="center">
+  <a href="https://fannyflows.dev/">Website</a>
+  ·
+  <a href="https://fannyflows.dev/docs/mcp/">Docs</a>
+  ·
+  <a href="https://fannyflows.dev/demo/">Flutter demo</a>
+  ·
+  <a href="https://fannyflows.dev/demo/web/">Web demo</a>
 </p>
 
 <p align="center">
@@ -70,7 +85,7 @@
 
 | | |
 | --- | --- |
-| **What it is** | An MCP stdio server that wraps Fanny's [`ext.fanny.*` service extensions](https://github.com/fannyflows/fanny/blob/main/doc/service-extensions.md) as 10 tools |
+| **What it is** | An MCP stdio server that wraps Fanny's [`ext.fanny.*` service extensions](https://fannyflows.dev/docs/service-extensions/) as 10 tools |
 | **What your app needs** | Fanny, plus one call: `registerFannyServiceExtensions()` |
 | **What the agent gets** | A compact live outline, one-step actions with a stable snapshot afterwards, flow runs, reports, screenshots and recordings it can export as a flow |
 | **Default mode** | Read-only. Interaction is an explicit `--allow-mutations` |
@@ -78,7 +93,7 @@
 | **Survives app restarts** | Yes. It rereads `--vmservice-out-file` on every call |
 | **Token-friendly** | One line per widget (`fanny-outline/1`) instead of raw JSON. Later steps return an outline diff |
 
-What it is **not**: a test runner (use [Fanny's CI gate](https://github.com/fannyflows/fanny/blob/main/doc/ci-gate.md)),
+What it is **not**: a test runner (use [Fanny's CI gate](https://fannyflows.dev/docs/ci-gate/)),
 a remote-control service, or a replacement for the JSON flows. It is the
 fastest way to *write* and *fix* those flows.
 
@@ -155,7 +170,7 @@ registerFannyUiHandlers(FlowHandlerRegistry.instance);
 registerFannyServiceExtensions();
 ```
 
-See the [service extension guide](https://github.com/fannyflows/fanny/blob/main/doc/service-extensions.md)
+See the [service extension guide](https://fannyflows.dev/docs/service-extensions/)
 for the full host setup.
 
 ## Connect your agent
@@ -334,7 +349,7 @@ Timed out after 5s waiting for key=signInBtn (exists=0, visible=0, needed visibl
 ```
 
 When no widget matches, the JSON report can include a deterministic
-[`selectorRepair`](https://github.com/fannyflows/fanny/blob/main/doc/reference.md),
+[`selectorRepair`](https://fannyflows.dev/docs/reference/),
 a ranked candidate plus the patched step. The agent compares it with the live
 outline, edits the flow and re-runs it. A failed run leaves the HUD up for a
 human, so the agent finishes with `fanny_close`.
@@ -386,7 +401,7 @@ default) to replay it in the HUD or in CI. The tap above is recorded as
 - `export` also works while the recording is still running.
 
 You can also tap through the journey yourself while it records, and mix both.
-See [recording](https://github.com/fannyflows/fanny/blob/main/doc/recording.md).
+See [recording](https://fannyflows.dev/docs/recording/).
 
 ### 7. Visual review with screenshots
 
@@ -555,7 +570,7 @@ It talks to Fanny over the VM Service. The app needs
 
 **Learn more about Fanny:**
 [README](https://github.com/fannyflows/fanny#readme) ·
-[Service extensions](https://github.com/fannyflows/fanny/blob/main/doc/service-extensions.md) ·
-[Action reference](https://github.com/fannyflows/fanny/blob/main/doc/reference.md) ·
-[Write a flow with AI](https://github.com/fannyflows/fanny/blob/main/doc/ai-flow-examples.md) ·
+[Service extensions](https://fannyflows.dev/docs/service-extensions/) ·
+[Action reference](https://fannyflows.dev/docs/reference/) ·
+[Write a flow with AI](https://fannyflows.dev/docs/ai-flow-examples/) ·
 [Live demo](https://fannyflows.dev/demo/)

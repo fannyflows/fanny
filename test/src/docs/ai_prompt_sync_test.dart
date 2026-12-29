@@ -36,7 +36,7 @@ void main() {
     test('is the page the README sends people to', () {
       expect(
         readme.readAsStringSync(),
-        contains('doc/ai-flow-prompt.md'),
+        contains('https://fannyflows.dev/docs/ai-flow-prompt/'),
         reason:
             'The README no longer embeds the prompt, so the link to this '
             'file is the only way anybody reaches it from pub.dev.',

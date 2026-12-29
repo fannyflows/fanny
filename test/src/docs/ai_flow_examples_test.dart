@@ -21,7 +21,7 @@ void main() {
       expect(doc.existsSync(), isTrue, reason: 'run from the package root');
       expect(
         File('README.md').readAsStringSync(),
-        contains('doc/ai-flow-examples.md'),
+        contains('https://fannyflows.dev/docs/ai-flow-examples/'),
         reason: 'an examples doc nobody links to is a doc nobody reads',
       );
     });

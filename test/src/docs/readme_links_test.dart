@@ -34,11 +34,12 @@ Iterable<String> _targets(String markdown) sync* {
   }
 }
 
-/// The repository path an absolute GitHub URL points at, or null.
+/// The repository path an absolute GitHub or docs-site URL points at, or null.
 ///
 /// README.md and CHANGELOG.md have to use absolute URLs — see the test that
 /// says why — so the only way to keep checking those targets is to map them
-/// back to the file they name.
+/// back to the file they name. Docs pages on fannyflows.dev map back to
+/// `doc/<slug>.md` (or `doc/README.md` / `spec/README.md` for the indexes).
 String? _repoPath(String target) {
   const prefixes = [
     'https://github.com/fannyflows/fanny/blob/main/',
@@ -46,6 +47,25 @@ String? _repoPath(String target) {
   ];
   for (final prefix in prefixes) {
     if (target.startsWith(prefix)) return target.substring(prefix.length);
+  }
+
+  const docs = 'https://fannyflows.dev/docs/';
+  const spec = 'https://fannyflows.dev/spec/';
+  if (target == docs || target.startsWith(docs)) {
+    final rest = target.substring(docs.length).split('#').first;
+    final slug = rest.replaceAll(RegExp(r'/+$'), '');
+    if (slug.isEmpty) return 'doc/README.md';
+    return 'doc/$slug.md';
+  }
+  if (target == spec || target.startsWith('$spec#')) {
+    return 'spec/README.md';
+  }
+  if (target.startsWith(spec)) {
+    final rest = target.substring(spec.length).split('#').first;
+    final slug = rest.replaceAll(RegExp(r'/+$'), '');
+    if (slug.isEmpty) return 'spec/README.md';
+    if (slug == 'specification') return 'spec/SPEC.md';
+    return 'spec/$slug.md';
   }
   return null;
 }
