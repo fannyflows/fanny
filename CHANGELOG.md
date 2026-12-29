@@ -3,6 +3,7 @@
 ### Changed
 
 - Project is now presented as Fanny Flows; the package name stays `fanny`.
+- Website now presents the project as Fanny Flows; the package still installs as `fanny`.
 
 ### Added
 

@@ -370,13 +370,21 @@ function rewriteMarkdown(body, kind, sourceFile) {
 	return out;
 }
 
+/** Public site titles for brand consistency (source docs keep their H1s). */
+const SITE_TITLE_OVERRIDES = {
+	'Why Fanny': 'Why Fanny Flows',
+	'Fanny flows written with AI: worked examples':
+		'Fanny Flows written with AI: worked examples',
+};
+
 function writeSyncedMarkdown(srcPath, destPath, kind, sourceFile) {
 	const raw = fs.readFileSync(srcPath, 'utf8');
 	const { title, description, bodyWithoutH1 } = extractFrontmatter(raw);
+	const siteTitle = SITE_TITLE_OVERRIDES[title] ?? title;
 	const rewritten = rewriteMarkdown(bodyWithoutH1, kind, sourceFile);
 	const fm = [
 		'---',
-		`title: ${yamlQuote(title)}`,
+		`title: ${yamlQuote(siteTitle)}`,
 		`description: ${yamlQuote(description)}`,
 		'---',
 		'',
