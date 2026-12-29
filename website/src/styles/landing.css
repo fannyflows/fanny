@@ -9,6 +9,7 @@
 html {
 	color-scheme: dark;
 	scroll-behavior: smooth;
+	overflow-x: clip;
 }
 
 html[data-theme='light'] {
@@ -39,7 +40,10 @@ img {
 
 .lp-shell {
 	width: min(100% - 2rem, var(--lp-max));
+	max-width: 100%;
+	min-width: 0;
 	margin-inline: auto;
+	box-sizing: border-box;
 }
 
 /* --- Nav --- */
@@ -152,12 +156,21 @@ img {
 	display: none;
 }
 
+.lp-theme-btn .icon-moon {
+	display: block;
+}
+
 html[data-theme='light'] .lp-theme-btn .icon-moon {
 	display: none;
 }
 
 html[data-theme='light'] .lp-theme-btn .icon-sun {
 	display: block;
+}
+
+/* Icon-only GitHub control is retired; keep rule for any leftover markup. */
+.lp-icon-btn {
+	display: none !important;
 }
 
 .lp-menu-panel {
@@ -201,48 +214,75 @@ html[data-theme='light'] .lp-theme-btn .icon-sun {
 /* --- Hero --- */
 .lp-hero {
 	padding: 2.5rem 0 2.25rem;
-	display: grid;
-	gap: 1.75rem;
-	align-items: start;
+	display: flex;
+	flex-direction: column;
+	gap: 1.5rem;
+	align-items: stretch;
+	min-width: 0;
 }
 
 .lp-hero > * {
 	min-width: 0;
+	max-width: 100%;
+}
+
+/* Mobile: copy → product → actions (product between motto and CTAs). */
+.lp-hero__left {
+	display: contents;
+}
+
+.lp-hero__copy {
+	order: 1;
+}
+
+.lp-hero__product {
+	order: 2;
+}
+
+.lp-hero__actions {
+	order: 3;
 }
 
 .lp-hero__actions .lp-cta-row {
 	margin-top: 0;
 }
 
+.lp-hero__motto + .lp-cta-row {
+	margin-top: 0;
+}
+
 .lp-hero__actions .lp-install {
-	margin-top: 1rem;
+	margin-top: 0.15rem;
+	width: 100%;
+	max-width: 26rem;
 }
 
 @media (min-width: 960px) {
 	.lp-hero {
-		grid-template-columns: 1.05fr 0.95fr;
-		grid-template-rows: auto auto;
-		column-gap: 3rem;
-		row-gap: 1.35rem;
-		padding: 4rem 0 3rem;
+		display: grid;
+		grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+		column-gap: 2.5rem;
+		row-gap: 0;
+		padding: 3.5rem 0 2.75rem;
 		align-items: start;
 	}
 
-	.lp-hero__copy {
-		grid-column: 1;
-		grid-row: 1;
+	.lp-hero__left {
+		display: flex;
+		flex-direction: column;
+		gap: 1.35rem;
+		order: unset;
+		min-width: 0;
 	}
 
-	.lp-hero__actions {
-		grid-column: 1;
-		grid-row: 2;
-		align-self: start;
+	.lp-hero__copy,
+	.lp-hero__actions,
+	.lp-hero__product {
+		order: unset;
 	}
 
 	.lp-hero__product {
-		grid-column: 2;
-		grid-row: 1 / span 2;
-		align-self: center;
+		align-self: start;
 	}
 }
 
@@ -482,6 +522,9 @@ a.lp-btn--ghost:hover {
 	gap: 1rem;
 	align-items: stretch;
 	min-width: 0;
+	width: 100%;
+	max-width: 100%;
+	overflow: hidden;
 }
 
 @media (min-width: 640px) {
@@ -494,7 +537,7 @@ a.lp-btn--ghost:hover {
 
 @media (min-width: 960px) {
 	.lp-hero__product {
-		grid-template-columns: minmax(0, 12.5rem) minmax(0, 1fr);
+		grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
 	}
 }
 
@@ -503,6 +546,7 @@ a.lp-btn--ghost:hover {
 	flex-direction: column;
 	gap: 0.55rem;
 	min-width: 0;
+	max-width: 100%;
 	color: inherit;
 }
 
@@ -519,12 +563,22 @@ a.lp-btn--ghost:hover {
 
 .lp-device--hero {
 	width: 100%;
+	max-width: 100%;
 	justify-self: stretch;
 	padding: 0.4rem;
 	box-shadow: none;
+	margin: 0;
+}
+
+.lp-device--hero .lp-device__screen {
+	width: 100%;
+	max-width: 100%;
 }
 
 .lp-device--hero .lp-device__screen img {
+	width: 100%;
+	max-width: 100%;
+	height: auto;
 	max-height: 14rem;
 	object-fit: cover;
 	object-position: top center;
@@ -533,13 +587,13 @@ a.lp-btn--ghost:hover {
 
 @media (min-width: 640px) {
 	.lp-device--hero .lp-device__screen img {
-		max-height: 22rem;
+		max-height: 20rem;
 	}
 }
 
 @media (min-width: 960px) {
 	.lp-device--hero .lp-device__screen img {
-		max-height: 28rem;
+		max-height: 22rem;
 	}
 }
 
@@ -552,6 +606,13 @@ a.lp-btn--ghost:hover {
 	box-shadow: none;
 	overflow: hidden;
 	max-width: 100%;
+	min-width: 0;
+}
+
+.lp-hero .lp-code-card {
+	display: flex;
+	flex-direction: column;
+	max-height: 22rem;
 }
 
 .lp-code-card__glow {
@@ -565,6 +626,8 @@ a.lp-btn--ghost:hover {
 	padding: 0.65rem 0.85rem;
 	border-bottom: 1px solid var(--lp-border);
 	background: var(--lp-surface-2);
+	flex-shrink: 0;
+	min-width: 0;
 }
 
 .lp-code-card__dots {
@@ -587,12 +650,16 @@ a.lp-btn--ghost:hover {
 	border-radius: 0.4rem;
 	border: 1px solid var(--lp-border);
 	background: var(--lp-bg);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
 }
 
 .lp-code-card pre {
 	margin: 0;
 	padding: 1.1rem 1.15rem 1.25rem;
-	overflow-x: auto;
+	overflow: auto;
 	-webkit-overflow-scrolling: touch;
 	max-width: 100%;
 	font-family: var(--lp-mono);
@@ -600,12 +667,22 @@ a.lp-btn--ghost:hover {
 	line-height: 1.55;
 	position: relative;
 	z-index: 1;
+	min-width: 0;
+}
+
+.lp-hero .lp-code-card pre {
+	flex: 1 1 auto;
+	min-height: 0;
+	mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
 }
 
 .lp-code-card pre code {
 	display: block;
-	width: max-content;
-	max-width: none;
+	width: 100%;
+	max-width: 100%;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	word-break: break-word;
 }
 
 .tok-key {
@@ -811,11 +888,14 @@ html[data-theme='light'] .tok-num {
 .lp-device {
 	justify-self: center;
 	width: min(100%, 22rem);
+	max-width: 100%;
+	min-width: 0;
 	padding: 0.45rem;
 	border-radius: var(--lp-radius);
 	border: 1px solid var(--lp-border);
 	background: var(--lp-surface);
 	box-shadow: none;
+	box-sizing: border-box;
 }
 
 .lp-device__screen {
