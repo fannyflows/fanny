@@ -20,6 +20,7 @@ import 'package:fanny/src/ui/step_presentation.dart';
 import 'package:fanny/src/ui/ui_batch_issue.dart';
 import 'package:fanny/src/ui/ui_flow_a11y_xray.dart';
 import 'package:fanny/src/ui/ui_flow_demo_narration.dart';
+import 'package:fanny/src/ui/ui_flow_demo_stop_controls.dart';
 import 'package:fanny/src/ui/ui_flow_finder_inspector.dart';
 import 'package:fanny/src/ui/ui_flow_launcher.dart';
 
@@ -73,6 +74,12 @@ class UiFlowHud extends StatefulWidget {
 
   /// Invisible top strip: long-press to stop while Demo chrome is hidden.
   static const demoStopStripKey = ValueKey<String>('uiFlowHudDemoStopStrip');
+
+  /// One-shot start hint while Demo chrome is hidden.
+  static const demoStartHintKey = UiFlowDemoStopControls.startHintKey;
+
+  /// Stop demo pill revealed by a real user tap while Demo chrome is hidden.
+  static const demoStopPillKey = UiFlowDemoStopControls.stopPillKey;
 
   final FlowRunnerCubit cubit;
   final FlowDefinition flow;
@@ -160,8 +167,8 @@ class _UiFlowHudState extends State<UiFlowHud> {
   }
 
   /// Demo hides the HUD chip for a running flow and for a whole Demo batch
-  /// (including the gap between flows). Escape / the top stop strip stay
-  /// armed while chrome is hidden.
+  /// (including the gap between flows). Escape / the top stop strip / the
+  /// stop pill / system back stay armed while chrome is hidden.
   static bool _isDemoChromeHidden(
     UiFlowPace pace,
     FlowRunnerState state,
@@ -408,32 +415,46 @@ class _UiFlowHudState extends State<UiFlowHud> {
                   state,
                   demoBatchRunning,
                 );
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (demoChromeHidden) ...[
-                      const UiFlowDemoNarration(),
-                      // Invisible stop: long-press the top safe strip, or Escape
-                      // via HardwareKeyboard (no Focus autofocus — see initState).
-                      // A full-screen long-press would collide with ui.longPress.
-                      Positioned(
-                        key: UiFlowHud.demoStopStripKey,
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        height: padding.top + 44,
-                        child: MetaData(
-                          metaData: UiFlowConfig.hudHitTestToken,
-                          behavior: HitTestBehavior.opaque,
-                          child: GestureDetector(
+                return PopScope(
+                  canPop: !demoChromeHidden,
+                  onPopInvokedWithResult: (didPop, _) {
+                    if (didPop || !demoChromeHidden) return;
+                    widget.onStop();
+                  },
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (demoChromeHidden) ...[
+                        const UiFlowDemoNarration(),
+                        // Invisible stop: long-press the top safe strip, or
+                        // Escape via HardwareKeyboard (no Focus autofocus —
+                        // see initState). A full-screen long-press would
+                        // collide with ui.longPress. Below the Stop pill so
+                        // the pill stays tappable in the top-right.
+                        Positioned(
+                          key: UiFlowHud.demoStopStripKey,
+                          left: 0,
+                          right: 0,
+                          top: 0,
+                          height: padding.top + 44,
+                          child: MetaData(
+                            metaData: UiFlowConfig.hudHitTestToken,
                             behavior: HitTestBehavior.opaque,
-                            onLongPress: widget.onStop,
-                            child: const ColoredBox(color: Color(0x00000000)),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onLongPress: widget.onStop,
+                              child: const ColoredBox(
+                                color: Color(0x00000000),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                    if (_inspecting)
+                        UiFlowDemoStopControls(
+                          active: demoChromeHidden,
+                          onStop: widget.onStop,
+                        ),
+                      ],
+                      if (_inspecting)
                       UiFlowFinderInspectorOverlay(
                         inspection: _inspection,
                         onInspectAt: _onInspectAt,
@@ -551,7 +572,8 @@ class _UiFlowHudState extends State<UiFlowHud> {
                           ),
                         ),
                       ),
-                  ],
+                    ],
+                  ),
                 );
               },
             );
