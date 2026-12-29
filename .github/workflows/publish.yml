@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
       - name: Tag matches the pubspec version
         run: |
           tagged="${GITHUB_REF_NAME#v}"
@@ -30,6 +31,8 @@ jobs:
             exit 1
           fi
           echo "Publishing fanny $declared."
+      - name: CHANGELOG must not include Unreleased
+        run: dart tool/check_changelog.dart --for-publish CHANGELOG.md
 
   # Same gates as ci.yml before a version tag can publish: analyze/test,
   # Fast catalog, Demo+Follow pace shards, and a Chrome device shard.
@@ -45,9 +48,8 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
-      # Root `flutter analyze` walks packages/fanny_mcp. Without a pub get
-      # there, missing package URIs fail the job as errors — infos alone
-      # would pass with --no-fatal-infos, matching ci.yml.
+      # Root `flutter analyze` also walks packages/fanny_mcp; resolve it
+      # first so missing package URIs do not fail the job (matches ci.yml).
       - name: Install MCP companion dependencies
         working-directory: packages/fanny_mcp
         run: dart pub get
@@ -143,6 +145,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
       - name: Tag matches the pubspec version
         run: |
           tagged="${GITHUB_REF_NAME#fanny_mcp-v}"
@@ -155,6 +158,10 @@ jobs:
             exit 1
           fi
           echo "Publishing fanny_mcp $declared."
+      - name: CHANGELOG must not include Unreleased
+        run: >
+          dart tool/check_changelog.dart --for-publish
+          packages/fanny_mcp/CHANGELOG.md
 
   publish-fanny-mcp:
     if: ${{ startsWith(github.ref_name, 'fanny_mcp-v') }}

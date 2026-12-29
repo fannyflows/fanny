@@ -13,13 +13,13 @@ topics:
 environment:
   sdk: ">=3.8.0 <4.0.0"
 
+platforms:
+  linux:
+  macos:
+  windows:
+
 dependencies:
   dart_mcp: ^0.5.2
-  # Companion pin: Fanny is Flutter-only and unused at compile time here
-  # (this package talks over VM Service). Declared so the published package
-  # names the Fanny release it targets. Monorepo path override lives in
-  # pubspec_overrides.yaml and is not shipped with the publish archive.
-  fanny: ^1.8.0
 
 dev_dependencies:
   lints: ^6.0.0
