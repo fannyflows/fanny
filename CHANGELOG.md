@@ -1,49 +1,38 @@
 ## Unreleased
 
+## 1.10.0
+
 ### Added
 
 - Landing SEO foundation: deterministic-replay positioning, comparison and
   FAQ, JSON-LD, Open Graph, AI-crawler robots.txt, and `/llms.txt`.
-
 - Publish the Fanny Web live demo at `/demo/web/` on fannyflows.dev (separate
   TypeScript library for non-Flutter web apps; Flutter demo stays at `/demo/`).
-
 - Demo mode: tap the screen for a Stop demo pill, or use Android back;
   a short start hint explains the gesture.
 
 ### Fixed
 
 - Demo mode: the HUD no longer flashes between flows.
-
-- Landing device mockup no longer stacks the demo GIF and the
-  reduced-motion still; only one image shows at a time. Hero JSON
-  no longer forces horizontal page scroll on narrow viewports.
-
-- Finder and other `timeoutSeconds` values keep fractional seconds
-  (for example `0.2`) instead of truncating them to whole seconds.
+- Landing device mockup shows either the demo GIF or the reduced-motion
+  still, not both; hero JSON no longer forces horizontal scroll on narrow
+  viewports.
+- `timeoutSeconds` keeps fractional values (for example `0.2`) instead of
+  truncating them to whole seconds.
 
 ### Changed
 
-- Document runner semantics in the Flow Format 1.0 spec: `continueOnFail`,
-  `require` / `when` order, stop/`alwaysRun`, visibility gates,
-  `mutates`, fractional timeouts, `ui.enterText`, `ui.screenshot`,
-  `ui.swipe`, and visibility.
-
-- Redesign the fannyflows.dev launch page with a custom Astro landing
-  experience and matching Starlight docs/spec theming (shared dark default
-  and `starlight-theme` toggle). Landing copy uses Flow Format 1.0 /
-  Apache 2.0, and published flow examples include required step `name`
-  fields.
-
-- Clarify Fanny Flow Format 1.0 for web runtimes: seeded `$random`
-  same-runtime determinism, `$today` / `$today.iso` local date formats,
-  `notEmpty` trimming, non-null `equals` / `notEquals`, and web finder /
-  action mapping.
-
-- Docs and site polish: live demo links, Flow Format 1.0 naming, schema URL
-  in examples, clearer MCP setup, optional CI repair wording, docs home at
-  `/docs/`, robots.txt, share images, and a still image when motion is
-  reduced.
+- Flow Format 1.0 spec documents runner semantics: `continueOnFail`,
+  `require` / `when` order, stop/`alwaysRun`, visibility gates, `mutates`,
+  fractional timeouts, and `ui.enterText` / `ui.screenshot` / `ui.swipe`.
+- Redesign fannyflows.dev with a custom Astro landing page and matching
+  Starlight docs/spec theming (Flow Format 1.0 / Apache 2.0 copy; flow
+  examples include required step `name` fields).
+- Clarify Flow Format 1.0 for web runtimes: seeded `$random` same-runtime
+  determinism, `$today` / `$today.iso`, `notEmpty` trimming, non-null
+  `equals` / `notEquals`, and web finder / action mapping.
+- Docs and site polish: live demo links, Flow Format 1.0 naming, schema
+  URLs, clearer MCP setup, docs at `/docs/`, and reduced-motion stills.
 
 ## 1.9.0
 
