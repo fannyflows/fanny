@@ -85,10 +85,10 @@ A red CI job without a clear screen or step leaves QA and engineering guessing.
 **How Fanny handles it (Flutter):** reports (JSON, JUnit, Cucumber) include
 before/after screenshots, Time Machine, and the finder that missed.
 
-**Web (partial):** JSON, JUnit, and Cucumber Messages NDJSON from the in-app
-runner and the Playwright adapter. On web, use **Export Cucumber** in the
-Run All summary, or the `toCucumberReport` SDK function. Time Machine is
-Flutter-first.
+**Web (partial):** JSON and JUnit from the in-app runner and the Playwright
+adapter, plus Cucumber Messages NDJSON from the in-app runner (**Export
+Cucumber** in the Run All summary) or the `toCucumberReport` SDK function.
+Time Machine is Flutter-first.
 
 Docs: [Reports](reports.md), [Time Machine](time-machine.md),
 [HUD](hud.md).
