@@ -11,6 +11,8 @@
 
 ### Changed
 
+- Fanny Web live demo: Run All summary exports Cucumber Messages NDJSON
+  (35681c2); docs note both Flutter and web support Cucumber export.
 - Fanny Web live demo: failure HUD with Retry/Continue, run summary,
   Pause/Stop bar, browser back in the runner, and Enter in Schedule
   (608a769).
