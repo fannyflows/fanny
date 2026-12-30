@@ -11,6 +11,8 @@
 
 ### Changed
 
+- Website: simplify the landing page to seven short sections with more
+  whitespace and fewer CTAs.
 - Fanny Web live demo: Run All summary exports Cucumber Messages NDJSON
   (35681c2); docs note both Flutter and web support Cucumber export.
 - Fanny Web live demo: failure HUD with Retry/Continue, run summary,
