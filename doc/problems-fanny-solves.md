@@ -86,7 +86,9 @@ A red CI job without a clear screen or step leaves QA and engineering guessing.
 before/after screenshots, Time Machine, and the finder that missed.
 
 **Web (partial):** JSON and JUnit from the in-app runner and the Playwright
-adapter. Time Machine is Flutter-first.
+adapter, plus Cucumber Messages NDJSON from the in-app runner (**Export
+Cucumber** in the Run All summary) or the `toCucumberReport` SDK function.
+Time Machine is Flutter-first.
 
 Docs: [Reports](reports.md), [Time Machine](time-machine.md),
 [HUD](hud.md).

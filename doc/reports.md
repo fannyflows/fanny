@@ -9,12 +9,14 @@ Use JSON for a quick text summary or JUnit for tools that consume XML test
 results. Use Cucumber to share step results, failure messages, and
 screenshots in one report.
 
-Fanny exports [Cucumber Messages](https://github.com/cucumber/messages) as
-`.ndjson`. It generates one feature and scenario per flow and includes
-the available before/after PNGs for **failed or blocked** steps. Passing
-steps' screenshots stay out of the export. The report describes the
-original Fanny run; you do not need to write Gherkin or rerun anything in
-Cucumber.
+Both Fanny for Flutter and Fanny for web export
+[Cucumber Messages](https://github.com/cucumber/messages) as `.ndjson`.
+On web, choose **Export Cucumber** in the Run All summary, or call
+`toCucumberReport`. The report generates one feature and scenario per
+flow and includes the available before/after PNGs for **failed or
+blocked** steps. Passing steps' screenshots stay out of the export. The
+report describes the original Fanny run; you do not need to write
+Gherkin or rerun anything in Cucumber.
 
 The calls each step made travel too, when
 [`FlowTraffic.capture`](host-hooks.md#the-calls-a-step-made) is wired: one
