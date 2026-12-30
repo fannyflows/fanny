@@ -9,7 +9,7 @@ Flows does today.
 
 - **Flutter:** the `fanny` package and optional `fanny_mcp` on every Flutter
   platform (Android, iOS, web, macOS, Windows, Linux).
-- **Web:** Fanny Web (`fanny-web`) for apps that are *not* built with Flutter.
+- **Web:** Fanny Web (`@fannyflows/web`) for apps that are *not* built with Flutter.
   Install from GitHub today; npm package coming soon. Playwright runs the same
   flows in CI.
 - **Both:** Flow Format 1.0 and the same ideas on both sides.
@@ -68,7 +68,7 @@ no second project. `fanny_gate --install` writes the CI test.
 
 **Web (partial):** Fanny Web installs from the GitHub repo today (not on npm
 yet). Pair it with Playwright you already use: `runFannyFlow` from
-`fanny-web/playwright`.
+`@fannyflows/web/playwright`.
 
 ```bash
 flutter pub add fanny
@@ -111,7 +111,7 @@ Prompt-driven runs burn tokens every execution and can take a different path
 tomorrow.
 
 **How Fanny handles it (both):** AI helps *create* flows (Flutter via
-`fanny_mcp`; web via `fanny-web-mcp` / mcp-bridge). Replay is the saved JSON:
+`fanny_mcp`; web via `@fannyflows/mcp` / `@fannyflows/web/mcp-bridge`). Replay is the saved JSON:
 deterministic, no model on the path, no per-step cost.
 
 Docs: [MCP server](mcp.md), [Write flows with AI](write-flows-with-ai.md),

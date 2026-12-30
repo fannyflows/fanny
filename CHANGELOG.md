@@ -11,6 +11,10 @@
 
 ### Changed
 
+- Fanny Web live demo: HUD Tools match Flutter (Inspect finders,
+  Accessibility X-Ray, Ghost finger) behind the Fanny flag (6cfd412).
+- Website: Fanny Web package names are `@fannyflows/web` and
+  `@fannyflows/mcp` (not on npm yet; install from GitHub).
 - Website: simplify the landing page to seven short sections with more
   whitespace and fewer CTAs.
 - Fanny Web live demo: Run All summary exports Cucumber Messages NDJSON
