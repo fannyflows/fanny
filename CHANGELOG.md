@@ -11,6 +11,7 @@
 
 ### Changed
 
+- Screenshot workflow commits now use a noreply address.
 - The published package no longer includes the website sources.
 - Fanny Web live demo: HUD Tools match Flutter (Inspect finders,
   Accessibility X-Ray, Ghost finger) behind the Fanny flag (6cfd412).

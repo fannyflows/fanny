@@ -62,8 +62,8 @@ jobs:
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          committer: Juan SOLO <juansoilan@gmail.com>
-          author: Juan SOLO <juansoilan@gmail.com>
+          committer: Juan SOLO <juansoilan@users.noreply.github.com>
+          author: Juan SOLO <juansoilan@users.noreply.github.com>
           commit-message: Regenerate README screenshots
           branch: docs/readme-screenshots
           delete-branch: true
