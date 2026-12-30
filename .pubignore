@@ -4,3 +4,6 @@ doc/images/
 
 # Keep doc/fanny_demo.gif and doc/fanny-banner.jpg: pubspec.yaml screenshots:
 # must point at files that ship in the published package.
+
+# Astro / Starlight marketing site — not needed by package users.
+website/
