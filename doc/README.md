@@ -50,7 +50,7 @@ agent, and read Flow Format 1.0. Start with [Why Fanny](why-fanny.md) or the
 - [`spec/`](../spec/README.md) — Flow Format 1.0 (SPEC, schema, conformance, changelog)
 - [`example/`](../example/) — Field desk, the demo app that wires every host hook
 - [`packages/fanny_mcp`](../packages/fanny_mcp) — MCP companion for coding agents
-- [fanny-web](https://github.com/fannyflows/fanny-web) — web SDK (early work; not on npm yet)
+- [@fannyflows/web](https://github.com/fannyflows/fanny-web) - web SDK (not on npm yet; `npm install git+https://github.com/fannyflows/fanny-web.git`)
 - [`skills/`](../skills) — the skills the package ships
 - [Claude Code plugin](claude-code-plugin.md) — install those skills with `/plugin marketplace add fannyflows/fanny`
 - [`CHANGELOG.md`](../CHANGELOG.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md)
