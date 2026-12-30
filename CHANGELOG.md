@@ -11,6 +11,8 @@
 
 ### Changed
 
+- Fanny Web live demo: Field desk matches Flutter layout and Host
+  catalog behavior (36ddb20), including the Dashboard nav icon.
 - Website: shared Field desk visual identity (amber accent, warm neutrals,
   IBM Plex) across landing, /web/, compare, guides, and docs; product
   preview plus real JSON flow above the fold.
