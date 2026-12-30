@@ -11,6 +11,9 @@
 
 ### Changed
 
+- Fanny Web live demo: failure HUD with Retry/Continue, run summary,
+  Pause/Stop bar, browser back in the runner, and Enter in Schedule
+  (608a769).
 - Fanny Web live demo: Field desk matches Flutter layout and Host
   catalog behavior (36ddb20), including the Dashboard nav icon.
 - Website: shared Field desk visual identity (amber accent, warm neutrals,
